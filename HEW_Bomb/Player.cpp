@@ -77,9 +77,15 @@ void Player::Update(
 
     //==================================================
     //  プレイヤーの移動
+    // カメラの正面ではなく、プレイヤーモデルの正面に爆弾を設置
+    // プレイヤーの正面を取る必要あり
+    // プレイヤーの移動した方向が正面になる
+    // カメラを回しただけでは、正面は変わらない
+    //
 
     GridPosition nextPos = m_playerPos;
     bool isKeyPressed = false;
+
 
     if (m_pCamera->GetPos().z <= 0.0f && abs(m_pCamera->GetPos().x) <= 2.5f) // Z+が正面
     {
@@ -113,6 +119,11 @@ void Player::Update(
             nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
+
+        //--- 爆弾の補正
+        // 設置位置の補正
+        m_bombPlacementPosition = m_playerPos + GridPosition(0, 0, 1);
+
     }
     else if (m_pCamera->GetPos().z >= 0.0f && abs(m_pCamera->GetPos().x) <= 2.5f) // Z-が正面
     {
@@ -146,6 +157,11 @@ void Player::Update(
             nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
+
+        //--- 爆弾の補正
+        // 設置位置の補正
+        m_bombPlacementPosition = m_playerPos + GridPosition(0, 0, -1);
+
     }
     else if (abs(m_pCamera->GetPos().z) <= 2.5f && m_pCamera->GetPos().x <= 0.0f) // X+が正面
     {
@@ -179,6 +195,11 @@ void Player::Update(
             nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
+
+        //--- 爆弾の補正
+        // 設置位置の補正
+        m_bombPlacementPosition = m_playerPos + GridPosition(1, 0, 0);
+
     }
     else if (abs(m_pCamera->GetPos().z) <= 2.5f && m_pCamera->GetPos().x >= 0.0f) // X-が正面
     {
@@ -212,6 +233,11 @@ void Player::Update(
             nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
+
+        //--- 爆弾の補正
+        // 設置位置の補正
+        m_bombPlacementPosition = m_playerPos + GridPosition(-1, 0, 0);
+
     }
     
 
@@ -248,10 +274,11 @@ void Player::Update(
     // 【正式実装時】
     // プレイヤーの向いている方向を取得し、
     // プレイヤーの前方1マスを設置予定位置にする。
+    // ※プレイヤー移動判定に設定
     //
     // プレイヤーの向きに合わせて回転も設定する。
 
-    m_bombPlacementPosition = m_playerPos;
+    //m_bombPlacementPosition = m_playerPos;
 
 
     //==================================================
