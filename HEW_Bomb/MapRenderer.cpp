@@ -108,13 +108,25 @@ bool MapRenderer::Initialize()
     //==================================================
     // îöíeÉÇÉfÉãÇÃì«Ç›çûÇ›
 
-    if (!LoadBombModel(m_pCubeBombModel, "Assets/Model/Bom_Cube.fbx") ||              
-        !LoadBombModel(m_pWideCubeBombModel, "Assets/Model/Bom_WideCube.fbx") ||          
-        !LoadBombModel(m_pCylinderBombModel, "Assets/Model/Bom_Cylinder.fbx") ||          
-        !LoadBombModel(m_pVShapeBombModel, "Assets/Model/Bom_VShape.fbx") ||            
-        !LoadBombModel(m_pCircleBombModel, "Assets/Model/Bom_Circle.fbx") ||            
-        !LoadBombModel(m_pCrossBombModel, "Assets/Model/Bom_Cross.fbx") ||             
-        !LoadBombModel(m_pInvertedPyramidBombModel, "Assets/Model/Bom_InvertedPyramid.fbx"))     
+    /*Model* pModels[] = {
+        m_pCubeBombModel,
+        m_pCubeBombModel,
+    };
+
+    const char* fileName[] = {
+        "",
+        "",
+        "",
+    };*/
+
+
+    if (!LoadBombModel(m_pCubeBombModel, "Assets/Model/BomCube.fbx") ||              
+        !LoadBombModel(m_pWideCubeBombModel, "Assets/Model/BomWideCube.fbx") ||          
+        !LoadBombModel(m_pCylinderBombModel, "Assets/Model/BomCylinder.fbx") ||          
+        !LoadBombModel(m_pVShapeBombModel, "Assets/Model/BomVShape.fbx") ||            
+        !LoadBombModel(m_pCircleBombModel, "Assets/Model/BomCircle.fbx") ||            
+        !LoadBombModel(m_pCrossBombModel, "Assets/Model/BomCross.fbx") ||             
+        !LoadBombModel(m_pInvertedPyramidBombModel, "Assets/Model/BomInvertedPyramid.fbx"))     
     {
         MessageBoxA(
             nullptr,
