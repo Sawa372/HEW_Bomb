@@ -16,6 +16,7 @@ enum class GridObjectType
                        //
     Pillar,            // 柱
     OilCan,            // オイル缶
+    Oil,               // オイル
                        //
     Floor,             // 床
                        //

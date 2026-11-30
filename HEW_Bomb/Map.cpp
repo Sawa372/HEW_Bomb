@@ -187,6 +187,26 @@ bool Map::CreateStage()
         return false;
     }
 
+    // Oil
+    if (!RegisterStageObject(
+        GridObjectType::Oil,
+        GridPosition(-1, 0, 1)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Oil,
+        GridPosition(-1, 0, 2)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Oil,
+        GridPosition(-1, 0, 3)))
+    {
+        return false;
+    }
+
     GridPosition playerStartPos(0, 0, 0);
     if (!m_gridManager.SetPlayer(playerStartPos))
     {
