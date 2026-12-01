@@ -15,6 +15,15 @@ class GridManager;
 
 class Player
 {
+private:
+    // プレイヤーの向き
+    struct PLAYERDIRECTION
+    {
+        bool XPlus;  // X+を正面に見ている
+        bool XMinus; // X-を正面に見ている
+        bool ZPlus;  // Z+を正面に見ている
+        bool ZMinus; // Z-を正面に見ている
+    };
 public:
     Player();
     ~Player();
@@ -32,6 +41,9 @@ public:
 
     // プレイヤーの現在位置を取得
     GridPosition PlayerGetPosition() const;
+
+    // プレイヤーの向きを取得
+    PLAYERDIRECTION PlayerGetDirection() const;
 
     // 爆弾の設置予定位置を取得
     // SceneGameの爆発範囲プレビューで使用する
@@ -62,6 +74,9 @@ private:
 
     //==================================================
     // プレイヤーの基本情報
+
+    
+    PLAYERDIRECTION m_playerDirection; // プレイヤーの向き
 
     GridPosition m_playerPos; // グリッド上のプレイヤー位置
 

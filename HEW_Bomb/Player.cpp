@@ -14,7 +14,8 @@
 // コンストラクタ
 
 Player::Player()
-    : m_playerPos(0, 0, 0)
+    : m_playerDirection{false, false, true, false}
+    , m_playerPos(0, 0, 0)
     , m_nLife(3)
     , m_startPos(0, 0, 0)
     , m_isKeyReleased(true)
@@ -89,24 +90,40 @@ void Player::Update(
 
     if (m_pCamera->GetPos().z <= 0.0f && abs(m_pCamera->GetPos().x) <= 2.5f) // Z+が正面
     {
-        if (GetAsyncKeyState('I') & 0x8000)
+        if (GetAsyncKeyState('I') & 0x8000) // Z+方向に移動
         {
             nextPos = m_playerPos + GridPosition(0, 0, 1);
+            m_playerDirection.ZPlus = true;   // Z+方向が正面
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('K') & 0x8000)
+        else if (GetAsyncKeyState('K') & 0x8000) // Z-方向に移動
         {
             nextPos = m_playerPos + GridPosition(0, 0, -1);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = true;  // Z-方向が正面
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('J') & 0x8000)
+        else if (GetAsyncKeyState('J') & 0x8000) // X-方向に移動
         {
             nextPos = m_playerPos + GridPosition(-1, 0, 0);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = true;  // X-方向が正面
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('L') & 0x8000)
+        else if (GetAsyncKeyState('L') & 0x8000) // X+方向に移動
         {
             nextPos = m_playerPos + GridPosition(1, 0, 0);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = true;   // X+方向が正面
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
         else if (GetAsyncKeyState('7') & 0x8000)
@@ -119,32 +136,43 @@ void Player::Update(
             nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
-
-        //--- 爆弾の補正
-        // 設置位置の補正
-        m_bombPlacementPosition = m_playerPos + GridPosition(0, 0, 1);
-
     }
     else if (m_pCamera->GetPos().z >= 0.0f && abs(m_pCamera->GetPos().x) <= 2.5f) // Z-が正面
     {
-        if (GetAsyncKeyState('I') & 0x8000)
+        if (GetAsyncKeyState('I') & 0x8000) // Z-方向に移動
         {
             nextPos = m_playerPos + GridPosition(0, 0, -1);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = true;  // Z-方向が正面
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('K') & 0x8000)
+        else if (GetAsyncKeyState('K') & 0x8000) // Z+方向に移動
         {
             nextPos = m_playerPos + GridPosition(0, 0, 1);
+            m_playerDirection.ZPlus = true;   // Z+方向が正面
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('J') & 0x8000)
+        else if (GetAsyncKeyState('J') & 0x8000) // X+方向に移動
         {
             nextPos = m_playerPos + GridPosition(1, 0, 0);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = true;   // X+方向が正面
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('L') & 0x8000)
+        else if (GetAsyncKeyState('L') & 0x8000) // X-方向に移動
         {
             nextPos = m_playerPos + GridPosition(-1, 0, 0);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = true;  // X-方向が正面
             isKeyPressed = true;
         }
         else if (GetAsyncKeyState('7') & 0x8000)
@@ -157,32 +185,43 @@ void Player::Update(
             nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
-
-        //--- 爆弾の補正
-        // 設置位置の補正
-        m_bombPlacementPosition = m_playerPos + GridPosition(0, 0, -1);
-
     }
     else if (abs(m_pCamera->GetPos().z) <= 2.5f && m_pCamera->GetPos().x <= 0.0f) // X+が正面
     {
-        if (GetAsyncKeyState('I') & 0x8000)
+        if (GetAsyncKeyState('I') & 0x8000) // X+方向に移動
         {
             nextPos = m_playerPos + GridPosition(1, 0, 0);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = true;   // X+方向が正面
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('K') & 0x8000)
+        else if (GetAsyncKeyState('K') & 0x8000) // X-方向に移動
         {
             nextPos = m_playerPos + GridPosition(-1, 0, 0);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = true;  // X-方向が正面
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('J') & 0x8000)
+        else if (GetAsyncKeyState('J') & 0x8000) // Z+方向に移動
         {
             nextPos = m_playerPos + GridPosition(0, 0, 1);
+            m_playerDirection.ZPlus = true;   // Z+方向が正面
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('L') & 0x8000)
+        else if (GetAsyncKeyState('L') & 0x8000) // Z-方向に移動
         {
             nextPos = m_playerPos + GridPosition(0, 0, -1);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = true;  // Z-方向が正面
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
         else if (GetAsyncKeyState('7') & 0x8000)
@@ -195,32 +234,43 @@ void Player::Update(
             nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
-
-        //--- 爆弾の補正
-        // 設置位置の補正
-        m_bombPlacementPosition = m_playerPos + GridPosition(1, 0, 0);
-
     }
     else if (abs(m_pCamera->GetPos().z) <= 2.5f && m_pCamera->GetPos().x >= 0.0f) // X-が正面
     {
-        if (GetAsyncKeyState('I') & 0x8000)
+        if (GetAsyncKeyState('I') & 0x8000) // X-方向に移動
         {
             nextPos = m_playerPos + GridPosition(-1, 0, 0);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = true;  // X-方向が正面
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('K') & 0x8000)
+        else if (GetAsyncKeyState('K') & 0x8000) // X+方向に移動
         {
             nextPos = m_playerPos + GridPosition(1, 0, 0);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = true;   // X+方向が正面
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('J') & 0x8000)
+        else if (GetAsyncKeyState('J') & 0x8000) // Z-方向に移動
         {
             nextPos = m_playerPos + GridPosition(0, 0, -1);
+            m_playerDirection.ZPlus = false;  // Z+方向
+            m_playerDirection.ZMinus = true;  // Z-方向が正面
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('L') & 0x8000)
+        else if (GetAsyncKeyState('L') & 0x8000) // Z+方向に移動
         {
             nextPos = m_playerPos + GridPosition(0, 0, 1);
+            m_playerDirection.ZPlus = true;   // Z+方向が正面
+            m_playerDirection.ZMinus = false; // Z-方向
+            m_playerDirection.XPlus = false;  // X+方向
+            m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
         else if (GetAsyncKeyState('7') & 0x8000)
@@ -233,11 +283,6 @@ void Player::Update(
             nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
-
-        //--- 爆弾の補正
-        // 設置位置の補正
-        m_bombPlacementPosition = m_playerPos + GridPosition(-1, 0, 0);
-
     }
     
 
@@ -274,12 +319,28 @@ void Player::Update(
     // 【正式実装時】
     // プレイヤーの向いている方向を取得し、
     // プレイヤーの前方1マスを設置予定位置にする。
-    // ※プレイヤー移動判定に設定
     //
     // プレイヤーの向きに合わせて回転も設定する。
 
-    //m_bombPlacementPosition = m_playerPos;
 
+    // プレイヤーの向いている方向を取得し、
+    // プレイヤーの前方1マスを設置予定位置にする。
+    if (m_playerDirection.ZPlus)
+    {
+        m_bombPlacementPosition = m_playerPos + GridPosition(0, 0, 1);
+    }
+    else if (m_playerDirection.ZMinus)
+    {
+        m_bombPlacementPosition = m_playerPos + GridPosition(0, 0, -1);
+    }
+    else if (m_playerDirection.XPlus)
+    {
+        m_bombPlacementPosition = m_playerPos + GridPosition(1, 0, 0);
+    }
+    else if (m_playerDirection.XMinus)
+    {
+        m_bombPlacementPosition = m_playerPos + GridPosition(-1, 0, 0);
+    }
 
     //==================================================
     //  爆弾の設置（Spaceキー）
@@ -540,6 +601,18 @@ GridPosition Player::PlayerGetPosition() const
 {
     return m_playerPos;
 }
+
+
+
+//==================================================
+// プレイヤーの向きを取得
+Player::PLAYERDIRECTION Player::PlayerGetDirection() const
+{
+    return m_playerDirection;
+}
+
+
+
 
 
 //==================================================
