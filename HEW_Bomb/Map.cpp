@@ -123,13 +123,45 @@ bool Map::CreateStage()
             {
                 if (!RegisterStageObject(
                     GridObjectType::Floor,
-                    GridPosition(x, y, z)))
+                    GridPosition(x, y , z)))
                 {
                     return false;
                 }
             }
         }
     }
+
+    
+    // （仮）壁配置
+    // 高さ7
+    const int wallHeight = 7;
+
+    for (int y = 0; y < wallHeight; ++y)
+    {
+        // 奥の壁
+        for (int x = minPosition.GetX(); x <= maxPosition.GetX(); ++x)
+        {
+            if (!RegisterStageObject(
+                GridObjectType::Wall,
+                GridPosition(x, y, maxPosition.GetZ())))
+            {
+                return false;
+            }
+        }
+
+        // 右の壁
+        for (int z = minPosition.GetZ(); z < maxPosition.GetZ(); ++z)
+        {
+            if (!RegisterStageObject(
+                GridObjectType::Wall,
+                GridPosition(maxPosition.GetX(), y + 1, z)))
+            {
+                return false;
+            }
+        }
+    }
+
+
     // 起爆スポット
     if (!AddDetonationSpot(GridPosition(0, 0, 0)))
         return false;
