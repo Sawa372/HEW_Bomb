@@ -1,9 +1,11 @@
 #include "CameraDebug.h"
 
 CameraDebug::CameraDebug()
-	:m_radXZ(DirectX::XMConvertToRadians(45.0f))
+	:m_radXZ(DirectX::XMConvertToRadians(-45.0f))
 	,m_radY(DirectX::XMConvertToRadians(15.0f))
 	,m_radius(METER(8.0f))
+	,m_minRadX(DirectX::XMConvertToRadians(-135.0f))
+	,m_maxRadX(DirectX::XMConvertToRadians(45.0f))
 	,m_minRadY(DirectX::XMConvertToRadians(10.0f))
 	,m_maxRadY(DirectX::XMConvertToRadians(50.0f))
 	,m_minRadius(METER(8.0f))
@@ -36,13 +38,13 @@ void CameraDebug::Update()
 	// 1秒間の移動距離から１フレームの速度が計算できると良い
 	// 
 	const float speed = METER(1.5f) / fFPS;
-	// キー入力に合わせた注視点の移動処理
-	if (IsKeyPress(VK_UP))		{ m_look.z += speed; }
-	if (IsKeyPress(VK_DOWN))	{ m_look.z -= speed; }
-	if (IsKeyPress(VK_LEFT))	{ m_look.x -= speed; }
-	if (IsKeyPress(VK_RIGHT))	{ m_look.x += speed; }
-	if (IsKeyPress(VK_SHIFT))	{ m_look.y += speed; }
-	if (IsKeyPress(VK_CONTROL)) { m_look.y -= speed; }
+	//// キー入力に合わせた注視点の移動処理
+	//if (IsKeyPress(VK_UP))		{ m_look.z += speed; }
+	//if (IsKeyPress(VK_DOWN))	{ m_look.z -= speed; }
+	//if (IsKeyPress(VK_LEFT))	{ m_look.x -= speed; }
+	//if (IsKeyPress(VK_RIGHT))	{ m_look.x += speed; }
+	//if (IsKeyPress(VK_SHIFT))	{ m_look.y += speed; }
+	//if (IsKeyPress(VK_CONTROL)) { m_look.y -= speed; }
 
 	// カメラ位置の移動
 	// 回り込みの処理
@@ -83,6 +85,19 @@ void CameraDebug::Update()
 	{
 		m_radY = m_maxRadY;
 	}
+
+	// 水平方向の回転角度を制限
+	//
+	// 
+	if (m_radXZ < m_minRadX)
+	{
+		m_radXZ = m_minRadX;
+	}
+	else if (m_radXZ > m_maxRadX)
+	{
+		m_radXZ = m_maxRadX;
+	}
+	
 
 	// カメラ距離を制限
 	// 最短距離を制限
