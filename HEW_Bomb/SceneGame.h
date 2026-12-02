@@ -9,9 +9,19 @@
 #include "Player.h"
 #include "BombInventory.h"
 
+#include "Effekseer/Effekseer.h"
+#include "Effekseer/EffekseerRendererDX11.h"
+#include "EffectManager.h"
+
 
 class SceneGame : public Scene
 {
+private:
+    Effekseer::ManagerRef m_efkMng;
+    EffekseerRendererDX11::RendererRef m_efkRenderer;
+    Effekseer::EffectRef m_effect;
+    Effekseer::Handle m_laserHandle = -1;
+
 public:
     SceneGame();
     ~SceneGame();
@@ -37,6 +47,8 @@ private:
     // 爆弾の所持数・選択状態
     // ステージごとの初期設定を行う
     BombInventory m_bombInventory;
+
+    EffectManager m_effectManager;
 
 
     //==================================================
