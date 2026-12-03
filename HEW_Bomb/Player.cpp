@@ -144,16 +144,6 @@ void Player::Update(
             m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('7') & 0x8000)
-        {
-            nextPos = m_playerPos + GridPosition(0, 1, 0);
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('8') & 0x8000)
-        {
-            nextPos = m_playerPos + GridPosition(0, -1, 0);
-            isKeyPressed = true;
-        }
     }
     else if (m_pCamera->GetPos().z >= 0.0f && abs(m_pCamera->GetPos().x) <= 2.5f) // Z-が正面
     {
@@ -191,16 +181,6 @@ void Player::Update(
             m_playerDirection.ZMinus = false; // Z-方向
             m_playerDirection.XPlus = false;  // X+方向
             m_playerDirection.XMinus = true;  // X-方向が正面
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('7') & 0x8000)
-        {
-            nextPos = m_playerPos + GridPosition(0, 1, 0);
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('8') & 0x8000)
-        {
-            nextPos = m_playerPos + GridPosition(0, -1, 0);
             isKeyPressed = true;
         }
     }
@@ -242,16 +222,6 @@ void Player::Update(
             m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('7') & 0x8000)
-        {
-            nextPos = m_playerPos + GridPosition(0, 1, 0);
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('8') & 0x8000)
-        {
-            nextPos = m_playerPos + GridPosition(0, -1, 0);
-            isKeyPressed = true;
-        }
     }
     else if (abs(m_pCamera->GetPos().z) <= 2.5f && m_pCamera->GetPos().x >= 0.0f) // X-が正面
     {
@@ -291,16 +261,17 @@ void Player::Update(
             m_playerDirection.XMinus = false; // X-方向
             isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('7') & 0x8000)
-        {
-            nextPos = m_playerPos + GridPosition(0, 1, 0);
-            isKeyPressed = true;
+    }
+
+    if (GetAsyncKeyState('7') & 0x8000)
+    {
+        nextPos = m_playerPos + GridPosition(0, 1, 0);
+        isKeyPressed = true;
         }
-        else if (GetAsyncKeyState('8') & 0x8000)
-        {
-            nextPos = m_playerPos + GridPosition(0, -1, 0);
-            isKeyPressed = true;
-        }
+    else if (GetAsyncKeyState('8') & 0x8000)
+    {
+        nextPos = m_playerPos + GridPosition(0, -1, 0);
+        isKeyPressed = true;
     }
     
 
@@ -360,13 +331,14 @@ void Player::Update(
         m_bombPlacementPosition = m_playerPos + GridPosition(-1, 0, 0);
     }
 
+
     //==================================================
-    //  爆弾の設置（Spaceキー）
+    //  爆弾の設置・回収（Spaceキー）(R2)
 
-    bool isPlaceKeyPressed =
-        ((GetAsyncKeyState(VK_SPACE) || Controller::Press(AButton)) & 0x8000) != 0;
+    /*bool isPlaceKeyPressed =
+        (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(RightTrigger)) != 0;
 
-    if (isPlaceKeyPressed)
+    if (isPlaceKeyPressed && !map.HasBombAt(m_bombPlacementPosition))
     {
         if (m_isPlaceKeyReleased)
         {
@@ -379,34 +351,100 @@ void Player::Update(
             m_isPlaceKeyReleased = false;
         }
     }
+    else if (isPlaceKeyPressed && map.HasBombAt(m_bombPlacementPosition))
+    {
+        map.RemoveBombAt(
+            m_bombPlacementPosition,
+            inventory
+        );
+
+        m_isPlaceKeyReleased = false;
+    }
+    else
+    {
+        m_isPlaceKeyReleased = true;
+    }*/
+
+    bool isPlaceKeyPressed =
+        (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(RightTrigger)) != 0;
+
+    if (isPlaceKeyPressed)
+    {
+        if (m_isPlaceKeyReleased)
+        {
+            if (!map.HasBombAt(m_bombPlacementPosition))
+            {
+                map.AddBomb(
+                    m_bombPlacementPosition,
+                    m_bombPlacementRotation,
+                    inventory
+                );
+
+                m_isPlaceKeyReleased = false;
+            }
+            else if (map.HasBombAt(m_bombPlacementPosition))
+            {
+                map.RemoveBombAt(
+                    m_bombPlacementPosition,
+                    inventory
+                );
+
+                m_isPlaceKeyReleased = false;
+            }
+        }
+    }
     else
     {
         m_isPlaceKeyReleased = true;
     }
 
+    ////==================================================
+    ////  爆弾の設置（Spaceキー
 
-    //==================================================
-    //  爆弾の回収（Rキー）
+    //bool isPlaceKeyPressed =
+    //    (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(RightTrigger)) != 0;
 
-    bool isRetrieveKeyPressed =
-        ((GetAsyncKeyState('R') /*|| Controller::Press(LeftTrigger)*/) & 0x8000) != 0;
+    //if (isPlaceKeyPressed)
+    //{
+    //    if (m_isPlaceKeyReleased)
+    //    {
+    //        map.AddBomb(
+    //            m_bombPlacementPosition,
+    //            m_bombPlacementRotation,
+    //            inventory
+    //        );
 
-    if (isRetrieveKeyPressed)
-    {
-        if (m_isRetrieveKeyReleased)
-        {
-            map.RemoveBombAt(
-                m_bombPlacementPosition,
-                inventory
-            );
+    //        m_isPlaceKeyReleased = false;
+    //    }
+    //}
+    //else
+    //{
+    //    m_isPlaceKeyReleased = true;
+    //}
 
-            m_isRetrieveKeyReleased = false;
-        }
-    }
-    else
-    {
-        m_isRetrieveKeyReleased = true;
-    }
+
+    ////==================================================
+    ////  爆弾の回収（Rキー）
+
+    //bool isRetrieveKeyPressed =
+    //    ((GetAsyncKeyState('R') || Controller::Press(LeftTrigger)) & 0x8000) != 0;
+
+    //if (isRetrieveKeyPressed)
+    //{
+    //    if (m_isRetrieveKeyReleased)
+    //    {
+    //        map.RemoveBombAt(
+    //            m_bombPlacementPosition,
+    //            inventory
+    //        );
+
+    //        m_isRetrieveKeyReleased = false;
+    //    }
+    //}
+    //else
+    //{
+    //    m_isRetrieveKeyReleased = true;
+    //}
 
 
     //==================================================
