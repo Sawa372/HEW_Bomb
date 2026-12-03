@@ -94,7 +94,7 @@ SceneGame::SceneGame()
     {
         MessageBoxA(nullptr, "EffectManagerの初期化に失敗しました", "Error", MB_OK);
     }
-    m_effectManager.Load("TriggerLaser", u"Assets/Effect/TriggerLaser.efkefc");
+    m_effectManager.Load("TriggerLaser", u"Assets/Effect/Laser01.efkefc");
 
     //// =================================================
     //// エフェクシア関連
@@ -156,10 +156,16 @@ void SceneGame::Update()
 {
     if (IsKeyTrigger(VK_RETURN))
     {
-        m_effectManager.Play("TriggerLaser", 0.0f, 0.0f, 0.0f);
-        m_laserHandle = m_effectManager.Play("Laser", 0.0f, 0.0f, 0.0f);
+       Effekseer::Handle m_laserHandle = m_effectManager.Play("TriggerLaser", 0.0f, 0.0f, 0.0f);
+
+       DirectX::XMFLOAT3 pos = { -4.0f, 1.0f, 4.0f }; // 動かしたい座標
+       DirectX::XMFLOAT3 rot = { 90.0f, 0.0f, 0.0f }; // 回転角度（度）
+       DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f }; // 大きさ
+
+       m_effectManager.SetTransform(m_laserHandle, pos, rot, scale);
     }
     m_effectManager.Update();
+
 
     //if (IsKeyTrigger(VK_RETURN))
     //{
@@ -269,11 +275,7 @@ void SceneGame::Draw()
         m_pCamera->GetProjectionMatrix()
     );
 
-    DirectX::XMFLOAT3 pos = { 1.0f, 0.0f, 2.0f }; // 動かしたい座標
-    DirectX::XMFLOAT3 rot = { 0.0f, 90.0f, 0.0f }; // 回転角度（度）
-    DirectX::XMFLOAT3 scale = { 0.1f, 0.1f, 0.1f }; // 大きさ
-
-    m_effectManager.SetTransform(m_laserHandle, pos, rot, scale);
+    
     m_effectManager.Draw(
         m_pCamera->GetPos(),
         m_pCamera->GetLook(),
