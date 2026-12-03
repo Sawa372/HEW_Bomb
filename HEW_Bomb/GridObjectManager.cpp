@@ -9,6 +9,7 @@
 #include "Pillar.h"
 #include "OilCan.h"
 #include "Floor.h"
+#include "Oil.h"
 
 #include <utility>
 #include <algorithm>
@@ -73,6 +74,10 @@ bool GridObjectManager::CreateObject(
 
     case GridObjectType::OilCan:
         object.reset(new OilCan(position));
+        break;
+
+    case GridObjectType::Oil:
+        object.reset(new Oil(position));
         break;
 
     case GridObjectType::Floor:
