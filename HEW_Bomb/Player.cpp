@@ -268,7 +268,7 @@ void Player::Update(
         nextPos = m_playerPos + GridPosition(0, 1, 0);
         isKeyPressed = true;
         }
-    else if (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(DPadRight))
+    else if (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(DPadDown))
     {
         nextPos = m_playerPos + GridPosition(0, -1, 0);
         isKeyPressed = true;
