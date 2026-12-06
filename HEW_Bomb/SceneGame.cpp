@@ -203,7 +203,8 @@ void SceneGame::Draw()
     m_mapRenderer.Draw(
         m_map,
         m_pCamera->GetViewMatrix(),
-        m_pCamera->GetProjectionMatrix()
+        m_pCamera->GetProjectionMatrix(),
+        m_player.GetModelRotation()
     );
 }
 

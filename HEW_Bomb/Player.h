@@ -71,6 +71,9 @@ public:
     // 現在の残機を取得
     int GetLife() const;
 
+    // プレイヤーモデルの回転角度を取得
+    DirectX::XMFLOAT3 GetModelRotation() const;
+
 private:
 
     //==================================================

@@ -672,3 +672,37 @@ int Player::GetLife() const
 {
     return m_nLife;
 }
+
+
+//==================================================
+// プレイヤーモデルの回転角度を取得
+
+DirectX::XMFLOAT3 Player::GetModelRotation() const
+{
+    // Z+方向
+    if (m_playerDirection.ZPlus)
+    {
+        return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
+    }
+
+    // X+方向
+    if (m_playerDirection.XPlus)
+    {
+        return DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f);
+    }
+
+    // Z-方向
+    if (m_playerDirection.ZMinus)
+    {
+        return DirectX::XMFLOAT3(0.0f, 180.0f, 0.0f);
+    }
+
+    // X-方向
+    if (m_playerDirection.XMinus)
+    {
+        return DirectX::XMFLOAT3(0.0f, 270.0f, 0.0f);
+    }
+
+    // 初期方向
+    return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
+}
