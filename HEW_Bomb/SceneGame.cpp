@@ -6,6 +6,7 @@
 #include "GridPosition.h"
 #include "BombType.h"
 #include "Input.h"
+#include "Explosion.h"
 
 #include <ShaderList.h>
 #include <Windows.h>
@@ -90,11 +91,12 @@ SceneGame::SceneGame()
 
     UpdateBombPreview();
 
+    // エフェクトの初期化・読み込み
     if (!m_effectManager.Initialize())
     {
         MessageBoxA(nullptr, "EffectManagerの初期化に失敗しました", "Error", MB_OK);
     }
-    m_effectManager.Load("TriggerLaser", u"Assets/Effect/Laser01.efkefc");
+    m_effectManager.Load("Bomef.efkefc", u"Assets/Effect/Bomef.efkefc");
 
     //// =================================================
     //// エフェクシア関連
@@ -154,13 +156,14 @@ SceneGame::~SceneGame()
 // 更新処理
 void SceneGame::Update()
 {
+    // エフェクトの再生
     if (IsKeyTrigger(VK_RETURN))
     {
-       Effekseer::Handle m_laserHandle = m_effectManager.Play("TriggerLaser", 0.0f, 0.0f, 0.0f);
+       Effekseer::Handle m_laserHandle = m_effectManager.Play("Bomef.efkefc", 0.0f, 0.0f, 0.0f);
 
-       DirectX::XMFLOAT3 pos = { -4.0f, 1.0f, 4.0f }; // 動かしたい座標
-       DirectX::XMFLOAT3 rot = { 90.0f, 0.0f, 0.0f }; // 回転角度（度）
-       DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f }; // 大きさ
+       DirectX::XMFLOAT3 pos = { 0.0, 0.0f, 4.0f }; // 動かしたい座標
+       DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f }; // 回転角度（度）
+       DirectX::XMFLOAT3 scale = { 0.2f, 0.2f, 0.2f }; // 大きさ
 
        m_effectManager.SetTransform(m_laserHandle, pos, rot, scale);
     }
@@ -275,7 +278,7 @@ void SceneGame::Draw()
         m_pCamera->GetProjectionMatrix()
     );
 
-    
+    // エフェクトの描画
     m_effectManager.Draw(
         m_pCamera->GetPos(),
         m_pCamera->GetLook(),

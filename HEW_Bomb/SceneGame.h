@@ -8,6 +8,7 @@
 #include "MapRenderer.h"
 #include "Player.h"
 #include "BombInventory.h"
+#include "Effect.h"
 
 #include "Effekseer/Effekseer.h"
 #include "Effekseer/EffekseerRendererDX11.h"
@@ -49,6 +50,8 @@ private:
     BombInventory m_bombInventory;
 
     EffectManager m_effectManager;
+    Effect m_effect;
+    
 
 
     //==================================================
