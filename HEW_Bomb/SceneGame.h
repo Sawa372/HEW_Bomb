@@ -9,6 +9,7 @@
 #include "Player.h"
 #include "BombInventory.h"
 #include "Effect.h"
+#include "Pillar.h"
 
 #include "Effekseer/Effekseer.h"
 #include "Effekseer/EffekseerRendererDX11.h"
@@ -29,7 +30,7 @@ public:
 
     void Update() final;
     void Draw() final;
-
+    Effect* GetEffect();
 
 private:
 
@@ -50,9 +51,8 @@ private:
     BombInventory m_bombInventory;
 
     EffectManager m_effectManager;
-    Effect m_effect;
-    
-
+    Effect* m_pEffect;   
+    Pillar m_pillar;
 
     //==================================================
     // ”š”­”ÍˆÍƒvƒŒƒrƒ…[

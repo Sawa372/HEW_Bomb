@@ -11,6 +11,8 @@
 
 #include <vector>
 
+#include "Effect.h"
+
 //==================================================
 // ステージのマップを管理するクラス
 // グリッドの初期化やステージ内の壁・オブジェクトの配置を行う
@@ -49,7 +51,7 @@ public:
         const std::vector<GridPosition>& positions
     );
 
-
+    void SetEffect(Effect* pEffect);
 
     //==================================================
     // 爆弾の管理
@@ -135,6 +137,8 @@ private:
 
     // 起爆スポット
     std::vector<DetonationSpot> m_detonationSpots;
+
+    Effect* m_pEffect;
 };
 
 #endif // __MAP_H__

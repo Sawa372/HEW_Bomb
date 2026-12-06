@@ -31,6 +31,13 @@ public:
         const DirectX::XMFLOAT3& scale);
 
     void Update();
+    void Draw(
+        const DirectX::XMFLOAT3& camPos,
+        const DirectX::XMFLOAT3& camLook,
+        float fovy,
+        float aspect,
+        float nearZ,
+        float farZ);
 
 private:
     EffectManager m_effectManager;

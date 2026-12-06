@@ -16,14 +16,14 @@ bool Effect::Initialize()
 
     if (!m_effectManager.Initialize())
     {
-        MessageBox(nullptr,"EffectManagerの初期化に失敗しました","Error",MB_OK);
+        MessageBoxA(nullptr,"EffectManagerの初期化に失敗しました","Error",MB_OK);
         return false;
     }
 
     // 必要なエフェクトをここで一括読み込み
     if (!m_effectManager.Load("Bomef.efkefc", u"Assets/Effect/Bomef.efkefc"))
     {
-        MessageBox(nullptr,"Bomef.efkefc の読み込みに失敗しました","Error",MB_OK);
+        MessageBoxA(nullptr,"Bomef.efkefc の読み込みに失敗しました","Error",MB_OK);
         Clear();
         return false;
     }
@@ -57,4 +57,22 @@ void Effect::SetTransform(
 void Effect::Update()
 {
     m_effectManager.Update();
+}
+
+void Effect::Draw(
+    const DirectX::XMFLOAT3& camPos,
+    const DirectX::XMFLOAT3& camLook,
+    float fovy,
+    float aspect,
+    float nearZ,
+    float farZ)
+{
+    m_effectManager.Draw(
+        camPos,
+        camLook,
+        fovy,
+        aspect,
+        nearZ,
+        farZ
+    );
 }

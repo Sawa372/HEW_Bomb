@@ -12,6 +12,7 @@ Map::Map()
     , m_gridObjectManager()
     , m_bombManager()
     , n_FroorDistance(0)
+    , m_pEffect(nullptr)
 {
 }
 
@@ -232,44 +233,66 @@ bool Map::RegisterStageObject(GridObjectType type, const GridPosition& position)
     return true;
 }
 
+void Map::SetEffect(Effect* pEffect)
+{
+    m_pEffect = pEffect;
+}
+
 // 爆発範囲内のオブジェクトを処理する
 void Map::ProcessExplosion(
     const std::vector<GridPosition>& positions)
 {
-    // 各オブジェクトに爆発を伝える
-    m_gridObjectManager.ProcessExplosion(positions);
-
-    // 破壊されたオブジェクトをグリッドから削除する
-    for (const GridPosition& position : positions)
+    if (m_pEffect != nullptr)
     {
-        // 通常オブジェクトを確認
-        GridObject* object =
-            m_gridObjectManager.GetObjectAt(position);
+        // 各オブジェクトに爆発を伝える
+        m_gridObjectManager.ProcessExplosion(positions);
 
-        if (object != nullptr && object->IsDestroyed())
+        // 破壊されたオブジェクトをグリッドから削除する
+        for (const GridPosition& position : positions)
         {
-            if (object->GetType() == GridObjectType::Wall)
+            // 通常オブジェクトを確認
+            GridObject* object =
+                m_gridObjectManager.GetObjectAt(position);
+
+            if (object != nullptr && object->GetType() == GridObjectType::Pillar)
             {
-                m_gridManager.RemoveWall(position);
+                DirectX::XMFLOAT3 worldPos = { 0.0f, 0.0f, 4.0f };
+                m_gridManager.GridToWorld(position, worldPos);
+
+                Effekseer::Handle handle = m_pEffect->Play("Bomef.efkefc", worldPos.x, worldPos.y, worldPos.z);
+                if (handle >= 0)
+                {
+                    DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f };
+                    DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+                    m_pEffect->SetTransform(handle, worldPos, rot, scale);
+                }
             }
-            else
+
+            if (object != nullptr && object->IsDestroyed())
             {
-                m_gridManager.RemoveObject(position);
+                if (object->GetType() == GridObjectType::Wall)
+                {
+                    m_gridManager.RemoveWall(position);
+                }
+                else
+                {
+                    m_gridManager.RemoveObject(position);
+                }
+            }
+
+            // 床を確認
+            GridObject* floor =
+                m_gridObjectManager.GetFloorAt(position);
+
+            if (floor != nullptr && floor->IsDestroyed())
+            {
+                m_gridManager.RemoveFloor(position);
             }
         }
 
-        // 床を確認
-        GridObject* floor =
-            m_gridObjectManager.GetFloorAt(position);
-
-        if (floor != nullptr && floor->IsDestroyed())
-        {
-            m_gridManager.RemoveFloor(position);
-        }
+        // 破壊されたオブジェクトを管理リストから削除
+        m_gridObjectManager.RemoveDestroyedObjects();
     }
-
-    // 破壊されたオブジェクトを管理リストから削除
-    m_gridObjectManager.RemoveDestroyedObjects();
 }
 
 
