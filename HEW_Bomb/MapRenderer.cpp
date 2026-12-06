@@ -77,14 +77,14 @@ bool MapRenderer::Initialize()
     }
 
     m_pPillarModel = new Model();
-    if (!m_pPillarModel->Load("Assets/Model/pillar.fbx",0.5f, Model::ZFlip))
+    if (!m_pPillarModel->Load("Assets/Model/Pillar/pillar_01.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Pillarモデルの読み込みに失敗しました。\nflag_teamRed.fbx", "Error", MB_OK);
         return false;
     }
 
     m_pOilCanModel = new Model();
-    if (!m_pOilCanModel->Load("Assets/Model/Oil can.fbx",0.5f, Model::ZFlip))
+    if (!m_pOilCanModel->Load("Assets/Model/oilcan.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "OilCanモデルの読み込みに失敗しました。\nflag_teamYellow.fbx", "Error", MB_OK);
         return false;
