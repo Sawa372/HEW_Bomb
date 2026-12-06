@@ -376,8 +376,8 @@ void Player::Update(
     //==================================================
     //  爆弾の起爆（Eキー）(L2)2秒長押し
 
-    const Uint64 currentTime = SDL_GetTicks();
-    static Uint64 s_placeRetrieveHoldStartTime = {};
+    const Uint64 currentTime = SDL_GetTicks();          // システム時刻取得
+    static Uint64 s_placeRetrieveHoldStartTime = {};    // ボタンを押し始めた時間
 
     // 押し続けたとき
     const bool isL2Held = 
