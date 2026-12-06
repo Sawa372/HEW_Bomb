@@ -8,6 +8,7 @@
 #include "GridPosition.h"
 #include "BombType.h"
 #include "ExplosionRangeRenderer.h"
+#include "GridObject.h"
 
 class GridManager;
 class Model;
@@ -130,6 +131,16 @@ private:
         const DirectX::XMFLOAT4X4& view,
         const DirectX::XMFLOAT4X4& projection
     );
+
+
+#ifdef _DEBUG
+    // 当たり判定のワイヤーフレームを描画
+    void DrawCollisionBounds(
+        const Map& map,
+        const DirectX::XMFLOAT4X4& view,
+        const DirectX::XMFLOAT4X4& projection
+    );
+#endif
 
 private:
     // 描画用モデル

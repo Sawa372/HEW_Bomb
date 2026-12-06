@@ -143,6 +143,12 @@ public:
     // 指定したマスのオブジェクトを削除する
     bool RemoveObject(const GridPosition& position);
 
+    // 回転後の当たり判定範囲に占有情報を更新
+    bool UpdateSolidOccupiedRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& newCollisionSize
+    );
+
     // オブジェクトが配置されているすべての座標を取得する
     std::vector<GridPosition> GetObjectPositions() const;
 
@@ -169,16 +175,37 @@ public:
     //==================================================
     // プレイヤーの配置・移動
 
-    // 指定したマスにプレイヤーを配置する
+   // プレイヤーの配置・移動
+
+// サイズ指定なし（標準サイズは1×2×1）
     bool SetPlayer(const GridPosition& position);
 
-    // 指定したマスのプレイヤーを削除する
+    // サイズを指定してプレイヤーを配置
+    bool SetPlayer(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    );
+
+    // サイズ指定なし（標準サイズは1×2×1）
     bool RemovePlayer(const GridPosition& position);
 
-    // プレイヤーを現在のマスから次のマスへ移動させる
+    // サイズを指定してプレイヤーを削除
+    bool RemovePlayer(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    );
+
+    // サイズ指定なし（標準サイズは1×2×1）
     bool MovePlayer(
         const GridPosition& currentPosition,
         const GridPosition& nextPosition
+    );
+
+    // サイズを指定してプレイヤーを移動
+    bool MovePlayer(
+        const GridPosition& currentPosition,
+        const GridPosition& nextPosition,
+        const DirectX::XMINT3& collisionSize
     );
 
 
@@ -197,6 +224,11 @@ public:
     // 指定したマスにプレイヤーを配置できるか確認する
     bool CanPlacePlayer(const GridPosition& position) const;
 
+    // サイズを考慮してプレイヤーを配置できるか確認
+    bool CanPlacePlayer(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
 
     // サイズを考慮して壁を配置できるか確認する
     bool CanPlaceWall(
@@ -243,12 +275,24 @@ public:
     void DiscardUndoState();
 
 
+
+
+    // 1マスあたりのワールド空間でのサイズを取得
+    const DirectX::XMFLOAT3& GetCellSize() const;
+
 private:
     // 内部処理
 
     // グリッド座標を配列のインデックスに変換する
     int GetIndex(const GridPosition& position) const;
 
+    // 中心座標とサイズから占有範囲の最小・最大座標を取得
+    bool GetRangeBounds(
+        const GridPosition& center,
+        const DirectX::XMINT3& collisionSize,
+        GridPosition& minPosition,
+        GridPosition& maxPosition
+    ) const;
 
     // 指定したサイズの範囲がグリッド内に収まっているか
     bool IsRangeInside(
@@ -272,6 +316,13 @@ private:
     // 指定したオブジェクトが占有しているマスをすべて解除
     void RemoveSolidOccupiedByOwner(
         const GridPosition& ownerPosition
+    );
+
+    // プレイヤーの占有範囲をまとめて変更する
+    void SetPlayerOccupiedRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize,
+        bool occupied
     );
 
 

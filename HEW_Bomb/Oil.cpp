@@ -11,13 +11,12 @@ Oil::~Oil()
 
 void Oil::OnExplosion()
 {
-    // コンピューターは爆発を受けると破壊される
     Destroy();
 }
 
 GridObjectType Oil::GetType() const
 {
-    return GridObjectType::Computer;
+    return GridObjectType::Oil;
 }
 
 std::unique_ptr<GridObject> Oil::Clone() const

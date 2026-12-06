@@ -35,6 +35,21 @@ public:
     // 当たり判定サイズを取得
     const DirectX::XMINT3& GetCollisionSize() const;
 
+    // 回転後の当たり判定サイズを取得
+    bool GetCollisionSizeForRotation(
+        const DirectX::XMFLOAT3& rotation,
+        DirectX::XMINT3& outSize
+    ) const;
+
+    // 回転角度を取得
+    const DirectX::XMFLOAT3& GetRotation() const;
+
+    // 回転角度を設定
+    void SetRotation(const DirectX::XMFLOAT3& rotation);
+
+    // 回転させる
+    void Rotate(float x, float y, float z);
+
 protected:
     // オブジェクトを破壊済みにする
     void Destroy();
@@ -46,8 +61,14 @@ private:
     // 破壊されたか
     bool m_isDestroyed;
 
-    // 当たり判定サイズ（幅・高さ・奥行き）
+    // 元の当たり判定サイズ（回転計算の基準）
+    DirectX::XMINT3 m_originalCollisionSize;
+
+    // 現在の当たり判定サイズ（回転後）
     DirectX::XMINT3 m_collisionSize;
+
+    // 回転角度（度数法）
+    DirectX::XMFLOAT3 m_rotation;
 };
 
 #endif // __GRID_OBJECT_H__

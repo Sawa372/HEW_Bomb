@@ -98,6 +98,68 @@ const GridManager& Map::GetGridManager() const
     return m_gridManager;
 }
 
+// 指定位置のオブジェクトを取得（読み取り専用）
+const GridObject* Map::GetObjectAt(
+    const GridPosition& position
+) const
+{
+    return m_gridObjectManager.GetObjectAt(position);
+}
+
+//==================================================
+// オブジェクトの回転
+
+bool Map::RotateObjectAt(
+    const GridPosition& position,
+    const DirectX::XMFLOAT3& rotation
+)
+{
+    //==========================================
+    // 1. 回転対象のオブジェクトを取得
+
+    GridObject* object =
+        m_gridObjectManager.GetObjectAt(position);
+
+    if (object == nullptr)
+    {
+        return false;
+    }
+
+    // オブジェクトの基準座標を取得
+    const GridPosition& ownerPosition =
+        object->GetPosition();
+
+    //==========================================
+    // 2. 回転後の当たり判定サイズを計算
+
+    DirectX::XMINT3 newCollisionSize;
+
+    if (!object->GetCollisionSizeForRotation(
+        rotation,
+        newCollisionSize))
+    {
+        return false;
+    }
+
+    //==========================================
+    // 3. グリッドの占有範囲を更新
+
+    // 回転後の範囲に配置できない場合は失敗
+    if (!m_gridManager.UpdateSolidOccupiedRange(
+        ownerPosition,
+        newCollisionSize))
+    {
+        return false;
+    }
+
+    //==========================================
+    // 4. 回転角度を確定
+
+    object->SetRotation(rotation);
+
+    return true;
+}
+
 
 //==================================================
 // ステージの作成
@@ -151,7 +213,7 @@ bool Map::CreateStage()
     // NetworkServer
     if (!RegisterStageObject(
         GridObjectType::NetworkServer,
-        GridPosition(2, 0, -2)))
+        GridPosition(4, 0, -3)))
     {
         return false;
     }
@@ -159,7 +221,8 @@ bool Map::CreateStage()
     // Generator
     if (!RegisterStageObject(
         GridObjectType::Generator,
-        GridPosition(3, 0, 2)))
+        GridPosition(3, 0, 2),
+        DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f)))
     {
         return false;
     }
@@ -167,7 +230,7 @@ bool Map::CreateStage()
     // Computer
     if (!RegisterStageObject(
         GridObjectType::Computer,
-        GridPosition(4, 0, 0)))
+        GridPosition(3, 0, -1)))
     {
         return false;
     }
@@ -175,7 +238,7 @@ bool Map::CreateStage()
     // Pillar
     if (!RegisterStageObject(
         GridObjectType::Pillar,
-        GridPosition(4, 0, 1)))
+        GridPosition(-4, 0, 1)))
     {
         return false;
     }
@@ -191,7 +254,7 @@ bool Map::CreateStage()
     // Oil
     if (!RegisterStageObject(
         GridObjectType::Oil,
-        GridPosition(-1, 0, 1)))
+        GridPosition(-3, 0, 1)))
     {
         return false;
     }
@@ -219,21 +282,26 @@ bool Map::CreateStage()
 
 bool Map::RegisterStageObject(
     GridObjectType type,
-    const GridPosition& position)
+    const GridPosition& position,
+    const DirectX::XMFLOAT3& rotation)
 {
-    // 先に実際のオブジェクトを生成する
+    //==========================================
+    // 1. オブジェクトを生成
+
     if (!m_gridObjectManager.CreateObject(type, position))
     {
         return false;
     }
 
-    // 床は当たり判定の占有処理を行わない
+    // 床は通常の配置処理
     if (type == GridObjectType::Floor)
     {
         return m_gridManager.SetFloor(position);
     }
 
-    // 生成したオブジェクトを取得
+    //==========================================
+    // 2. 生成したオブジェクトを取得
+
     GridObject* object =
         m_gridObjectManager.GetObjectAt(position);
 
@@ -242,24 +310,49 @@ bool Map::RegisterStageObject(
         return false;
     }
 
-    // オブジェクトに設定されている当たり判定サイズを取得
+    //==========================================
+    // 3. 回転後のサイズを先に計算
+
+    DirectX::XMINT3 rotatedCollisionSize;
+
+    if (!object->GetCollisionSizeForRotation(
+        rotation,
+        rotatedCollisionSize))
+    {
+        return false;
+    }
+
+    //==========================================
+    // 4. オブジェクトの回転を設定
+
+    object->SetRotation(rotation);
+
+    // 回転後の当たり判定サイズを取得
     const DirectX::XMINT3& collisionSize =
         object->GetCollisionSize();
 
-    // 種類に応じてグリッドに登録
+    //==========================================
+    // 5. 回転後のサイズでグリッドに登録
+
+    bool isPlaced = false;
+
     if (type == GridObjectType::Wall)
     {
-        return m_gridManager.SetWall(
+        isPlaced = m_gridManager.SetWall(
             position,
             collisionSize
         );
     }
+    else
+    {
+        isPlaced = m_gridManager.SetObject(
+            position,
+            type,
+            collisionSize
+        );
+    }
 
-    return m_gridManager.SetObject(
-        position,
-        type,
-        collisionSize
-    );
+    return isPlaced;
 }
 // 爆発範囲内のオブジェクトを処理する
 void Map::ProcessExplosion(
@@ -267,7 +360,10 @@ void Map::ProcessExplosion(
     std::vector<std::vector<GridPosition>>& outOilExplosionQueue)
 {
     //==================================================
-    // オイル缶の爆発範囲を先に取得
+    // 1. オイル缶の爆発範囲を先に取得
+
+    // 同じオイル缶の爆発範囲を重複登録しないためのリスト
+    std::vector<GridObject*> processedOilCans;
 
     for (const GridPosition& position : positions)
     {
@@ -275,11 +371,24 @@ void Map::ProcessExplosion(
             m_gridObjectManager.GetObjectAt(position);
 
         if (object == nullptr || object->IsDestroyed())
+        {
             continue;
+        }
 
         // オイル缶か確認
         if (object->GetType() == GridObjectType::OilCan)
         {
+            // 既に処理したオイル缶か確認
+            if (std::find(
+                processedOilCans.begin(),
+                processedOilCans.end(),
+                object) != processedOilCans.end())
+            {
+                continue;
+            }
+
+            processedOilCans.push_back(object);
+
             OilCan* pOilCan = static_cast<OilCan*>(object);
 
             // オイル缶の爆発範囲を登録
@@ -290,46 +399,98 @@ void Map::ProcessExplosion(
     }
 
     //==================================================
-    // 各オブジェクトに爆発を伝える
+    // 2. 各オブジェクトに爆発を伝える
 
     m_gridObjectManager.ProcessExplosion(positions);
 
     //==================================================
-    // 破壊されたオブジェクトをグリッドから削除
+    // 3. 破壊されたオブジェクトの中心座標を取得
+
+    std::vector<GridPosition> destroyedWallPositions;
+    std::vector<GridPosition> destroyedObjectPositions;
+    std::vector<GridPosition> destroyedFloorPositions;
 
     for (const GridPosition& position : positions)
     {
+        //==============================================
         // 通常オブジェクトを確認
+
         GridObject* object =
             m_gridObjectManager.GetObjectAt(position);
 
         if (object != nullptr && object->IsDestroyed())
         {
+            // オブジェクトの中心座標を取得
+            GridPosition ownerPosition = object->GetPosition();
+
             if (object->GetType() == GridObjectType::Wall)
             {
-                m_gridManager.RemoveWall(position);
+                // 壁の重複登録を防止
+                if (std::find(
+                    destroyedWallPositions.begin(),
+                    destroyedWallPositions.end(),
+                    ownerPosition) == destroyedWallPositions.end())
+                {
+                    destroyedWallPositions.push_back(ownerPosition);
+                }
             }
             else
             {
-                m_gridManager.RemoveObject(position);
+                // 通常オブジェクトの重複登録を防止
+                if (std::find(
+                    destroyedObjectPositions.begin(),
+                    destroyedObjectPositions.end(),
+                    ownerPosition) == destroyedObjectPositions.end())
+                {
+                    destroyedObjectPositions.push_back(ownerPosition);
+                }
             }
         }
 
+        //==============================================
         // 床を確認
+
         GridObject* floor =
             m_gridObjectManager.GetFloorAt(position);
 
         if (floor != nullptr && floor->IsDestroyed())
         {
-            m_gridManager.RemoveFloor(position);
+            if (std::find(
+                destroyedFloorPositions.begin(),
+                destroyedFloorPositions.end(),
+                position) == destroyedFloorPositions.end())
+            {
+                destroyedFloorPositions.push_back(position);
+            }
         }
     }
 
-    // 破壊されたオブジェクトを管理リストから削除
+    //==================================================
+    // 4. グリッドから占有情報を削除
+
+    // 壁を削除
+    for (const GridPosition& position : destroyedWallPositions)
+    {
+        m_gridManager.RemoveWall(position);
+    }
+
+    // 通常オブジェクトを削除
+    for (const GridPosition& position : destroyedObjectPositions)
+    {
+        m_gridManager.RemoveObject(position);
+    }
+
+    // 床を削除
+    for (const GridPosition& position : destroyedFloorPositions)
+    {
+        m_gridManager.RemoveFloor(position);
+    }
+
+    //==================================================
+    // 5. 破壊されたオブジェクトを管理リストから削除
+
     m_gridObjectManager.RemoveDestroyedObjects();
 }
-
-
 //==================================================
 // 爆弾の管理
 

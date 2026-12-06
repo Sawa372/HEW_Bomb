@@ -25,9 +25,9 @@ private:
     //==========================================
     // “–‚½‚è”»’èƒTƒCƒY
 
-    static constexpr int COLLISION_WIDTH = 1;  // X
-    static constexpr int COLLISION_HEIGHT = 2; // Y
-    static constexpr int COLLISION_DEPTH = 1;  // Z
+    static constexpr int COLLISION_WIDTH = 4;  // X
+    static constexpr int COLLISION_HEIGHT = 3; // Y
+    static constexpr int COLLISION_DEPTH = 2;  // Z
 };
 
 #endif

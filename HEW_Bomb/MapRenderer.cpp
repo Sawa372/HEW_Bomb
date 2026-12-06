@@ -281,7 +281,23 @@ void MapRenderer::Draw(
                 break;
             }
 
-            DrawModel(pModel, worldPosition);
+            // オブジェクト情報を取得
+            const GridObject* object =
+                map.GetObjectAt(cell.GetPosition());
+
+            if (object != nullptr)
+            {
+                // オブジェクトの回転を取得して描画
+                DrawModel(
+                    pModel,
+                    worldPosition,
+                    object->GetRotation()
+                );
+            }
+            else
+            {
+                DrawModel(pModel, worldPosition);
+            }
         }
 
         // 4. プレイヤーの描画ww
@@ -354,8 +370,26 @@ void MapRenderer::Draw(
       
     }
     //==================================================
-      // 爆発範囲の描画
-      // マップ全体の描画が終わってから一度だけ実行
+    // 爆発範囲の描画
+    // マップ全体の描画が終わってから一度だけ実行
+
+
+    //==================================================
+    // 当たり判定デバッグ表示
+
+#ifdef _DEBUG
+
+    // SHIFTキーが押されている間だけ表示
+    if (GetAsyncKeyState(VK_SHIFT) & 0x8000)
+    {
+        DrawCollisionBounds(
+            map,
+            view,
+            projection
+        );
+    }
+
+#endif
 
   // 爆発範囲の描画
     m_explosionRangeRenderer.Draw(
@@ -454,6 +488,170 @@ void MapRenderer::DrawDetonationSpots(
         Geometory::DrawLines();
     }
 }
+
+
+#ifdef _DEBUG
+
+//==================================================
+// 当たり判定のワイヤーフレーム描画
+
+void MapRenderer::DrawCollisionBounds(
+    const Map& map,
+    const DirectX::XMFLOAT4X4& view,
+    const DirectX::XMFLOAT4X4& projection)
+{
+    const GridManager& grid = map.GetGridManager();
+
+    // 1マスあたりのワールドサイズ
+    const DirectX::XMFLOAT3& cellSize =
+        grid.GetCellSize();
+
+    // 全セルを取得
+    const std::vector<GridCell>& cells =
+        grid.GetCells();
+
+    // カメラ設定
+    Geometory::SetView(view);
+    Geometory::SetProjection(projection);
+
+    // ワイヤーの色（オレンジ）
+    const DirectX::XMFLOAT4 color(
+        1.0f, 0.45f, 0.0f, 1.0f
+    );
+
+    // 直方体の12本の辺
+    static const int edges[12][2] =
+    {
+        { 0, 1 }, { 1, 2 }, { 2, 3 }, { 3, 0 },
+        { 4, 5 }, { 5, 6 }, { 6, 7 }, { 7, 4 },
+        { 0, 4 }, { 1, 5 }, { 2, 6 }, { 3, 7 }
+    };
+
+    bool hasLines = false;
+
+    //==================================================
+    // オブジェクトを確認
+
+    for (const GridCell& cell : cells)
+    {
+        // 壁でもオブジェクトでもない場合はスキップ
+        if (!cell.IsWall() && !cell.HasObject())
+        {
+            continue;
+        }
+
+        // オブジェクトを取得
+        const GridObject* object =
+            map.GetObjectAt(cell.GetPosition());
+
+        if (object == nullptr)
+        {
+            continue;
+        }
+
+        // 基準セル以外では描画しない
+        // 複数マスのオブジェクトを二重描画しないため
+        if (!(object->GetPosition() == cell.GetPosition()))
+        {
+            continue;
+        }
+
+        //==================================================
+        // 1. 当たり判定サイズを取得
+
+        const DirectX::XMINT3& size =
+            object->GetCollisionSize();
+
+        if (size.x <= 0 ||
+            size.y <= 0 ||
+            size.z <= 0)
+        {
+            continue;
+        }
+
+        //==================================================
+        // 2. グリッド上の占有範囲を計算
+
+        // X・Zは中心基準、Yは底面基準
+        int minX =
+            object->GetPosition().GetX()
+            - (size.x - 1) / 2;
+
+        int minY =
+            object->GetPosition().GetY();
+
+        int minZ =
+            object->GetPosition().GetZ()
+            - (size.z - 1) / 2;
+
+        int maxX = minX + size.x - 1;
+        int maxY = minY + size.y - 1;
+        int maxZ = minZ + size.z - 1;
+
+        GridPosition minPosition(minX, minY, minZ);
+        GridPosition maxPosition(maxX, maxY, maxZ);
+
+        //==================================================
+        // 3. ワールド座標に変換
+
+        DirectX::XMFLOAT3 minWorld;
+        DirectX::XMFLOAT3 maxWorld;
+
+        if (!grid.GridToWorld(minPosition, minWorld) ||
+            !grid.GridToWorld(maxPosition, maxWorld))
+        {
+            continue;
+        }
+
+        // 1マスの半分
+        float halfX = cellSize.x * 0.5f;
+        float halfY = cellSize.y;
+        float halfZ = cellSize.z * 0.5f;
+
+        //==================================================
+        // 4. 直方体の8頂点を作成
+
+        DirectX::XMFLOAT3 corners[8] =
+        {
+            { minWorld.x - halfX, minWorld.y - halfY, minWorld.z - halfZ },
+            { maxWorld.x + halfX, minWorld.y - halfY, minWorld.z - halfZ },
+            { maxWorld.x + halfX, maxWorld.y + halfY, minWorld.z - halfZ },
+            { minWorld.x - halfX, maxWorld.y + halfY, minWorld.z - halfZ },
+
+            { minWorld.x - halfX, minWorld.y - halfY, maxWorld.z + halfZ },
+            { maxWorld.x + halfX, minWorld.y - halfY, maxWorld.z + halfZ },
+            { maxWorld.x + halfX, maxWorld.y + halfY, maxWorld.z + halfZ },
+            { minWorld.x - halfX, maxWorld.y + halfY, maxWorld.z + halfZ }
+        };
+
+        //==================================================
+        // 5. 12本の辺を描画
+
+        for (int i = 0; i < 12; ++i)
+        {
+            int a = edges[i][0];
+            int b = edges[i][1];
+
+            Geometory::AddLine(
+                corners[a],
+                corners[b],
+                color
+            );
+
+            hasLines = true;
+        }
+    }
+
+    //==================================================
+    // 6. 線をまとめて描画
+
+    if (hasLines)
+    {
+        Geometory::DrawLines();
+    }
+}
+
+#endif
 
 
 //==================================================

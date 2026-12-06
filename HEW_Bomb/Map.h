@@ -20,6 +20,7 @@
 
 
 class BombInventory;
+class GridObject;
 
 class Map
 {
@@ -43,6 +44,17 @@ public:
     // 管理しているGridManagerを取得する（読み取り専用）
     // グリッドの情報を参照する場合に使用する
     const GridManager& GetGridManager() const;
+
+    // 指定位置のオブジェクトを取得（読み取り専用）
+    const GridObject* GetObjectAt(
+        const GridPosition& position
+    ) const;
+
+    // 指定位置のオブジェクトを指定角度に回転
+    bool RotateObjectAt(
+        const GridPosition& position,
+        const DirectX::XMFLOAT3& rotation
+    );
 
     // 爆発範囲内のオブジェクトに爆発を伝える
     void ProcessExplosion(
@@ -119,7 +131,9 @@ private:
     // ステージにオブジェクトを登録
     bool RegisterStageObject(
         GridObjectType type,
-        const GridPosition& position
+        const GridPosition& position,
+        const DirectX::XMFLOAT3& rotation =
+        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f)
     );
 
 
