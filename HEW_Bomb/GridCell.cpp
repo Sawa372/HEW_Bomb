@@ -8,6 +8,9 @@ GridCell::GridCell()
     , m_hasBomb(false)
     , m_hasPlayer(false)
     , m_hasFloor(false)
+    , m_isSolidOccupied(false)
+    , m_isPlayerOccupied(false)
+    , m_solidOwnerPosition(0, 0, 0)
 {
 }
 
@@ -25,6 +28,9 @@ GridCell::GridCell(const GridPosition& position)
     , m_hasBomb(false)
     , m_hasPlayer(false)
     , m_hasFloor(false)
+    , m_isSolidOccupied(false)
+    , m_isPlayerOccupied(false)
+    , m_solidOwnerPosition(0, 0, 0)
 {
 }
 
@@ -125,6 +131,12 @@ bool GridCell::IsWalkable() const
         return false;
     }
 
+    // 当たり判定によって占有されている場合は移動不可
+    if (m_isSolidOccupied)
+    {
+        return false;
+    }
+
     // どの障害物もない場合は移動可能
     return true;
 }
@@ -156,4 +168,48 @@ bool GridCell::HasFloor() const
 void GridCell::SetFloor(bool floor)
 {
     m_hasFloor = floor;
+}
+
+
+// 当たり判定用の占有状態を取得
+bool GridCell::IsSolidOccupied() const
+{
+    return m_isSolidOccupied;
+}
+
+// 占有状態を設定し、占有元も記録する
+void GridCell::SetSolidOccupied(
+    bool occupied,
+    const GridPosition& ownerPosition)
+{
+    m_isSolidOccupied = occupied;
+
+    if (occupied)
+    {
+        // 占有元の座標を保存
+        m_solidOwnerPosition = ownerPosition;
+    }
+    else
+    {
+        // 占有解除時は初期値に戻す
+        m_solidOwnerPosition.Set(0, 0, 0);
+    }
+}
+
+// 占有元の座標を取得
+const GridPosition& GridCell::GetSolidOwnerPosition() const
+{
+    return m_solidOwnerPosition;
+}
+
+// プレイヤーの占有状態を取得
+bool GridCell::IsPlayerOccupied() const
+{
+    return m_isPlayerOccupied;
+}
+
+// プレイヤーの占有状態を設定
+void GridCell::SetPlayerOccupied(bool occupied)
+{
+    m_isPlayerOccupied = occupied;
 }

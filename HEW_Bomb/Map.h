@@ -46,7 +46,8 @@ public:
 
     // 爆発範囲内のオブジェクトに爆発を伝える
     void ProcessExplosion(
-        const std::vector<GridPosition>& positions
+        const std::vector<GridPosition>& positions,
+        std::vector<std::vector<GridPosition>>& outOilExplosionQueue
     );
 
 

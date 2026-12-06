@@ -2,6 +2,7 @@
 #include "GridObject.h"
 #include "GridObjectType.h"
 #include "Bomb.h"
+#include "OilCan.h"
 
 #include <algorithm>
 
@@ -196,50 +197,86 @@ bool Map::CreateStage()
     return true;
 }
 
-bool Map::RegisterStageObject(GridObjectType type, const GridPosition& position)
+bool Map::RegisterStageObject(
+    GridObjectType type,
+    const GridPosition& position)
 {
-    // 種類に応じてGridManagerに登録
-    switch (type)
-    {
-    case GridObjectType::Floor:
-        if (!m_gridManager.SetFloor(position))
-        {
-            return false;
-        }
-        break;
-
-    case GridObjectType::Wall:
-        if (!m_gridManager.SetWall(position))
-        {
-            return false;
-        }
-        break;
-
-    default:
-        if (!m_gridManager.SetObject(position, type))
-        {
-            return false;
-        }
-        break;
-    }
-
-    // 実際のオブジェクトを生成して登録
+    // 先に実際のオブジェクトを生成する
     if (!m_gridObjectManager.CreateObject(type, position))
     {
         return false;
     }
 
-    return true;
-}
+    // 床は当たり判定の占有処理を行わない
+    if (type == GridObjectType::Floor)
+    {
+        return m_gridManager.SetFloor(position);
+    }
 
+    // 生成したオブジェクトを取得
+    GridObject* object =
+        m_gridObjectManager.GetObjectAt(position);
+
+    if (object == nullptr)
+    {
+        return false;
+    }
+
+    // オブジェクトに設定されている当たり判定サイズを取得
+    const DirectX::XMINT3& collisionSize =
+        object->GetCollisionSize();
+
+    // 種類に応じてグリッドに登録
+    if (type == GridObjectType::Wall)
+    {
+        return m_gridManager.SetWall(
+            position,
+            collisionSize
+        );
+    }
+
+    return m_gridManager.SetObject(
+        position,
+        type,
+        collisionSize
+    );
+}
 // 爆発範囲内のオブジェクトを処理する
 void Map::ProcessExplosion(
-    const std::vector<GridPosition>& positions)
+    const std::vector<GridPosition>& positions,
+    std::vector<std::vector<GridPosition>>& outOilExplosionQueue)
 {
+    //==================================================
+    // オイル缶の爆発範囲を先に取得
+
+    for (const GridPosition& position : positions)
+    {
+        GridObject* object =
+            m_gridObjectManager.GetObjectAt(position);
+
+        if (object == nullptr || object->IsDestroyed())
+            continue;
+
+        // オイル缶か確認
+        if (object->GetType() == GridObjectType::OilCan)
+        {
+            OilCan* pOilCan = static_cast<OilCan*>(object);
+
+            // オイル缶の爆発範囲を登録
+            outOilExplosionQueue.push_back(
+                pOilCan->GetExplosionPositions(m_gridManager)
+            );
+        }
+    }
+
+    //==================================================
     // 各オブジェクトに爆発を伝える
+
     m_gridObjectManager.ProcessExplosion(positions);
 
-    // 破壊されたオブジェクトをグリッドから削除する
+    //==================================================
+    // 破壊されたオブジェクトをグリッドから削除
+
     for (const GridPosition& position : positions)
     {
         // 通常オブジェクトを確認
@@ -271,7 +308,6 @@ void Map::ProcessExplosion(
     // 破壊されたオブジェクトを管理リストから削除
     m_gridObjectManager.RemoveDestroyedObjects();
 }
-
 
 
 //==================================================
@@ -390,6 +426,9 @@ bool Map::DetonateBombAt(
     // 次に処理する位置
     size_t currentIndex = 0;
 
+    // オイル缶の追加爆発範囲を保存する
+    std::vector<std::vector<GridPosition>> oilExplosionQueue;
+
     //==================================================
     // 連鎖爆発の処理
 
@@ -495,7 +534,80 @@ bool Map::DetonateBombAt(
         //==================================================
         // 爆発範囲内のオブジェクトを処理
 
-        ProcessExplosion(affectedPositions);
+        ProcessExplosion(affectedPositions, oilExplosionQueue
+        );
+
+        //==================================================
+        // オイル缶の爆発処理
+
+        size_t oilIndex = 0;
+
+        while (oilIndex < oilExplosionQueue.size())
+        {
+            // オイル缶の爆発範囲を取得
+            std::vector<GridPosition> oilPositions =
+                oilExplosionQueue[oilIndex];
+
+            ++oilIndex;
+
+            //==============================================
+            // プレイヤーの死亡判定用に爆発範囲を記録
+
+            if (outAffectedPositions != nullptr)
+            {
+                for (const GridPosition& oilPosition : oilPositions)
+                {
+                    auto it = std::find(
+                        outAffectedPositions->begin(),
+                        outAffectedPositions->end(),
+                        oilPosition
+                    );
+
+                    if (it == outAffectedPositions->end())
+                    {
+                        outAffectedPositions->push_back(oilPosition);
+                    }
+                }
+            }
+
+            //==============================================
+            // 爆発範囲内の爆弾を連鎖対象に登録
+
+            for (const GridPosition& oilPosition : oilPositions)
+            {
+                Bomb* pChainBomb =
+                    m_bombManager.GetBombAt(oilPosition);
+
+                if (pChainBomb == nullptr)
+                    continue;
+
+                if (!pChainBomb->IsPlaced())
+                    continue;
+
+                if (pChainBomb->IsExploded())
+                    continue;
+
+                // すでに待機リストにあるか確認
+                auto it = std::find(
+                    explosionQueue.begin(),
+                    explosionQueue.end(),
+                    oilPosition
+                );
+
+                if (it == explosionQueue.end())
+                {
+                    explosionQueue.push_back(oilPosition);
+                }
+            }
+
+            //==============================================
+            // オイル缶の爆発範囲内のオブジェクトを処理
+
+            ProcessExplosion(
+                oilPositions,
+                oilExplosionQueue
+            );
+        }
     }
 
     //==================================================
