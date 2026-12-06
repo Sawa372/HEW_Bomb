@@ -178,21 +178,21 @@ bool Map::CreateStage()
     }
 
     // マップ全体に床を設置
-    for (int y = minPosition.GetY(); y <= maxPosition.GetY(); y += n_FroorDistance)
+    /*for (int y = minPosition.GetY(); y <= maxPosition.GetY(); y += n_FroorDistance)
     {
         for (int z = minPosition.GetZ(); z <= maxPosition.GetZ(); ++z)
         {
             for (int x = minPosition.GetX(); x <= maxPosition.GetX(); ++x)
-            {
+            {*/
                 if (!RegisterStageObject(
                     GridObjectType::Floor,
-                    GridPosition(x, y, z)))
+                    GridPosition(0, -1, 0)))
                 {
                     return false;
                 }
-            }
+ /*           }
         }
-    }
+    }*/
     // 起爆スポット
     if (!AddDetonationSpot(GridPosition(0, 0, 0)))
         return false;

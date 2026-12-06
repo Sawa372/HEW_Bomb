@@ -77,7 +77,7 @@ bool MapRenderer::Initialize()
     }
 
     m_pPillarModel = new Model();
-    if (!m_pPillarModel->Load("Assets/Model/pillar.fbx",0.5f, Model::ZFlip))
+    if (!m_pPillarModel->Load("Assets/Model/Pillar/pillar_01.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Pillarモデルの読み込みに失敗しました。\nflag_teamRed.fbx", "Error", MB_OK);
         return false;
@@ -91,14 +91,14 @@ bool MapRenderer::Initialize()
     }
 
     m_pOilModel = new Model();
-    if (!m_pOilModel->Load("Assets/Model/oil_01.fbx", 0.5f, Model::ZFlip))
+    if (!m_pOilModel->Load("Assets/Model/Oil/oil_01.fbx", 0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "OilCanモデルの読み込みに失敗しました。\nflag_teamYellow.fbx", "Error", MB_OK);
         return false;
     }
 
     m_pFloorModel = new Model();
-    if (!m_pFloorModel->Load("Assets/Model/floor.fbx",0.5f, Model::ZFlip))
+    if (!m_pFloorModel->Load("Assets/Model/Floor/floor_01.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Floorモデルの読み込みに失敗しました。\ntileMedium_forest.fbx", "Error", MB_OK);
         return false;
