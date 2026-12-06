@@ -575,3 +575,14 @@ int Player::GetLife() const
 {
     return m_nLife;
 }
+
+//==========================================
+// “–‚½‚è”»’èƒTƒCƒYŽæ“¾
+DirectX::XMINT3 Player::GetCollisionSize() const
+{
+    return DirectX::XMINT3(
+        COLLISION_WIDTH,
+        COLLISION_HEIGHT,
+        COLLISION_DEPTH
+    );
+}

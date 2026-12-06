@@ -114,6 +114,12 @@ public:
     // 指定したマスの壁を削除する
     bool RemoveWall(const GridPosition& position);
 
+    // サイズを指定して壁を設置する
+    bool SetWall(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    );
+
 
     //==================================================
     // オブジェクトの配置・削除
@@ -125,6 +131,13 @@ public:
     bool SetObject(
         const GridPosition& position,
         GridObjectType type
+    );
+
+    // サイズを指定してオブジェクトを設置する
+    bool SetObject(
+        const GridPosition& position,
+        GridObjectType type,
+        const DirectX::XMINT3& collisionSize
     );
 
     // 指定したマスのオブジェクトを削除する
@@ -185,6 +198,18 @@ public:
     bool CanPlacePlayer(const GridPosition& position) const;
 
 
+    // サイズを考慮して壁を配置できるか確認する
+    bool CanPlaceWall(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
+
+    // サイズを考慮してオブジェクトを配置できるか確認する
+    bool CanPlaceObject(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
+
     //==================================================
     // ワールド座標との変換設定
 
@@ -217,11 +242,37 @@ public:
     // 保存した状態を破棄
     void DiscardUndoState();
 
+
 private:
     // 内部処理
 
     // グリッド座標を配列のインデックスに変換する
     int GetIndex(const GridPosition& position) const;
+
+
+    // 指定したサイズの範囲がグリッド内に収まっているか
+    bool IsRangeInside(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
+
+    // 指定範囲のすべてのマスが占有可能か
+    bool CanOccupyRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
+
+    // 指定範囲の占有状態をまとめて変更する
+    void SetSolidOccupiedRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize,
+        bool occupied
+    );
+
+    // 指定したオブジェクトが占有しているマスをすべて解除
+    void RemoveSolidOccupiedByOwner(
+        const GridPosition& ownerPosition
+    );
 
 
 private:
@@ -246,6 +297,8 @@ private:
 
     // グリッドの原点となるワールド座標
     DirectX::XMFLOAT3 m_gridOrigin;
+
+    GridPosition m_solidOwnerPosition;
 
     //==================================================
     // Undo用の保存データ

@@ -1,7 +1,10 @@
 #include "GridObject.h"
 
-GridObject::GridObject(const GridPosition& position)
+GridObject::GridObject(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize)
     : m_position(position)
+    , m_collisionSize(collisionSize)
     , m_isDestroyed(false)
 {
 }
@@ -23,4 +26,9 @@ bool GridObject::IsDestroyed() const
 void GridObject::Destroy()
 {
     m_isDestroyed = true;
+}
+
+const DirectX::XMINT3& GridObject::GetCollisionSize() const
+{
+    return m_collisionSize;
 }

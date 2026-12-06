@@ -84,7 +84,7 @@ bool MapRenderer::Initialize()
     }
 
     m_pOilCanModel = new Model();
-    if (!m_pOilCanModel->Load("Assets/Model/Oil can.fbx",0.5f, Model::ZFlip))
+    if (!m_pOilCanModel->Load("Assets/Model/oilcan.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "OilCanƒ‚ƒfƒ‹‚Ì“Ç‚İ‚İ‚É¸”s‚µ‚Ü‚µ‚½B\nflag_teamYellow.fbx", "Error", MB_OK);
         return false;
