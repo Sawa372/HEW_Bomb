@@ -374,39 +374,65 @@ bool GridManager::CanMove(const GridPosition& position) const
 // 壁の配置・削除
 
 // 指定したマスに壁を設置する
+// 1×1の壁を設置する
 bool GridManager::SetWall(const GridPosition& position)
 {
-    // 壁を配置できる状態か確認する
-    if (!CanPlaceWall(position))
+    return SetWall(
+        position,
+        DirectX::XMINT3(1, 1, 1)
+    );
+}
+
+// サイズを指定して壁を設置する
+bool GridManager::SetWall(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize)
+{
+    // 指定サイズの範囲に設置できるか確認
+    if (!CanPlaceWall(position, collisionSize))
     {
         return false;
     }
 
     GridCell* cell = GetCell(position);
 
-    // セルの壁情報を有効にする
+    if (cell == nullptr)
+    {
+        return false;
+    }
+
+    // 基準セルに壁情報を設定
     cell->SetWall(true);
+
+    // サイズ分のグリッドを占有
+    SetSolidOccupiedRange(
+        position,
+        collisionSize,
+        true
+    );
 
     return true;
 }
 
 // 指定したマスの壁を削除する
+// 1×1の壁を削除する
 bool GridManager::RemoveWall(const GridPosition& position)
 {
     GridCell* cell = GetCell(position);
 
-    // セルが存在しない、または壁がない場合は削除できない
     if (cell == nullptr || !cell->IsWall())
     {
         return false;
     }
 
-    // セルの壁情報を無効にする
+    // 基準セルの壁情報を解除
     cell->SetWall(false);
+
+    // この壁が占有していた全マスを解除
+    RemoveSolidOccupiedByOwner(position);
 
     return true;
 }
-
 
 //==================================================
 // オブジェクトの配置・削除
@@ -419,52 +445,88 @@ bool GridManager::SetObject(const GridPosition& position)
 }
 
 // 指定した種類のオブジェクトをマスに設置する
+// サイズ指定なしのオブジェクト設置
 bool GridManager::SetObject(
     const GridPosition& position,
-    GridObjectType type
-)
+    GridObjectType type)
 {
-    // Noneはオブジェクトとして配置できない
+    return SetObject(
+        position,
+        type,
+        DirectX::XMINT3(1, 1, 1)
+    );
+}
+
+// サイズを指定してオブジェクトを設置
+bool GridManager::SetObject(
+    const GridPosition& position,
+    GridObjectType type,
+    const DirectX::XMINT3& collisionSize)
+{
     if (type == GridObjectType::None)
     {
         return false;
     }
 
-    // 指定したマスにオブジェクトを配置できるか確認する
-    if (!CanPlaceObject(position))
+    // 指定サイズ分を配置できるか確認
+    if (!CanPlaceObject(position, collisionSize))
     {
         return false;
     }
 
     GridCell* cell = GetCell(position);
 
-    // セルが取得できなかった場合は配置しない
     if (cell == nullptr)
     {
         return false;
     }
 
-    // 指定されたオブジェクトの種類をセルに設定する
+    // 基準セルにオブジェクトの種類を設定
     cell->SetObjectType(type);
+
+    // サイズ分のグリッドを占有
+    SetSolidOccupiedRange(
+        position,
+        collisionSize,
+        true
+    );
 
     return true;
 }
 
-// 指定したマスのオブジェクトを削除する
 bool GridManager::RemoveObject(const GridPosition& position)
 {
     GridCell* cell = GetCell(position);
 
-    // セルが存在しない、またはオブジェクトがない場合は削除できない
     if (cell == nullptr || !cell->HasObject())
     {
         return false;
     }
 
-    // オブジェクトを削除するため、種類をNoneに戻す
+    // 基準セルのオブジェクト情報を解除
     cell->SetObject(false);
 
+    // このオブジェクトが占有していた全マスを解除
+    RemoveSolidOccupiedByOwner(position);
+
     return true;
+}
+
+// 指定したマスのオブジェクトを削除する
+// 指定したオブジェクトが占有しているマスをすべて解除
+void GridManager::RemoveSolidOccupiedByOwner(
+    const GridPosition& ownerPosition)
+{
+    // グリッド内のすべてのセルを確認
+    for (GridCell& cell : m_cells)
+    {
+        // 占有中で、占有元が一致するセルだけ解除
+        if (cell.IsSolidOccupied() &&
+            cell.GetSolidOwnerPosition() == ownerPosition)
+        {
+            cell.SetSolidOccupied(false, ownerPosition);
+        }
+    }
 }
 
 // オブジェクトが配置されているすべての座標を取得する
@@ -627,6 +689,144 @@ int GridManager::GetIndex(const GridPosition& position) const
         + x;
 }
 
+// 指定したサイズの範囲がグリッド内に収まっているか
+bool GridManager::IsRangeInside(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize
+) const
+{
+    // サイズが1未満の場合は無効
+    if (collisionSize.x <= 0 ||
+        collisionSize.y <= 0 ||
+        collisionSize.z <= 0)
+    {
+        return false;
+    }
+
+    // グリッドの範囲を取得
+    GridPosition minPosition;
+    GridPosition maxPosition;
+
+    if (!GetBounds(minPosition, maxPosition))
+    {
+        return false;
+    }
+
+    // 占有範囲の最大座標を計算
+    // GridPositionから＋方向へ広げる
+    long long endX =
+        static_cast<long long>(position.GetX())
+        + collisionSize.x - 1;
+
+    long long endY =
+        static_cast<long long>(position.GetY())
+        + collisionSize.y - 1;
+
+    long long endZ =
+        static_cast<long long>(position.GetZ())
+        + collisionSize.z - 1;
+
+    // 最小座標と最大座標がグリッド内にあるか確認
+    return
+        position.GetX() >= minPosition.GetX() &&
+        position.GetY() >= minPosition.GetY() &&
+        position.GetZ() >= minPosition.GetZ() &&
+
+        endX <= maxPosition.GetX() &&
+        endY <= maxPosition.GetY() &&
+        endZ <= maxPosition.GetZ();
+}
+
+// 指定範囲のすべてのマスが占有可能か
+bool GridManager::CanOccupyRange(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize
+) const
+{
+    // まず範囲がグリッド内にあるか確認
+    if (!IsRangeInside(position, collisionSize))
+    {
+        return false;
+    }
+
+    // 指定サイズ分のすべてのマスを確認
+    for (int y = 0; y < collisionSize.y; ++y)
+    {
+        for (int z = 0; z < collisionSize.z; ++z)
+        {
+            for (int x = 0; x < collisionSize.x; ++x)
+            {
+                // 現在確認しているマスの座標
+                GridPosition checkPosition(
+                    position.GetX() + x,
+                    position.GetY() + y,
+                    position.GetZ() + z
+                );
+
+                const GridCell* cell =
+                    GetCell(checkPosition);
+
+                if (cell == nullptr)
+                {
+                    return false;
+                }
+
+                // 何かが存在している場合は配置できない
+                if (cell->IsWall() ||
+                    cell->HasObject() ||
+                    cell->HasBomb() ||
+                    cell->HasPlayer() ||
+                    cell->IsSolidOccupied() ||
+                    cell->IsPlayerOccupied())
+                {
+                    return false;
+                }
+            }
+        }
+    }
+
+    // 全マスが空いていた
+    return true;
+}
+
+// 指定範囲の占有状態をまとめて変更する
+void GridManager::SetSolidOccupiedRange(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize,
+    bool occupied
+)
+{
+    // 範囲がグリッド内にあるか確認
+    if (!IsRangeInside(position, collisionSize))
+    {
+        return;
+    }
+
+    // 指定サイズ分のすべてのマスを変更
+    for (int y = 0; y < collisionSize.y; ++y)
+    {
+        for (int z = 0; z < collisionSize.z; ++z)
+        {
+            for (int x = 0; x < collisionSize.x; ++x)
+            {
+                GridPosition checkPosition(
+                    position.GetX() + x,
+                    position.GetY() + y,
+                    position.GetZ() + z
+                );
+
+                GridCell* cell =
+                    GetCell(checkPosition);
+
+                if (cell != nullptr)
+                {
+                    cell->SetSolidOccupied(occupied, position);
+                }
+            }
+        }
+    }
+}
+
 
 //==================================================
 // プレイヤーの移動
@@ -715,6 +915,14 @@ bool GridManager::CanPlaceBomb(const GridPosition& position) const
         && !cell->HasBomb();
 }
 
+// サイズを考慮した壁の配置判定
+bool GridManager::CanPlaceWall(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize) const
+{
+    return CanOccupyRange(position, collisionSize);
+}
+
 // 指定したマスに壁を設置できるか確認する
 bool GridManager::CanPlaceWall(const GridPosition& position) const
 {
@@ -734,22 +942,24 @@ bool GridManager::CanPlaceWall(const GridPosition& position) const
 }
 
 // 指定したマスにオブジェクトを設置できるか確認する
-bool GridManager::CanPlaceObject(const GridPosition& position) const
+// 1マスのオブジェクトの配置判定
+bool GridManager::CanPlaceObject(
+    const GridPosition& position) const
 {
-    const GridCell* cell = GetCell(position);
-
-    // 範囲外のマスには設置できない
-    if (cell == nullptr)
-    {
-        return false;
-    }
-
-    // すでに壁・オブジェクト・爆弾・プレイヤーがある場所には設置できない
-    return !cell->IsWall()
-        && !cell->HasObject()
-        && !cell->HasBomb()
-        && !cell->HasPlayer();
+    return CanPlaceObject(
+        position,
+        DirectX::XMINT3(1, 1, 1)
+    );
 }
+
+// サイズを考慮したオブジェクトの配置判定
+bool GridManager::CanPlaceObject(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize) const
+{
+    return CanOccupyRange(position, collisionSize);
+}
+
 
 // 指定したマスにプレイヤーを配置できるか確認する
 bool GridManager::CanPlacePlayer(const GridPosition& position) const

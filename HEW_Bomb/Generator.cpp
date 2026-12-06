@@ -1,7 +1,14 @@
 #include "Generator.h"
 
 Generator::Generator(const GridPosition& position)
-    : GridObject(position)
+    : GridObject(
+        position,
+        DirectX::XMINT3(
+            COLLISION_WIDTH,
+            COLLISION_HEIGHT,
+            COLLISION_DEPTH
+        )
+    )
     , m_explosionCount(0)
 {
 }
