@@ -23,9 +23,9 @@ Player::Player()
     , m_isKeyReleased(true)
     , m_bombPlacementPosition(0, 0, 0)
     , m_bombPlacementRotation(0.0f, 0.0f, 0.0f)
-    , m_isPlaceKeyReleased(true)
-    , m_isRetrieveKeyReleased(true)
-    , m_isDetonateKeyReleased(true)
+    , m_isPlaceRetrieveKeyReleased(true)
+    , m_isPlaceRetrieveHolding(false)
+    , m_placeRetrieveExecuted(false)
     , m_selectedBombIndex(0)
     , m_isBombNextKeyReleased(true)
     , m_isBombPreviousKeyReleased(true)
@@ -263,14 +263,15 @@ void Player::Update(
         }
     }
 
-    if (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(DPadUp))
+    // 階層移動（上：X　下：B）
+    if (GetAsyncKeyState('7') & 0x8000 || Controller::Press(XButton))
     {
-        nextPos = m_playerPos + GridPosition(0, 1, 0);
+        nextPos = m_playerPos + GridPosition(0, 6, 0);
         isKeyPressed = true;
-        }
-    else if (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(DPadDown))
+    }
+    else if (GetAsyncKeyState('8') & 0x8000 || Controller::Press(BButton))
     {
-        nextPos = m_playerPos + GridPosition(0, -1, 0);
+        nextPos = m_playerPos + GridPosition(0, -6, 0);
         isKeyPressed = true;
     }
     
@@ -335,12 +336,12 @@ void Player::Update(
     //==================================================
     //  爆弾の設置・回収（Spaceキー）(R2)
 
-    bool isPlaceKeyPressed =
+    bool isPlaceRetrieveKeyPressed =
         (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(RightTrigger)) != 0;
 
-    if (isPlaceKeyPressed)
+    if (isPlaceRetrieveKeyPressed)
     {
-        if (m_isPlaceKeyReleased)
+        if (m_isPlaceRetrieveKeyReleased)
         {
             if (!map.HasBombAt(m_bombPlacementPosition))
             {
@@ -350,7 +351,7 @@ void Player::Update(
                     inventory
                 );
 
-                m_isPlaceKeyReleased = false;
+                m_isPlaceRetrieveKeyReleased = false;
             }
             else if (map.HasBombAt(m_bombPlacementPosition))
             {
@@ -359,27 +360,41 @@ void Player::Update(
                     inventory
                 );
 
-                m_isPlaceKeyReleased = false;
+                m_isPlaceRetrieveKeyReleased = false;
             }
         }
     }
 
     else
     {
-        m_isPlaceKeyReleased = true;
+        m_isPlaceRetrieveKeyReleased = true;
     }
 
 
 
 
     //==================================================
-    //  爆弾の起爆（Eキー）(仮Xボタン)
-    bool isDetonateKeyPressed =
-        (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(XButton)) != 0;
+    //  爆弾の起爆（Eキー）(L2)2秒長押し
 
-    if (isDetonateKeyPressed)
+    const Uint64 currentTime = SDL_GetTicks();
+    static Uint64 s_placeRetrieveHoldStartTime = {};
+
+    // 押し続けたとき
+    const bool isL2Held = 
+        (GetAsyncKeyState('E') & 0x8000 || Controller::Hold(LeftTrigger) || Controller::Press(LeftTrigger)) != 0;
+
+    
+
+    if (isL2Held)
     {
-        if (m_isDetonateKeyReleased)
+        if (!m_isPlaceRetrieveHolding)
+        {
+            m_isPlaceRetrieveHolding = true;
+            s_placeRetrieveHoldStartTime = currentTime;
+            m_placeRetrieveExecuted = false;
+        }
+        else if (!m_placeRetrieveExecuted &&
+            (currentTime - s_placeRetrieveHoldStartTime) >= 2000)
         {
             // 起爆直前のプレイヤー位置を保存
             GridPosition playerPositionBefore =
@@ -461,21 +476,22 @@ void Player::Update(
                     }
                 }
             }
-
-            m_isDetonateKeyReleased = false;
+            m_placeRetrieveExecuted = true;
         }
     }
     else
     {
-        m_isDetonateKeyReleased = true;
+        m_isPlaceRetrieveHolding = false;
+        s_placeRetrieveHoldStartTime = {};
+        m_placeRetrieveExecuted = false;
     }
 
     //==================================================
-    //  爆弾の種類切り替え（テスト用）
+    //  爆弾の種類切り替え（テスト用）(L1・R1)
 
     // 1キー：次の爆弾
     bool isNextBombPressed =
-        (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(RightButton)) != 0;
+        (GetAsyncKeyState('1') & 0x8000 || Controller::Press(RightButton)) != 0;
 
     if (isNextBombPressed)
     {
@@ -503,7 +519,7 @@ void Player::Update(
 
     // 2キー：前の爆弾
     bool isPreviousBombPressed =
-        (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(LeftButton)) != 0;
+        (GetAsyncKeyState('2') & 0x8000 || Controller::Press(LeftButton)) != 0;
 
     if (isPreviousBombPressed)
     {
@@ -529,11 +545,11 @@ void Player::Update(
     }
 
     //==================================================
-    // 爆弾の回転(仮で左右十字キー)
+    // 爆弾の回転(十字キー上下左右)
 
     // 3キー：ワールドX軸を90度回転
     bool isRotateXKeyPressed =
-        (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(DPadLeft)) != 0;
+        (GetAsyncKeyState('3') & 0x8000 || Controller::Press(DPadLeft)) != 0;
 
     if (isRotateXKeyPressed)
     {
@@ -554,7 +570,7 @@ void Player::Update(
 
     // 4キー：ワールドY軸を90度回転
     bool isRotateYKeyPressed =
-        (GetAsyncKeyState(VK_SPACE) & 0x8000 || Controller::Press(DPadRight)) != 0;
+        (GetAsyncKeyState('4') & 0x8000 || Controller::Press(DPadRight)) != 0;
 
     if (isRotateYKeyPressed)
     {

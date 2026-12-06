@@ -8,6 +8,7 @@
 #include "BombRotation.h"
 
 
+
 class Map;
 class BombInventory;
 class GridCollision;
@@ -101,9 +102,9 @@ private:
     //==================================================
     // 爆弾操作用のキー入力状態　
 
-    bool m_isPlaceKeyReleased;          // 設置：Space
-    bool m_isRetrieveKeyReleased;       // 回収：R
-    bool m_isDetonateKeyReleased;       // 起爆：E
+    bool m_isPlaceRetrieveKeyReleased;  // 設置・回収：Space
+    bool m_isPlaceRetrieveHolding;      // 起爆：E　を長押し中か
+    bool m_placeRetrieveExecuted;       // 長押しが達成されたか
 
     // 爆弾選択
     int m_selectedBombIndex;

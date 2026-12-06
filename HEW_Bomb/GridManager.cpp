@@ -637,19 +637,19 @@ bool GridManager::MovePlayer(
     const GridPosition& nextPosition)
 {
 
-    // 移動距離の確認
+    //// 移動距離の確認
 
-    // 現在地から移動先までのX・Y・Z方向の距離を計算する
-    int dx = std::abs(nextPosition.GetX() - currentPosition.GetX());
-    int dy = std::abs(nextPosition.GetY() - currentPosition.GetY());
-    int dz = std::abs(nextPosition.GetZ() - currentPosition.GetZ());
+    //// 現在地から移動先までのX・Y・Z方向の距離を計算する
+    //int dx = std::abs(nextPosition.GetX() - currentPosition.GetX());
+    //int dy = std::abs(nextPosition.GetY() - currentPosition.GetY());
+    //int dz = std::abs(nextPosition.GetZ() - currentPosition.GetZ());
 
-    // 隣接する1マス以外への移動は禁止
-    // 斜め移動や複数マス移動もここで防ぐ
-    if (dx + dy + dz != 1)
-    {
-        return false;
-    }
+    //// 隣接する1マス以外への移動は禁止
+    //// 斜め移動や複数マス移動もここで防ぐ
+    //if (dx + dy + dz != 1)
+    //{
+    //    return false;
+    //}
 
 
     // 現在地の確認
