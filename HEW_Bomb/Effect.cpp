@@ -28,6 +28,14 @@ bool Effect::Initialize()
         return false;
     }
 
+    // 必要なエフェクトをここで一括読み込み
+    if (!m_effectManager.Load("Laser01.efkefc", u"Assets/Effect/Laser01.efkefc"))
+    {
+        MessageBoxA(nullptr, "Laser01.efkefc の読み込みに失敗しました", "Error", MB_OK);
+        Clear();
+        return false;
+    }
+
     return true;
 }
 
