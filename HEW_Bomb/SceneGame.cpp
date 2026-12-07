@@ -7,7 +7,7 @@
 #include "BombType.h"
 
 #include <ShaderList.h>
-#include <Windows.h>
+// #include <Windows.h>
 
 
 //==================================================
@@ -106,6 +106,47 @@ SceneGame::~SceneGame()
 void SceneGame::Update()
 {
     //==================================================
+    // デルタタイム（経過秒数）の計算
+
+    float deltaTime = 0.0f;
+
+    if (!m_hasPrevTime)
+    {
+        // 初回フレームは基準時刻を記録し、deltaTime は 0.0f とする
+        QueryPerformanceFrequency(&m_perfFreq);
+        QueryPerformanceCounter(&m_prevTime);
+        m_hasPrevTime = true;
+    }
+    else
+    {
+        // 現在時刻を取得して経過秒数を算出
+        LARGE_INTEGER nowTime{};
+        QueryPerformanceCounter(&nowTime);
+
+        deltaTime = static_cast<float>(nowTime.QuadPart - m_prevTime.QuadPart) /
+            static_cast<float>(m_perfFreq.QuadPart);
+
+        m_prevTime = nowTime;
+
+        // ブレークポイント停止やウィンドウ移動時の大きな飛びを防止
+        if (deltaTime > 0.1f)
+        {
+            deltaTime = 0.1f;
+        }
+        else if (deltaTime < 0.0f)
+        {
+            deltaTime = 0.0f;
+        }
+    }
+
+
+    //==================================================
+    // マップ（連鎖爆発のディレイタイマー）の更新
+    // プレイヤーの死亡判定より先に呼ぶ
+
+    m_map.Update(deltaTime);
+
+    //==================================================
     // プレイヤーの更新
 
     GridCollision gridCollision(m_map.GetGridManager());
@@ -203,7 +244,8 @@ void SceneGame::Draw()
     m_mapRenderer.Draw(
         m_map,
         m_pCamera->GetViewMatrix(),
-        m_pCamera->GetProjectionMatrix()
+        m_pCamera->GetProjectionMatrix(),
+        m_player.GetModelRotation()
     );
 }
 
