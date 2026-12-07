@@ -254,33 +254,12 @@ void Map::ProcessExplosion(
             GridObject* object =
                 m_gridObjectManager.GetObjectAt(position);
 
-            if (object != nullptr && object->GetType() == GridObjectType::Pillar)
-            {
-                DirectX::XMFLOAT3 worldPos = { 0.0f, 0.0f, 4.0f };
-                m_gridManager.GridToWorld(position, worldPos);
-
-                Effekseer::Handle handle = m_pEffect->Play("Bomef.efkefc", worldPos.x, worldPos.y, worldPos.z);
-                if (handle >= 0)
-                {
-                    DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f };
-                    DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
-                    m_pEffect->SetTransform(handle, worldPos, rot, scale);
-                }
-            }
-
-            if (object != nullptr && object->GetType() == GridObjectType::Generator)
-            {
-                DirectX::XMFLOAT3 worldPos = { 0.0f, 0.0f, 4.0f };
-                m_gridManager.GridToWorld(position, worldPos);
-
-                Effekseer::Handle handle = m_pEffect->Play("Bomef.efkefc", worldPos.x, worldPos.y, worldPos.z);
-                if (handle >= 0)
-                {
-                    DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f };
-                    DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
-                    m_pEffect->SetTransform(handle, worldPos, rot, scale);
-                }
-            }
+            // 各オブジェクト破壊時にエフェクト再生
+            Map::PlayObjectEffect(position, GridObjectType::Pillar);
+            Map::PlayObjectEffect(position, GridObjectType::Generator);
+            Map::PlayObjectEffect(position, GridObjectType::Computer);
+            Map::PlayObjectEffect(position, GridObjectType::NetworkServer);
+            Map::PlayObjectEffect(position, GridObjectType::OilCan);
 
             if (object != nullptr && object->IsDestroyed())
             {
@@ -459,6 +438,9 @@ bool Map::DetonateBombAt(
             continue;
         }
 
+        // 爆弾のエフェクト
+        Map::PlayExplosionEffect(currentPosition);
+
         //==================================================
         // 爆発範囲を取得
 
@@ -635,4 +617,47 @@ void Map::DiscardUndoState()
     m_gridManager.DiscardUndoState();
     m_gridObjectManager.DiscardUndoState();
     m_bombManager.DiscardUndoState();
+}
+
+void Map::PlayExplosionEffect(const GridPosition position)
+{
+    if (m_pEffect == nullptr)
+    {
+        return;
+    }
+
+    DirectX::XMFLOAT3 worldPos = { 0.0f, 0.0f, 0.0f };
+    if (!m_gridManager.GridToWorld(position, worldPos))
+    {
+        return;
+    }
+
+    Effekseer::Handle handle = m_pEffect->Play("Bomef.efkefc", worldPos.x, worldPos.y, worldPos.z);
+    if (handle >= 0)
+    {
+        DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f };
+        DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+        m_pEffect->SetTransform(handle, worldPos, rot, scale);
+    }
+}
+
+void Map::PlayObjectEffect(const GridPosition position, GridObjectType type)
+{
+    // 通常オブジェクトを確認
+    GridObject* object =
+        m_gridObjectManager.GetObjectAt(position);
+
+    if (object != nullptr && object->GetType() == type)
+    {
+        DirectX::XMFLOAT3 worldPos = { 0.0f, 0.0f, 4.0f };
+        m_gridManager.GridToWorld(position, worldPos);
+
+        Effekseer::Handle handle = m_pEffect->Play("Bomef.efkefc", worldPos.x, worldPos.y, worldPos.z);
+        if (handle >= 0)
+        {
+            DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f };
+            DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+            m_pEffect->SetTransform(handle, worldPos, rot, scale);
+        }
+    }
 }

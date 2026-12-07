@@ -111,6 +111,13 @@ public:
     // 保存データを破棄
     void DiscardUndoState();
 
+    // ====================
+    // エフェクト用
+    //
+    // 爆弾が爆発した時のエフェクト
+    void PlayExplosionEffect(const GridPosition position);
+    // オブジェクトが破壊された時のエフェクト
+    void PlayObjectEffect(const GridPosition position, GridObjectType type);
 
 private:
     // ステージ内の壁やオブジェクトの配置を作成する
