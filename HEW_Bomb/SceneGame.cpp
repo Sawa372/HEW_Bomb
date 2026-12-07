@@ -5,6 +5,8 @@
 #include "GridCollision.h"
 #include "GridPosition.h"
 #include "BombType.h"
+#include "Input.h"
+#include "Explosion.h"
 
 #include <ShaderList.h>
 // #include <Windows.h>
@@ -15,6 +17,7 @@
 
 SceneGame::SceneGame()
     : m_pCamera(nullptr)
+    , m_pillar(GridPosition(0, 0, 0))
     , m_isGameOver(false)
 {
     //==================================================
@@ -88,6 +91,17 @@ SceneGame::SceneGame()
     // 爆発範囲プレビューの初期化
 
     UpdateBombPreview();
+
+    // エフェクトの生成・初期化
+    m_pEffect = new Effect;
+    m_pEffect->Initialize();
+    m_map.SetEffect(m_pEffect);
+
+    /*if (!m_effectManager.Initialize())
+    {
+        MessageBoxA(nullptr, "EffectManagerの初期化に失敗しました", "Error", MB_OK);
+    }
+    m_effectManager.Load("Bomef.efkefc", u"Assets/Effect/Bomef.efkefc");*/
 }
 
 
@@ -98,6 +112,9 @@ SceneGame::~SceneGame()
 {
     delete m_pCamera;
     m_pCamera = nullptr;
+
+    delete m_pEffect;
+    m_pEffect = nullptr;
 }
 
 
@@ -105,6 +122,29 @@ SceneGame::~SceneGame()
 // 更新処理
 void SceneGame::Update()
 {
+    //// エフェクトの再生
+    //if (IsKeyPress(VK_RETURN))
+    //{
+    //    Effekseer::Handle m_BombHandle = m_pEffect->Play("Bomef.efkefc", 0.0f, 0.0f, 0.0f);
+    //    DirectX::XMFLOAT3 pos = { 0.0, 0.0f, 4.0f }; // 動かしたい座標
+    //    DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f }; // 回転角度（度）
+    //    DirectX::XMFLOAT3 scale = { 0.5f, 0.5f, 0.5f }; // 大きさ
+    //    m_pEffect->SetTransform(m_BombHandle, pos, rot, scale);
+    //}
+    m_pEffect->Update();
+
+    //if (IsKeyTrigger(VK_RETURN))
+    //{
+    //   Effekseer::Handle m_laserHandle = m_effectManager.Play("Bomef.efkefc", 0.0f, 0.0f, 0.0f);
+
+    //   DirectX::XMFLOAT3 pos = { 0.0, 0.0f, 4.0f }; // 動かしたい座標
+    //   DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f }; // 回転角度（度）
+    //   DirectX::XMFLOAT3 scale = { 0.2f, 0.2f, 0.2f }; // 大きさ
+
+    //   m_effectManager.SetTransform(m_laserHandle, pos, rot, scale);
+    //}
+    //m_effectManager.Update();
+
     //==================================================
     // デルタタイム（経過秒数）の計算
 
@@ -138,7 +178,6 @@ void SceneGame::Update()
             deltaTime = 0.0f;
         }
     }
-
 
     //==================================================
     // マップ（連鎖爆発のディレイタイマー）の更新
@@ -247,7 +286,33 @@ void SceneGame::Draw()
         m_pCamera->GetProjectionMatrix(),
         m_player.GetModelRotation()
     );
+
+    // エフェクト描画
+    m_pEffect->Draw(
+        m_pCamera->GetPos(), 
+        m_pCamera->GetLook(), 
+        m_pCamera->m_fovy, 
+        m_pCamera->m_aspect, 
+        m_pCamera->m_near, 
+        m_pCamera->m_far);
+
+    //// エフェクトの描画
+    //m_effectManager.Draw(
+    //    m_pCamera->GetPos(),
+    //    m_pCamera->GetLook(),
+    //    m_pCamera->m_fovy,
+    //    m_pCamera->m_aspect,
+    //    m_pCamera->m_near,
+    //    m_pCamera->m_far
+    //);
 }
+
+Effect* SceneGame::GetEffect()
+{
+    return m_pEffect;
+}
+
+
 
 
 //==================================================
