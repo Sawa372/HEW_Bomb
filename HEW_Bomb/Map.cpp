@@ -268,6 +268,20 @@ void Map::ProcessExplosion(
                 }
             }
 
+            if (object != nullptr && object->GetType() == GridObjectType::Generator)
+            {
+                DirectX::XMFLOAT3 worldPos = { 0.0f, 0.0f, 4.0f };
+                m_gridManager.GridToWorld(position, worldPos);
+
+                Effekseer::Handle handle = m_pEffect->Play("Bomef.efkefc", worldPos.x, worldPos.y, worldPos.z);
+                if (handle >= 0)
+                {
+                    DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f };
+                    DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+                    m_pEffect->SetTransform(handle, worldPos, rot, scale);
+                }
+            }
+
             if (object != nullptr && object->IsDestroyed())
             {
                 if (object->GetType() == GridObjectType::Wall)
