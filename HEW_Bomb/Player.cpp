@@ -373,130 +373,46 @@ void Player::Update(
 
 
 
+
     //==================================================
-    //  爆弾の起爆（Eキー）
-    //bool isDetonateKeyPressed =
-    //    (GetAsyncKeyState('E') & 0x8000) != 0;
+    // 爆弾の起爆（Eキー / L2 2秒長押し）
 
-    //if (isDetonateKeyPressed)
-    //{
-    //    if (m_isDetonateKeyReleased)
-    //    {
-    //        // 起爆直前のプレイヤー位置を保存
-    //        GridPosition playerPositionBefore =
-    //            m_playerPos;
+    // EキーまたはL2を押しているか
+    const bool isDetonateHeld =
+        (GetAsyncKeyState('E') & 0x8000) != 0 ||
+        Controller::Hold(LeftTrigger) ||
+        Controller::Press(LeftTrigger);
 
-    //        GridPosition placementPositionBefore =
-    //            m_bombPlacementPosition;
+    // 現在時刻
+    const Uint64 currentTime = SDL_GetTicks();
 
-    //        // 起爆スポットに爆弾があるか確認
-    //        bool hasBomb = false;
+    // 長押し開始時間
+    static Uint64 s_detonateHoldStartTime = 0;
 
-    //        for (const auto& spot : map.GetDetonationSpots())
-    //        {
-    //            if (map.HasBombAt(spot.GetPosition()))
-    //            {
-    //                hasBomb = true;
-    //                break;
-    //            }
-    //        }
-
-    //        if (hasBomb)
-    //        {
-    //            //==================================================
-    //            // 起爆直前の状態を保存
-
-    //            if (map.SaveUndoState())
-    //            {
-    //                std::vector<GridPosition> dangerousPositions;
-
-    //                //==================================================
-    //                // 爆発・連鎖爆発
-
-    //                for (const auto& spot : map.GetDetonationSpots())
-    //                {
-    //                    const GridPosition& position =
-    //                        spot.GetPosition();
-
-    //                    if (!map.HasBombAt(position))
-    //                    {
-    //                        continue;
-    //                    }
-
-    //                    std::vector<GridPosition> bombAffectedPositions;
-
-    //                    if (map.DetonateBombAt(
-    //                        position,
-    //                        &bombAffectedPositions))
-    //                    {
-    //                        dangerousPositions.insert(
-    //                            dangerousPositions.end(),
-    //                            bombAffectedPositions.begin(),
-    //                            bombAffectedPositions.end()
-    //                        );
-    //                    }
-    //                }
-
-    //                //==================================================
-    //                // 死亡判定
-
-    //                if (CheckDeath(dangerousPositions))
-    //                {
-    //                    // 残機を1つ減らす
-    //                    m_nLife--;
-
-    //                    // 起爆直前のMapに戻す
-    //                    if (map.RestoreUndoState())
-    //                    {
-    //                        // プレイヤー自身の座標も戻す
-    //                        m_playerPos = playerPositionBefore;
-
-    //                        m_bombPlacementPosition =
-    //                            placementPositionBefore;
-    //                    }
-    //                }
-    //                else
-    //                {
-    //                    // 生存した場合は保存データを破棄
-    //                    map.DiscardUndoState();
-    //                }
-    //            }
-    //        }
-
-    //        m_isDetonateKeyReleased = false;
-    //    }
-    //}
-    //else
-    //{
-    //    m_isDetonateKeyReleased = true;
-    //}
-
-    bool isDetonateKeyPressed =
-        (GetAsyncKeyState('E') & 0x8000) != 0;
-    //  爆弾の起爆（Eキー）(L2)2秒長押し
-
-    const Uint64 currentTime = SDL_GetTicks();          // システム時刻取得
-    static Uint64 s_placeRetrieveHoldStartTime = {};    // ボタンを押し始めた時間
-
-    // 押し続けたとき
-    const bool isL2Held = 
-        (GetAsyncKeyState('E') & 0x8000 || Controller::Hold(LeftTrigger) || Controller::Press(LeftTrigger)) != 0;
-
-    
-
-    if (isL2Held)
+    if (isDetonateHeld)
     {
+        //==============================================
+        // ボタンを押し始めた瞬間
+
         if (!m_isPlaceRetrieveHolding)
         {
             m_isPlaceRetrieveHolding = true;
-            s_placeRetrieveHoldStartTime = currentTime;
+            s_detonateHoldStartTime = currentTime;
             m_placeRetrieveExecuted = false;
         }
+
+        //==============================================
+        // 2秒経過したら起爆
+
         else if (!m_placeRetrieveExecuted &&
-            (currentTime - s_placeRetrieveHoldStartTime) >= 2000)
+            (currentTime - s_detonateHoldStartTime) >= 2000)
         {
+            // 連続実行を防止
+            m_placeRetrieveExecuted = true;
+
             // 起爆スポットに爆弾があるか確認
             bool hasBomb = false;
+
             for (const auto& spot : map.GetDetonationSpots())
             {
                 if (map.HasBombAt(spot.GetPosition()))
@@ -506,23 +422,39 @@ void Player::Update(
                 }
             }
 
-            if (hasBomb && map.SaveUndoState())
+            // 爆弾があり、まだ連鎖爆発中でない場合
+            if (hasBomb && !map.IsDetonating())
             {
-                // 起爆直前のプレイヤー位置を保存
-                m_savedPlayerPosBeforeDetonate = m_playerPos;
-                m_savedPlacementPosBeforeDetonate = m_bombPlacementPosition;
+                //======================================
+                // 起爆直前の状態を保存
 
-                // 最初の1個目を起爆し、連鎖爆発を開始(調整可能）
-                map.StartDetonationFromSpots(0.25f);  //(調整可能）
+                if (map.SaveUndoState())
+                {
+                    m_savedPlayerPosBeforeDetonate = m_playerPos;
+
+                    m_savedPlacementPosBeforeDetonate =
+                        m_bombPlacementPosition;
+
+                    //==================================
+                    // 時間差連鎖爆発を開始
+
+                    if (!map.StartDetonationFromSpots(0.25f))
+                    {
+                        // 開始失敗時は保存データを破棄
+                        map.DiscardUndoState();
+                    }
+                }
             }
-
-            m_isDetonateKeyReleased = false;
         }
     }
     else
     {
-        m_isDetonateKeyReleased = true;
+        // ボタンを離したら次の長押しに備える
+        m_isPlaceRetrieveHolding = false;
+        m_placeRetrieveExecuted = false;
     }
+
+   
 
     //==================================================
     //  爆発中の死亡判定（1個ずつ爆発するたびに判定）

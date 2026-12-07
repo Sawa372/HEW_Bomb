@@ -395,8 +395,8 @@ void Map::ProcessExplosion(
             outOilExplosionQueue.push_back(
                 pOilCan->GetExplosionPositions(m_gridManager)
             );
-        }
-    }
+       }
+    } 
 
     //==================================================
     // 2. 各オブジェクトに爆発を伝える
@@ -899,16 +899,16 @@ bool Map::StartDetonationFromSpots(float stepDelay)
 {
     m_currentDangerousPositions.clear();
 
-    // 起爆スポットの座標一覧を作成してBombManagerへ渡す
     std::vector<GridPosition> spotPositions;
     spotPositions.reserve(m_detonationSpots.size());
+
     for (const DetonationSpot& spot : m_detonationSpots)
     {
         spotPositions.push_back(spot.GetPosition());
     }
 
-    // 先頭1個目を即座に起爆し、その爆発範囲を受け取る
     std::vector<GridPosition> firstExploded;
+
     bool started = m_bombManager.StartDetonation(
         m_gridManager,
         stepDelay,
@@ -918,33 +918,33 @@ bool Map::StartDetonationFromSpots(float stepDelay)
 
     if (started && !firstExploded.empty())
     {
-        // 1個目の爆発範囲にあるオブジェクトを破壊し、プレイヤー死亡判定用に記録
-        ProcessExplosion(firstExploded);
+        std::vector<std::vector<GridPosition>> oilExplosionQueue;
+
+        ProcessExplosion(firstExploded, oilExplosionQueue);
+
         m_currentDangerousPositions = firstExploded;
     }
 
     return started;
 }
-
 //==================================================
 // 毎フレーム更新（一定時間ごとに1個ずつ連鎖爆発させる）
 void Map::Update(float dt)
 {
-    // 前フレームの危険座標をクリア（今フレームで爆発したマスのみ記録する）
     m_currentDangerousPositions.clear();
 
-    // BombManagerのディレイタイマーを進め、爆発が発生したマスを取得
     std::vector<GridPosition> explodedPositions;
     m_bombManager.Update(dt, m_gridManager, &explodedPositions);
 
     if (!explodedPositions.empty())
     {
-        // 今回の爆弾の爆発範囲にあるオブジェクトを破壊し、危険座標として保持
-        ProcessExplosion(explodedPositions);
+        std::vector<std::vector<GridPosition>> oilExplosionQueue;
+
+        ProcessExplosion(explodedPositions, oilExplosionQueue);
+
         m_currentDangerousPositions = explodedPositions;
     }
 }
-
 // 連鎖爆発中かどうかを返す
 bool Map::IsDetonating() const
 {
