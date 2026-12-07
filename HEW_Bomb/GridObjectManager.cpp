@@ -9,6 +9,7 @@
 #include "Pillar.h"
 #include "OilCan.h"
 #include "Floor.h"
+#include "Oil.h"
 
 #include <utility>
 #include <algorithm>
@@ -75,6 +76,10 @@ bool GridObjectManager::CreateObject(
         object.reset(new OilCan(position));
         break;
 
+    case GridObjectType::Oil:
+        object.reset(new Oil(position));
+        break;
+
     case GridObjectType::Floor:
         object.reset(new Floor(position));
         break;
@@ -95,8 +100,38 @@ GridObject* GridObjectManager::GetObjectAt(
 {
     for (const std::unique_ptr<GridObject>& object : m_objects)
     {
-        if (object->GetPosition() == position &&
-            object->GetType() != GridObjectType::Floor)
+        // 床は対象外
+        if (object->GetType() == GridObjectType::Floor)
+        {
+            continue;
+        }
+
+        // オブジェクトの中心座標とサイズを取得
+        const GridPosition& center = object->GetPosition();
+        const DirectX::XMINT3& size = object->GetCollisionSize();
+
+        // 不正なサイズは無視
+        if (size.x <= 0 || size.y <= 0 || size.z <= 0)
+        {
+            continue;
+        }
+
+        // X・Zは中心基準、Yは下端基準
+        int minX = center.GetX() - (size.x - 1) / 2;
+        int minY = center.GetY();
+        int minZ = center.GetZ() - (size.z - 1) / 2;
+
+        int maxX = minX + size.x - 1;
+        int maxY = minY + size.y - 1;
+        int maxZ = minZ + size.z - 1;
+
+        // 指定座標が占有範囲内なら取得
+        if (position.GetX() >= minX &&
+            position.GetX() <= maxX &&
+            position.GetY() >= minY &&
+            position.GetY() <= maxY &&
+            position.GetZ() >= minZ &&
+            position.GetZ() <= maxZ)
         {
             return object.get();
         }
@@ -111,8 +146,34 @@ const GridObject* GridObjectManager::GetObjectAt(
 {
     for (const std::unique_ptr<GridObject>& object : m_objects)
     {
-        if (object->GetPosition() == position &&
-            object->GetType() != GridObjectType::Floor)
+        // 床は対象外
+        if (object->GetType() == GridObjectType::Floor)
+        {
+            continue;
+        }
+
+        const GridPosition& center = object->GetPosition();
+        const DirectX::XMINT3& size = object->GetCollisionSize();
+
+        if (size.x <= 0 || size.y <= 0 || size.z <= 0)
+        {
+            continue;
+        }
+
+        int minX = center.GetX() - (size.x - 1) / 2;
+        int minY = center.GetY();
+        int minZ = center.GetZ() - (size.z - 1) / 2;
+
+        int maxX = minX + size.x - 1;
+        int maxY = minY + size.y - 1;
+        int maxZ = minZ + size.z - 1;
+
+        if (position.GetX() >= minX &&
+            position.GetX() <= maxX &&
+            position.GetY() >= minY &&
+            position.GetY() <= maxY &&
+            position.GetZ() >= minZ &&
+            position.GetZ() <= maxZ)
         {
             return object.get();
         }
@@ -178,24 +239,47 @@ const GridObject* GridObjectManager::GetFloorAt(
 void GridObjectManager::ProcessExplosion(
     const std::vector<GridPosition>& positions)
 {
+    // 既に爆発処理を行ったオブジェクト
+    std::vector<GridObject*> processedObjects;
+
     for (const GridPosition& position : positions)
     {
+        //==========================================
+        // 通常オブジェクト
+
         GridObject* object = GetObjectAt(position);
 
         if (object != nullptr)
         {
-            object->OnExplosion();
+            // まだ処理していないオブジェクトだけ実行
+            if (std::find(
+                processedObjects.begin(),
+                processedObjects.end(),
+                object) == processedObjects.end())
+            {
+                processedObjects.push_back(object);
+                object->OnExplosion();
+            }
         }
+
+        //==========================================
+        // 床オブジェクト
 
         GridObject* floor = GetFloorAt(position);
 
         if (floor != nullptr)
         {
-            floor->OnExplosion();
+            // 床も重複して処理しない
+            if (std::find(
+                processedObjects.begin(),
+                processedObjects.end(),
+                floor) == processedObjects.end())
+            {
+                processedObjects.push_back(floor);
+                floor->OnExplosion();
+            }
         }
     }
-
-   // RemoveDestroyedObjects();
 }
 
 // 全オブジェクトを解放

@@ -1,7 +1,14 @@
 #include "NetworkServer.h"
 
 NetworkServer::NetworkServer(const GridPosition& position)
-    : GridObject(position)
+    : GridObject(
+        position,
+        DirectX::XMINT3(
+            COLLISION_WIDTH,
+            COLLISION_HEIGHT,
+            COLLISION_DEPTH
+        )
+    )
 {
 }
 
