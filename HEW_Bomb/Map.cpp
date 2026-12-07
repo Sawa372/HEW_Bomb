@@ -46,7 +46,7 @@ bool Map::Initialize()
 
     // グリッド座標(0, 0, 0)に対応するワールド座標を設定
     m_gridManager.SetGridOrigin(
-        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f));
+        DirectX::XMFLOAT3(0.5f, 0.0f, 0.5f));
 
     // 指定した最小座標から最大座標までのグリッドを初期化
     if (!m_gridManager.Initialize(minPosition, maxPosition))
