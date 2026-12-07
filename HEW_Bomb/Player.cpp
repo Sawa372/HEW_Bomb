@@ -471,35 +471,42 @@ void Player::Update(
 
 
 
+
     //==================================================
-    //  爆弾の起爆（Eキー）(L2)2秒長押し
+    // 爆弾の起爆（Eキー / L2 2秒長押し）
 
-    const Uint64 currentTime = SDL_GetTicks();          // システム時刻取得
-    static Uint64 s_placeRetrieveHoldStartTime = {};    // ボタンを押し始めた時間
+    // EキーまたはL2を押しているか
+    const bool isDetonateHeld =
+        (GetAsyncKeyState('E') & 0x8000) != 0 ||
+        Controller::Hold(LeftTrigger) ||
+        Controller::Press(LeftTrigger);
 
-    // 押し続けたとき
-    const bool isL2Held = 
-        (GetAsyncKeyState('E') & 0x8000 || Controller::Hold(LeftTrigger) || Controller::Press(LeftTrigger)) != 0;
+    // 現在時刻
+    const Uint64 currentTime = SDL_GetTicks();
 
-    
+    // 長押し開始時間
+    static Uint64 s_detonateHoldStartTime = 0;
 
-    if (isL2Held)
+    if (isDetonateHeld)
     {
+        //==============================================
+        // ボタンを押し始めた瞬間
+
         if (!m_isPlaceRetrieveHolding)
         {
             m_isPlaceRetrieveHolding = true;
-            s_placeRetrieveHoldStartTime = currentTime;
+            s_detonateHoldStartTime = currentTime;
             m_placeRetrieveExecuted = false;
         }
-        else if (!m_placeRetrieveExecuted &&
-            (currentTime - s_placeRetrieveHoldStartTime) >= 2000)
-        {
-            // 起爆直前のプレイヤー位置を保存
-            GridPosition playerPositionBefore =
-                m_playerPos;
 
-            GridPosition placementPositionBefore =
-                m_bombPlacementPosition;
+        //==============================================
+        // 2秒経過したら起爆
+
+        else if (!m_placeRetrieveExecuted &&
+            (currentTime - s_detonateHoldStartTime) >= 2000)
+        {
+            // 連続実行を防止
+            m_placeRetrieveExecuted = true;
 
             // 起爆スポットに爆弾があるか確認
             bool hasBomb = false;
@@ -513,75 +520,65 @@ void Player::Update(
                 }
             }
 
-            if (hasBomb)
+            // 爆弾があり、まだ連鎖爆発中でない場合
+            if (hasBomb && !map.IsDetonating())
             {
-                //==================================================
+                //======================================
                 // 起爆直前の状態を保存
 
                 if (map.SaveUndoState())
                 {
-                    std::vector<GridPosition> dangerousPositions;
+                    m_savedPlayerPosBeforeDetonate = m_playerPos;
 
-                    //==================================================
-                    // 爆発・連鎖爆発
+                    m_savedPlacementPosBeforeDetonate =
+                        m_bombPlacementPosition;
 
-                    for (const auto& spot : map.GetDetonationSpots())
+                    //==================================
+                    // 時間差連鎖爆発を開始
+
+                    if (!map.StartDetonationFromSpots(0.25f))
                     {
-                        const GridPosition& position =
-                            spot.GetPosition();
-
-                        if (!map.HasBombAt(position))
-                        {
-                            continue;
-                        }
-
-                        std::vector<GridPosition> bombAffectedPositions;
-
-                        if (map.DetonateBombAt(
-                            position,
-                            &bombAffectedPositions))
-                        {
-                            dangerousPositions.insert(
-                                dangerousPositions.end(),
-                                bombAffectedPositions.begin(),
-                                bombAffectedPositions.end()
-                            );
-                        }
-                    }
-
-                    //==================================================
-                    // 死亡判定
-
-                    if (CheckDeath(dangerousPositions))
-                    {
-                        // 残機を1つ減らす
-                        m_nLife--;
-
-                        // 起爆直前のMapに戻す
-                        if (map.RestoreUndoState())
-                        {
-                            // プレイヤー自身の座標も戻す
-                            m_playerPos = playerPositionBefore;
-
-                            m_bombPlacementPosition =
-                                placementPositionBefore;
-                        }
-                    }
-                    else
-                    {
-                        // 生存した場合は保存データを破棄
+                        // 開始失敗時は保存データを破棄
                         map.DiscardUndoState();
                     }
                 }
             }
-            m_placeRetrieveExecuted = true;
         }
     }
     else
     {
+        // ボタンを離したら次の長押しに備える
         m_isPlaceRetrieveHolding = false;
-        s_placeRetrieveHoldStartTime = {};
         m_placeRetrieveExecuted = false;
+    }
+
+   
+
+    //==================================================
+    //  爆発中の死亡判定（1個ずつ爆発するたびに判定）
+
+    const std::vector<GridPosition>& dangerousPositions =
+        map.GetCurrentDangerousPositions();
+
+    if (!dangerousPositions.empty())
+    {
+        if (CheckDeath(dangerousPositions))
+        {
+            // 残機を1つ減らす
+            m_nLife--;
+
+            // 起爆直前のMapに戻す（連鎖爆発も自動リセットされる）
+            if (map.RestoreUndoState())
+            {
+                m_playerPos = m_savedPlayerPosBeforeDetonate;
+                m_bombPlacementPosition = m_savedPlacementPosBeforeDetonate;
+            }
+        }
+        else if (!map.IsDetonating())
+        {
+            // すべての連鎖爆発が終わり、生存していたらUndoデータを破棄
+            map.DiscardUndoState();
+        }
     }
 
     //==================================================
@@ -758,12 +755,32 @@ void Player::SetCamera(Camera* pCamera)
 bool Player::CheckDeath(
     const std::vector<GridPosition>& dangerousPositions) const
 {
-    // 危険範囲にプレイヤーがいるか確認
-    for (const GridPosition& position : dangerousPositions)
+    // プレイヤーの当たり判定サイズを取得
+    DirectX::XMINT3 collisionSize = GetCollisionSize();
+
+    // プレイヤーが占有しているすべてのマスを確認
+    for (int y = 0; y < collisionSize.y; ++y)
     {
-        if (position == m_playerPos)
+        for (int z = 0; z < collisionSize.z; ++z)
         {
-            return true;
+            for (int x = 0; x < collisionSize.x; ++x)
+            {
+                // プレイヤーが占有しているマスの座標
+                GridPosition playerCell(
+                    m_playerPos.GetX() + x,
+                    m_playerPos.GetY() + y,
+                    m_playerPos.GetZ() + z
+                );
+
+                // 爆発範囲と重なっているか確認
+                for (const GridPosition& position : dangerousPositions)
+                {
+                    if (position == playerCell)
+                    {
+                        return true;
+                    }
+                }
+            }
         }
     }
 
@@ -777,6 +794,18 @@ int Player::GetLife() const
 {
     return m_nLife;
 }
+
+//==========================================
+// 当たり判定サイズ取得
+DirectX::XMINT3 Player::GetCollisionSize() const
+{
+    return DirectX::XMINT3(
+        COLLISION_WIDTH,
+        COLLISION_HEIGHT,
+        COLLISION_DEPTH
+    );
+}
+
 
 
 //==================================================

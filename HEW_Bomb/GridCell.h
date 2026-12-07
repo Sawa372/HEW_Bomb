@@ -68,6 +68,25 @@ public:
     // 床の設定
     void SetFloor(bool floor);
 
+
+
+
+    // 当たり判定用の占有状態
+    bool IsSolidOccupied() const;
+
+    // 占有状態を設定し、占有元の座標も記録する
+    void SetSolidOccupied(
+        bool occupied,
+        const GridPosition& ownerPosition
+    );
+
+    // 占有元の座標を取得する
+    const GridPosition& GetSolidOwnerPosition() const;
+
+    // プレイヤーの占有状態
+    bool IsPlayerOccupied() const;
+    void SetPlayerOccupied(bool occupied);
+
 private:
     // このセルが存在するグリッド座標
     GridPosition m_position;
@@ -86,6 +105,16 @@ private:
     bool m_hasPlayer;
 
     bool m_hasFloor;
+
+
+    // オブジェクト・壁などによる占有状態
+    bool m_isSolidOccupied;
+
+    // プレイヤーの当たり判定による占有状態
+    bool m_isPlayerOccupied;
+
+    // このマスを占有しているオブジェクトの基準座標
+    GridPosition m_solidOwnerPosition;
 };
 
 #endif // __GRID_CELL_H__

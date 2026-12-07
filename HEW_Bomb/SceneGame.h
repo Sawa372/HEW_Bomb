@@ -8,6 +8,7 @@
 #include "MapRenderer.h"
 #include "Player.h"
 #include "BombInventory.h"
+#include <Windows.h>
 
 
 class SceneGame : public Scene
@@ -17,7 +18,7 @@ public:
     ~SceneGame();
 
     void Update() final;
-    void Draw() final;
+    void Draw() final; 
 
 
 private:
@@ -46,6 +47,10 @@ private:
     void UpdateBombPreview();
 
     bool m_isGameOver;
+
+    LARGE_INTEGER m_perfFreq{};
+    LARGE_INTEGER m_prevTime{};
+    bool m_hasPrevTime = false;
 
 };
 

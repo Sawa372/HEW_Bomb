@@ -71,6 +71,9 @@ public:
     // 現在の残機を取得
     int GetLife() const;
 
+    // プレイヤーの当たり判定サイズを取得
+    DirectX::XMINT3 GetCollisionSize() const;
+
     // プレイヤーモデルの回転角度を取得
     DirectX::XMFLOAT3 GetModelRotation() const;
 
@@ -129,4 +132,19 @@ private:
 
     // カメラ情報
     Camera* m_pCamera;
+
+    Bomb* m_pBomb;
+
+
+    //==========================================
+    // 当たり判定サイズ
+
+    static constexpr int COLLISION_WIDTH = 1;  // X
+    static constexpr int COLLISION_HEIGHT = 2; // Y
+    static constexpr int COLLISION_DEPTH = 1;  // Z
+    
+
+    GridPosition m_savedPlayerPosBeforeDetonate;
+    GridPosition m_savedPlacementPosBeforeDetonate;
+    
 };
