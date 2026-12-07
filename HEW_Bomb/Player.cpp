@@ -703,7 +703,7 @@ DirectX::XMINT3 Player::GetCollisionSize() const
         COLLISION_DEPTH
     );
 }
-}
+
 
 
 //==================================================
