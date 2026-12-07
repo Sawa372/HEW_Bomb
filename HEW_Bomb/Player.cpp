@@ -23,6 +23,8 @@ Player::Player()
     , m_isKeyReleased(true)
     , m_bombPlacementPosition(0, 0, 0)
     , m_bombPlacementRotation(0.0f, 0.0f, 0.0f)
+    , m_nbombRotateXNum(0)
+    , m_nbombRotateYNum(0)
     , m_isPlaceRetrieveKeyReleased(true)
     , m_isPlaceRetrieveHolding(false)
     , m_placeRetrieveExecuted(false)
@@ -657,6 +659,13 @@ void Player::Update(
                 m_bombRotation.GetEulerAngles();
 
             m_isRotateXKeyReleased = false;
+
+            m_nbombRotateXNum++;
+
+            if (m_nbombRotateXNum > 3)
+            {
+                m_nbombRotateXNum = 0;
+            }
         }
     }
     else
