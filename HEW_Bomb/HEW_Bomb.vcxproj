@@ -123,13 +123,12 @@
       <PreprocessorDefinitions>_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
-      <AdditionalIncludeDirectories>"C:\Users\のん\Desktop\Hew_Bomb\SDL3-devel-3.4.20-VC\SDL3-3.4.20\include";%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>SDL3.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>"C:\Users\のん\Desktop\Hew_Bomb\SDL3-devel-3.4.20-VC\SDL3-3.4.20\lib\x64";%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL3.lib;$(ProjectDir)Effekseer\Effekseer.lib;$(ProjectDir)Effekseer\EffekseerRendererDX11.lib;$(ProjectDir)Effekseer\EffekseerRendererCommon.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
@@ -141,15 +140,14 @@
       <PreprocessorDefinitions>NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
-      <AdditionalIncludeDirectories>"C:\Users\のん\Desktop\Hew_Bomb\SDL3-devel-3.4.20-VC\SDL3-3.4.20\include";%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <LanguageStandard>stdcpp17</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <EnableCOMDATFolding>true</EnableCOMDATFolding>
       <OptimizeReferences>true</OptimizeReferences>
       <GenerateDebugInformation>true</GenerateDebugInformation>
-      <AdditionalDependencies>SDL3.lib;%(AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>"C:\Users\のん\Desktop\Hew_Bomb\SDL3-devel-3.4.20-VC\SDL3-3.4.20\lib\x64";%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalDependencies>SDL3.lib;$(ProjectDir)Effekseer\Effekseer.lib;$(ProjectDir)Effekseer\EffekseerRendererDX11.lib;$(ProjectDir)Effekseer\EffekseerRendererCommon.lib;%(AdditionalDependencies)</AdditionalDependencies>
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
@@ -163,6 +161,8 @@
     <ClCompile Include="controller.cpp" />
     <ClCompile Include="DetonationSpot.cpp" />
     <ClCompile Include="DirectX.cpp" />
+    <ClCompile Include="Effect.cpp" />
+    <ClCompile Include="EffectManager.cpp" />
     <ClCompile Include="Explosion.cpp" />
     <ClCompile Include="ExplosionRangeRenderer.cpp" />
     <ClCompile Include="Floor.cpp" />
@@ -216,6 +216,8 @@
     <ClInclude Include="Defines.h" />
     <ClInclude Include="DetonationSpot.h" />
     <ClInclude Include="DirectX.h" />
+    <ClInclude Include="Effect.h" />
+    <ClInclude Include="EffectManager.h" />
     <ClInclude Include="Explosion.h" />
     <ClInclude Include="ExplosionRangeRenderer.h" />
     <ClInclude Include="Floor.h" />

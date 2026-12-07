@@ -8,19 +8,32 @@
 #include "MapRenderer.h"
 #include "Player.h"
 #include "BombInventory.h"
+#include "Effect.h"
+#include "Pillar.h"
 #include <Windows.h>
 #include "HandheldBombUI.h"
 #include <Windows.h>
 
+#include "Effekseer/Effekseer.h"
+#include "Effekseer/EffekseerRendererDX11.h"
+#include "EffectManager.h"
+
+
 class SceneGame : public Scene
 {
+private:
+    Effekseer::ManagerRef m_efkMng;
+    EffekseerRendererDX11::RendererRef m_efkRenderer;
+    Effekseer::EffectRef m_effect;
+    Effekseer::Handle m_laserHandle = -1;
+
 public:
     SceneGame();
     ~SceneGame();
 
     void Update() final;
-    void Draw() final; 
-
+    void Draw() final;
+    Effect* GetEffect();
 
 private:
 
@@ -43,6 +56,9 @@ private:
     // ステージごとの初期設定を行う
     BombInventory m_bombInventory;
 
+    EffectManager m_effectManager;
+    Effect* m_pEffect;   
+    Pillar m_pillar;
 
     //==================================================
     // 爆発範囲プレビュー

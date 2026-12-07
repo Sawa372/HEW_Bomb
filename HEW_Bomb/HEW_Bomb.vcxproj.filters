@@ -40,18 +40,18 @@
     <Filter Include="ソース ファイル\System\Grid">
       <UniqueIdentifier>{0848f355-89b4-468f-b0f8-5ed022542fb7}</UniqueIdentifier>
     </Filter>
-	<Filter Include="ヘッダー ファイル\Object">
-	  <UniqueIdentifier>{3acd22de-819a-4e3d-99d5-4900a3af8a64}</UniqueIdentifier>
-	</Filter>
-	 <Filter Include="ソース ファイル\Object">
-	  <UniqueIdentifier>{0848f355-89b4-468f-b0f8-5ed022542fb7}</UniqueIdentifier>
-	 </Filter>
-	 <Filter Include="ヘッダー ファイル\Bomb">
-	  <UniqueIdentifier>{3acd22de-819a-4e3d-99d5-4900a3af8a64}</UniqueIdentifier>
-	 </Filter>
-	 <Filter Include="ソース ファイル\Bomb">
-	  <UniqueIdentifier>{0848f355-89b4-468f-b0f8-5ed022542fb7}</UniqueIdentifier>
-	 </Filter>
+    <Filter Include="ヘッダー ファイル\Object">
+      <UniqueIdentifier>{3acd22de-819a-4e3d-99d5-4900a3af8a64}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\Object">
+      <UniqueIdentifier>{0848f355-89b4-468f-b0f8-5ed022542fb7}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ヘッダー ファイル\Bomb">
+      <UniqueIdentifier>{3acd22de-819a-4e3d-99d5-4900a3af8a64}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="ソース ファイル\Bomb">
+      <UniqueIdentifier>{0848f355-89b4-468f-b0f8-5ed022542fb7}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="Startup.cpp">
@@ -180,13 +180,10 @@
     <ClCompile Include="DetonationSpot.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="HandheldBombUI.cpp">
+    <ClCompile Include="BombRotation.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="SpriteDrawer.cpp">
-      <Filter>ソース ファイル</Filter>
-    </ClCompile>
-    <ClCompile Include="VertexBuffer.cpp">
+    <ClCompile Include="EffectManager.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
   </ItemGroup>
@@ -317,13 +314,10 @@
     <ClInclude Include="DetonationSpot.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="HandheldBombUI.h">
+    <ClInclude Include="BombRotation.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="VertexBuffer.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
-    <ClInclude Include="SpriteDrawer.h">
+    <ClInclude Include="EffectManager.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
   </ItemGroup>
