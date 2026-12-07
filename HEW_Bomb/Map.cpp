@@ -599,3 +599,67 @@ void Map::DiscardUndoState()
     m_gridObjectManager.DiscardUndoState();
     m_bombManager.DiscardUndoState();
 }
+
+//==================================================
+// 起爆スポットから連鎖爆発を開始する（Eキー押下時に呼び出し）
+bool Map::StartDetonationFromSpots(float stepDelay)
+{
+    m_currentDangerousPositions.clear();
+
+    // 起爆スポットの座標一覧を作成してBombManagerへ渡す
+    std::vector<GridPosition> spotPositions;
+    spotPositions.reserve(m_detonationSpots.size());
+    for (const DetonationSpot& spot : m_detonationSpots)
+    {
+        spotPositions.push_back(spot.GetPosition());
+    }
+
+    // 先頭1個目を即座に起爆し、その爆発範囲を受け取る
+    std::vector<GridPosition> firstExploded;
+    bool started = m_bombManager.StartDetonation(
+        m_gridManager,
+        stepDelay,
+        &spotPositions,
+        &firstExploded
+    );
+
+    if (started && !firstExploded.empty())
+    {
+        // 1個目の爆発範囲にあるオブジェクトを破壊し、プレイヤー死亡判定用に記録
+        ProcessExplosion(firstExploded);
+        m_currentDangerousPositions = firstExploded;
+    }
+
+    return started;
+}
+
+//==================================================
+// 毎フレーム更新（一定時間ごとに1個ずつ連鎖爆発させる）
+void Map::Update(float dt)
+{
+    // 前フレームの危険座標をクリア（今フレームで爆発したマスのみ記録する）
+    m_currentDangerousPositions.clear();
+
+    // BombManagerのディレイタイマーを進め、爆発が発生したマスを取得
+    std::vector<GridPosition> explodedPositions;
+    m_bombManager.Update(dt, m_gridManager, &explodedPositions);
+
+    if (!explodedPositions.empty())
+    {
+        // 今回の爆弾の爆発範囲にあるオブジェクトを破壊し、危険座標として保持
+        ProcessExplosion(explodedPositions);
+        m_currentDangerousPositions = explodedPositions;
+    }
+}
+
+// 連鎖爆発中かどうかを返す
+bool Map::IsDetonating() const
+{
+    return m_bombManager.IsDetonating();
+}
+
+// 現在のフレームで発生した危険座標リストを返す
+const std::vector<GridPosition>& Map::GetCurrentDangerousPositions() const
+{
+    return m_currentDangerousPositions;
+}

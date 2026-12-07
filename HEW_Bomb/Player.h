@@ -107,5 +107,8 @@ private:
     Camera* m_pCamera;
 
     Bomb* m_pBomb;
+
+    GridPosition m_savedPlayerPosBeforeDetonate;
+    GridPosition m_savedPlacementPosBeforeDetonate;
     
 };

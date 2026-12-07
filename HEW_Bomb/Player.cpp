@@ -305,23 +305,111 @@ void Player::Update(
 
     //==================================================
     //  爆弾の起爆（Eキー）
+    //bool isDetonateKeyPressed =
+    //    (GetAsyncKeyState('E') & 0x8000) != 0;
+
+    //if (isDetonateKeyPressed)
+    //{
+    //    if (m_isDetonateKeyReleased)
+    //    {
+    //        // 起爆直前のプレイヤー位置を保存
+    //        GridPosition playerPositionBefore =
+    //            m_playerPos;
+
+    //        GridPosition placementPositionBefore =
+    //            m_bombPlacementPosition;
+
+    //        // 起爆スポットに爆弾があるか確認
+    //        bool hasBomb = false;
+
+    //        for (const auto& spot : map.GetDetonationSpots())
+    //        {
+    //            if (map.HasBombAt(spot.GetPosition()))
+    //            {
+    //                hasBomb = true;
+    //                break;
+    //            }
+    //        }
+
+    //        if (hasBomb)
+    //        {
+    //            //==================================================
+    //            // 起爆直前の状態を保存
+
+    //            if (map.SaveUndoState())
+    //            {
+    //                std::vector<GridPosition> dangerousPositions;
+
+    //                //==================================================
+    //                // 爆発・連鎖爆発
+
+    //                for (const auto& spot : map.GetDetonationSpots())
+    //                {
+    //                    const GridPosition& position =
+    //                        spot.GetPosition();
+
+    //                    if (!map.HasBombAt(position))
+    //                    {
+    //                        continue;
+    //                    }
+
+    //                    std::vector<GridPosition> bombAffectedPositions;
+
+    //                    if (map.DetonateBombAt(
+    //                        position,
+    //                        &bombAffectedPositions))
+    //                    {
+    //                        dangerousPositions.insert(
+    //                            dangerousPositions.end(),
+    //                            bombAffectedPositions.begin(),
+    //                            bombAffectedPositions.end()
+    //                        );
+    //                    }
+    //                }
+
+    //                //==================================================
+    //                // 死亡判定
+
+    //                if (CheckDeath(dangerousPositions))
+    //                {
+    //                    // 残機を1つ減らす
+    //                    m_nLife--;
+
+    //                    // 起爆直前のMapに戻す
+    //                    if (map.RestoreUndoState())
+    //                    {
+    //                        // プレイヤー自身の座標も戻す
+    //                        m_playerPos = playerPositionBefore;
+
+    //                        m_bombPlacementPosition =
+    //                            placementPositionBefore;
+    //                    }
+    //                }
+    //                else
+    //                {
+    //                    // 生存した場合は保存データを破棄
+    //                    map.DiscardUndoState();
+    //                }
+    //            }
+    //        }
+
+    //        m_isDetonateKeyReleased = false;
+    //    }
+    //}
+    //else
+    //{
+    //    m_isDetonateKeyReleased = true;
+    //}
+
     bool isDetonateKeyPressed =
         (GetAsyncKeyState('E') & 0x8000) != 0;
 
     if (isDetonateKeyPressed)
     {
-        if (m_isDetonateKeyReleased)
+        if (m_isDetonateKeyReleased && !map.IsDetonating())
         {
-            // 起爆直前のプレイヤー位置を保存
-            GridPosition playerPositionBefore =
-                m_playerPos;
-
-            GridPosition placementPositionBefore =
-                m_bombPlacementPosition;
-
             // 起爆スポットに爆弾があるか確認
             bool hasBomb = false;
-
             for (const auto& spot : map.GetDetonationSpots())
             {
                 if (map.HasBombAt(spot.GetPosition()))
@@ -331,66 +419,14 @@ void Player::Update(
                 }
             }
 
-            if (hasBomb)
+            if (hasBomb && map.SaveUndoState())
             {
-                //==================================================
-                // 起爆直前の状態を保存
+                // 起爆直前のプレイヤー位置を保存
+                m_savedPlayerPosBeforeDetonate = m_playerPos;
+                m_savedPlacementPosBeforeDetonate = m_bombPlacementPosition;
 
-                if (map.SaveUndoState())
-                {
-                    std::vector<GridPosition> dangerousPositions;
-
-                    //==================================================
-                    // 爆発・連鎖爆発
-
-                    for (const auto& spot : map.GetDetonationSpots())
-                    {
-                        const GridPosition& position =
-                            spot.GetPosition();
-
-                        if (!map.HasBombAt(position))
-                        {
-                            continue;
-                        }
-
-                        std::vector<GridPosition> bombAffectedPositions;
-
-                        if (map.DetonateBombAt(
-                            position,
-                            &bombAffectedPositions))
-                        {
-                            dangerousPositions.insert(
-                                dangerousPositions.end(),
-                                bombAffectedPositions.begin(),
-                                bombAffectedPositions.end()
-                            );
-                        }
-                    }
-
-                    //==================================================
-                    // 死亡判定
-
-                    if (CheckDeath(dangerousPositions))
-                    {
-                        // 残機を1つ減らす
-                        m_nLife--;
-
-                        // 起爆直前のMapに戻す
-                        if (map.RestoreUndoState())
-                        {
-                            // プレイヤー自身の座標も戻す
-                            m_playerPos = playerPositionBefore;
-
-                            m_bombPlacementPosition =
-                                placementPositionBefore;
-                        }
-                    }
-                    else
-                    {
-                        // 生存した場合は保存データを破棄
-                        map.DiscardUndoState();
-                    }
-                }
+                // 最初の1個目を起爆し、連鎖爆発を開始(調整可能）
+                map.StartDetonationFromSpots(0.25f);  //(調整可能）
             }
 
             m_isDetonateKeyReleased = false;
@@ -399,6 +435,33 @@ void Player::Update(
     else
     {
         m_isDetonateKeyReleased = true;
+    }
+
+    //==================================================
+    //  爆発中の死亡判定（1個ずつ爆発するたびに判定）
+
+    const std::vector<GridPosition>& dangerousPositions =
+        map.GetCurrentDangerousPositions();
+
+    if (!dangerousPositions.empty())
+    {
+        if (CheckDeath(dangerousPositions))
+        {
+            // 残機を1つ減らす
+            m_nLife--;
+
+            // 起爆直前のMapに戻す（連鎖爆発も自動リセットされる）
+            if (map.RestoreUndoState())
+            {
+                m_playerPos = m_savedPlayerPosBeforeDetonate;
+                m_bombPlacementPosition = m_savedPlacementPosBeforeDetonate;
+            }
+        }
+        else if (!map.IsDetonating())
+        {
+            // すべての連鎖爆発が終わり、生存していたらUndoデータを破棄
+            map.DiscardUndoState();
+        }
     }
 
     //==================================================
