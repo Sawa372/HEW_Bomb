@@ -6,6 +6,63 @@
 
 #include <algorithm>
 
+namespace
+{
+    // 時間差爆発の前に、まだ爆発していない爆弾の設置位置を記録する。
+    // BombManagerからMapへ返されるpositionsは爆発範囲のマスなので、
+    // 爆弾本体の位置はこの前後比較で特定する。
+    std::vector<GridPosition> CaptureUnexplodedBombPositions(Map& map)
+    {
+        std::vector<GridPosition> positions;
+
+        GridPosition minPosition;
+        GridPosition maxPosition;
+
+        GridManager& gridManager = map.GetGridManager();
+        if (!gridManager.GetBounds(minPosition, maxPosition))
+        {
+            return positions;
+        }
+
+        for (int y = minPosition.GetY(); y <= maxPosition.GetY(); ++y)
+        {
+            for (int z = minPosition.GetZ(); z <= maxPosition.GetZ(); ++z)
+            {
+                for (int x = minPosition.GetX(); x <= maxPosition.GetX(); ++x)
+                {
+                    const GridPosition position(x, y, z);
+                    Bomb* bomb = map.GetBombAt(position);
+
+                    if (bomb != nullptr && !bomb->IsExploded())
+                    {
+                        positions.push_back(position);
+                    }
+                }
+            }
+        }
+
+        return positions;
+    }
+
+    // BombManagerの処理後に消えた、または爆発済みになった爆弾の
+    // 設置位置でエフェクトを再生する。
+    void PlayNewlyExplodedBombEffects(
+        Map& map,
+        const std::vector<GridPosition>& previousBombPositions)
+    {
+        for (const GridPosition& position : previousBombPositions)
+        {
+            Bomb* bomb = map.GetBombAt(position);
+
+            // BombManagerが爆発済み爆弾を削除する実装にも対応する。
+            if (bomb == nullptr || bomb->IsExploded())
+            {
+                map.PlayExplosionEffect(position);
+            }
+        }
+    }
+}
+
 // コンストラクタ
 // GridManagerを初期化する
 Map::Map()
@@ -13,6 +70,7 @@ Map::Map()
     , m_gridObjectManager()
     , m_bombManager()
     , n_FroorDistance(0)
+    , m_pEffect(nullptr)
 {
 }
 
@@ -184,16 +242,16 @@ bool Map::CreateStage()
         {
             for (int x = minPosition.GetX(); x <= maxPosition.GetX(); ++x)
             {*/
-                if (!RegisterStageObject(
-                    GridObjectType::Floor,
-                    GridPosition(0, -1, 0)))
-                {
-                    return false;
-                }
- /*           }
-        }
-    }*/
-    // 起爆スポット
+    if (!RegisterStageObject(
+        GridObjectType::Floor,
+        GridPosition(0, -1, 0)))
+    {
+        return false;
+    }
+    /*           }
+           }
+       }*/
+       // 起爆スポット
     if (!AddDetonationSpot(GridPosition(0, 0, 0)))
         return false;
 
@@ -354,6 +412,12 @@ bool Map::RegisterStageObject(
 
     return isPlaced;
 }
+// エフェクトをMapへ登録する
+void Map::SetEffect(Effect* pEffect)
+{
+    m_pEffect = pEffect;
+}
+
 // 爆発範囲内のオブジェクトを処理する
 void Map::ProcessExplosion(
     const std::vector<GridPosition>& positions,
@@ -395,16 +459,17 @@ void Map::ProcessExplosion(
             outOilExplosionQueue.push_back(
                 pOilCan->GetExplosionPositions(m_gridManager)
             );
-       }
-    } 
+        }
+    }
 
     //==================================================
     // 2. 各オブジェクトに爆発を伝える
+    // エフェクトの有無に関係なく、破壊処理そのものは必ず行う。
 
     m_gridObjectManager.ProcessExplosion(positions);
 
     //==================================================
-    // 3. 破壊されたオブジェクトの中心座標を取得
+    // 3. 破壊されたオブジェクトの基準座標を取得
 
     std::vector<GridPosition> destroyedWallPositions;
     std::vector<GridPosition> destroyedObjectPositions;
@@ -420,10 +485,11 @@ void Map::ProcessExplosion(
 
         if (object != nullptr && object->IsDestroyed())
         {
-            // オブジェクトの中心座標を取得
-            GridPosition ownerPosition = object->GetPosition();
+            // GridPositionは複数マスオブジェクトの基準座標
+            const GridPosition ownerPosition = object->GetPosition();
+            const GridObjectType objectType = object->GetType();
 
-            if (object->GetType() == GridObjectType::Wall)
+            if (objectType == GridObjectType::Wall)
             {
                 // 壁の重複登録を防止
                 if (std::find(
@@ -437,12 +503,26 @@ void Map::ProcessExplosion(
             else
             {
                 // 通常オブジェクトの重複登録を防止
-                if (std::find(
-                    destroyedObjectPositions.begin(),
-                    destroyedObjectPositions.end(),
-                    ownerPosition) == destroyedObjectPositions.end())
+                const bool isNewDestroyedObject =
+                    std::find(
+                        destroyedObjectPositions.begin(),
+                        destroyedObjectPositions.end(),
+                        ownerPosition) == destroyedObjectPositions.end();
+
+                if (isNewDestroyedObject)
                 {
                     destroyedObjectPositions.push_back(ownerPosition);
+
+                    // エフェクトブランチにあった対象だけ再生する。
+                    // 複数マスのオブジェクトでも基準座標で一度だけ再生する。
+                    if (objectType == GridObjectType::Pillar ||
+                        objectType == GridObjectType::Generator ||
+                        objectType == GridObjectType::Computer ||
+                        objectType == GridObjectType::NetworkServer ||
+                        objectType == GridObjectType::OilCan)
+                    {
+                        PlayObjectEffect(ownerPosition, objectType);
+                    }
                 }
             }
         }
@@ -491,7 +571,6 @@ void Map::ProcessExplosion(
 
     m_gridObjectManager.RemoveDestroyedObjects();
 }
-
 
 
 //==================================================
@@ -740,6 +819,9 @@ bool Map::DetonateBombAt(
         {
             continue;
         }
+
+        // 爆弾本体の位置で爆発エフェクトを再生
+        PlayExplosionEffect(currentPosition);
 
         //==================================================
         // 爆発範囲を取得
@@ -1010,6 +1092,10 @@ bool Map::StartDetonationFromSpots(float stepDelay)
         spotPositions.push_back(spot.GetPosition());
     }
 
+    // 起爆前の爆弾位置を記録（時間差爆発エフェクト用）
+    const std::vector<GridPosition> bombPositionsBefore =
+        CaptureUnexplodedBombPositions(*this);
+
     // 最初の爆発範囲
     std::vector<GridPosition> firstExploded;
 
@@ -1020,6 +1106,12 @@ bool Map::StartDetonationFromSpots(float stepDelay)
         &spotPositions,
         &firstExploded
     );
+
+    if (started)
+    {
+        // 爆発した爆弾の設置位置でエフェクトを再生
+        PlayNewlyExplodedBombEffects(*this, bombPositionsBefore);
+    }
 
     // 最初の爆発が発生した場合
     if (started && !firstExploded.empty())
@@ -1036,6 +1128,10 @@ void Map::Update(float dt)
     // 前フレームの危険座標をクリア
     m_currentDangerousPositions.clear();
 
+    // 更新前の爆弾位置を記録（今回爆発する爆弾の特定用）
+    const std::vector<GridPosition> bombPositionsBefore =
+        CaptureUnexplodedBombPositions(*this);
+
     // 今回爆発した範囲
     std::vector<GridPosition> explodedPositions;
 
@@ -1045,6 +1141,9 @@ void Map::Update(float dt)
         m_gridManager,
         &explodedPositions
     );
+
+    // 実際に爆発した爆弾本体の位置でエフェクトを再生
+    PlayNewlyExplodedBombEffects(*this, bombPositionsBefore);
 
     // 爆発が発生した場合
     if (!explodedPositions.empty())
@@ -1063,4 +1162,69 @@ bool Map::IsDetonating() const
 const std::vector<GridPosition>& Map::GetCurrentDangerousPositions() const
 {
     return m_currentDangerousPositions;
+}
+
+//==================================================
+// エフェクト再生
+
+void Map::PlayExplosionEffect(const GridPosition position)
+{
+    if (m_pEffect == nullptr)
+    {
+        return;
+    }
+
+    DirectX::XMFLOAT3 worldPos = { 0.0f, 0.0f, 0.0f };
+    if (!m_gridManager.GridToWorld(position, worldPos))
+    {
+        return;
+    }
+
+    Effekseer::Handle handle =
+        m_pEffect->Play("Bomef.efkefc", worldPos.x, worldPos.y, worldPos.z);
+
+    if (handle >= 0)
+    {
+        const DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f };
+        const DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+        m_pEffect->SetTransform(handle, worldPos, rotation, scale);
+    }
+}
+
+void Map::PlayObjectEffect(
+    const GridPosition position,
+    GridObjectType type)
+{
+    // Effectが設定されていなければ何もしない
+    if (m_pEffect == nullptr)
+    {
+        return;
+    }
+
+    // 破壊対象のオブジェクトを確認
+    GridObject* object =
+        m_gridObjectManager.GetObjectAt(position);
+
+    if (object == nullptr ||
+        object->GetType() != type ||
+        !object->IsDestroyed())
+    {
+        return;
+    }
+
+    DirectX::XMFLOAT3 worldPos = { 0.0f, 0.0f, 0.0f };
+    if (!m_gridManager.GridToWorld(position, worldPos))
+    {
+        return;
+    }
+
+    Effekseer::Handle handle =
+        m_pEffect->Play("Bomef.efkefc", worldPos.x, worldPos.y, worldPos.z);
+
+    if (handle >= 0)
+    {
+        const DirectX::XMFLOAT3 rotation = { 0.0f, 0.0f, 0.0f };
+        const DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
+        m_pEffect->SetTransform(handle, worldPos, rotation, scale);
+    }
 }
