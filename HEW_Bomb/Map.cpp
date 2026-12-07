@@ -491,6 +491,105 @@ void Map::ProcessExplosion(
 
     m_gridObjectManager.RemoveDestroyedObjects();
 }
+
+
+
+//==================================================
+// 時間差連鎖爆発の処理
+// 通常爆発・オイル缶爆発・爆弾の追加連鎖をまとめて処理する
+
+void Map::ProcessTimedExplosion(
+    const std::vector<GridPosition>& positions)
+{
+    // オイル缶の追加爆発範囲
+    std::vector<std::vector<GridPosition>> oilExplosionQueue;
+
+    // プレイヤーの死亡判定に使用する全爆発範囲
+    std::vector<GridPosition> allDangerousPositions;
+
+    //==============================================
+    // 爆発範囲を重複なしで登録する処理
+
+    auto AddUniquePositions =
+        [](std::vector<GridPosition>& destination,
+            const std::vector<GridPosition>& source)
+        {
+            for (const GridPosition& position : source)
+            {
+                auto it = std::find(
+                    destination.begin(),
+                    destination.end(),
+                    position
+                );
+
+                if (it == destination.end())
+                {
+                    destination.push_back(position);
+                }
+            }
+        };
+
+    //==============================================
+    // 1. 通常爆弾の爆発範囲を登録
+
+    AddUniquePositions(
+        allDangerousPositions,
+        positions
+    );
+
+    // 通常オブジェクトを破壊し、オイル缶を検出
+    ProcessExplosion(
+        positions,
+        oilExplosionQueue
+    );
+
+    //==============================================
+    // 2. オイル缶の追加爆発を順番に処理
+
+    size_t oilIndex = 0;
+
+    while (oilIndex < oilExplosionQueue.size())
+    {
+        // 今回処理するオイル缶の爆発範囲
+        // vectorの再確保による参照無効化を防ぐためコピーする
+        std::vector<GridPosition> oilPositions =
+            oilExplosionQueue[oilIndex];
+
+        ++oilIndex;
+
+        //==========================================
+        // 3. 死亡判定用の爆発範囲に追加
+
+        AddUniquePositions(
+            allDangerousPositions,
+            oilPositions
+        );
+
+        //==========================================
+        // 4. オイル缶の爆発範囲にある爆弾を連鎖登録
+
+        m_bombManager.EnqueueChainBombs(
+            oilPositions
+        );
+
+        //==========================================
+        // 5. オイル缶の爆発範囲内のオブジェクトを処理
+
+        // ここで別のオイル缶が見つかれば、
+        // oilExplosionQueueに追加される
+        ProcessExplosion(
+            oilPositions,
+            oilExplosionQueue
+        );
+    }
+
+    //==============================================
+    // 6. 今回発生したすべての危険座標を保存
+
+    m_currentDangerousPositions =
+        allDangerousPositions;
+}
+
 //==================================================
 // 爆弾の管理
 
@@ -893,13 +992,17 @@ void Map::DiscardUndoState()
     m_bombManager.DiscardUndoState();
 }
 
+
 //==================================================
-// 起爆スポットから連鎖爆発を開始する（Eキー押下時に呼び出し）
+// 起爆スポットから連鎖爆発を開始する
+
 bool Map::StartDetonationFromSpots(float stepDelay)
 {
     m_currentDangerousPositions.clear();
 
+    // 起爆スポットの座標一覧を作成
     std::vector<GridPosition> spotPositions;
+
     spotPositions.reserve(m_detonationSpots.size());
 
     for (const DetonationSpot& spot : m_detonationSpots)
@@ -907,8 +1010,10 @@ bool Map::StartDetonationFromSpots(float stepDelay)
         spotPositions.push_back(spot.GetPosition());
     }
 
+    // 最初の爆発範囲
     std::vector<GridPosition> firstExploded;
 
+    // BombManagerで時間差連鎖を開始
     bool started = m_bombManager.StartDetonation(
         m_gridManager,
         stepDelay,
@@ -916,13 +1021,10 @@ bool Map::StartDetonationFromSpots(float stepDelay)
         &firstExploded
     );
 
+    // 最初の爆発が発生した場合
     if (started && !firstExploded.empty())
     {
-        std::vector<std::vector<GridPosition>> oilExplosionQueue;
-
-        ProcessExplosion(firstExploded, oilExplosionQueue);
-
-        m_currentDangerousPositions = firstExploded;
+        ProcessTimedExplosion(firstExploded);
     }
 
     return started;
@@ -931,20 +1033,26 @@ bool Map::StartDetonationFromSpots(float stepDelay)
 // 毎フレーム更新（一定時間ごとに1個ずつ連鎖爆発させる）
 void Map::Update(float dt)
 {
+    // 前フレームの危険座標をクリア
     m_currentDangerousPositions.clear();
 
+    // 今回爆発した範囲
     std::vector<GridPosition> explodedPositions;
-    m_bombManager.Update(dt, m_gridManager, &explodedPositions);
 
+    // BombManagerの時間差連鎖を更新
+    m_bombManager.Update(
+        dt,
+        m_gridManager,
+        &explodedPositions
+    );
+
+    // 爆発が発生した場合
     if (!explodedPositions.empty())
     {
-        std::vector<std::vector<GridPosition>> oilExplosionQueue;
-
-        ProcessExplosion(explodedPositions, oilExplosionQueue);
-
-        m_currentDangerousPositions = explodedPositions;
+        ProcessTimedExplosion(explodedPositions);
     }
 }
+
 // 連鎖爆発中かどうかを返す
 bool Map::IsDetonating() const
 {

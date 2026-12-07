@@ -86,6 +86,11 @@ public:
     // 連鎖爆発中かどうか
     bool IsDetonating() const;
 
+    // 指定された爆発範囲内の爆弾を連鎖キューに追加
+    void EnqueueChainBombs(
+        const std::vector<GridPosition>& positions
+    );
+
     // 連鎖爆発の待機キュー・タイマー・進行状態をリセットする
     void ResetDetonationQueue();
 

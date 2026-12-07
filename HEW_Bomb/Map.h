@@ -139,6 +139,12 @@ private:
     // Initialize()から呼び出される
     bool CreateStage();
 
+    // 時間差連鎖爆発の爆発範囲を処理する
+    // オイル缶の追加爆発・爆弾の連鎖登録も行う
+    void ProcessTimedExplosion(
+        const std::vector<GridPosition>& positions
+    );
+
     // ステージにオブジェクトを登録
     bool RegisterStageObject(
         GridObjectType type,

@@ -2,6 +2,7 @@
 #include "GridManager.h"
 #include "BombInventory.h"
 
+#include <algorithm>
 #include <utility>
 
 // コンストラクタ
@@ -475,6 +476,61 @@ bool BombManager::IsDetonating() const
 {
     return m_isDetonating;
 }
+
+
+//==================================================
+// 外部から取得した爆発範囲内の爆弾を連鎖キューに追加
+
+void BombManager::EnqueueChainBombs(
+    const std::vector<GridPosition>& positions)
+{
+    // 登録前のキュー状態を保存
+    const bool wasQueueEmpty = m_detonationQueue.empty();
+
+    bool addedBomb = false;
+
+    for (const GridPosition& position : positions)
+    {
+        // 指定位置の爆弾を取得
+        Bomb* bomb = GetBombAt(position);
+
+        if (bomb == nullptr)
+            continue;
+
+        // 設置されていない爆弾は無視
+        if (!bomb->IsPlaced())
+            continue;
+
+        // 既に爆発した爆弾は無視
+        if (bomb->IsExploded())
+            continue;
+
+        // キューに追加する前の個数
+        size_t previousSize = m_detonationQueue.size();
+
+        // 重複しないように追加
+        EnqueuePositionIfUnique(position);
+
+        // 新しく追加されたか確認
+        if (m_detonationQueue.size() > previousSize)
+        {
+            addedBomb = true;
+        }
+    }
+
+    // 新しい爆弾がなければ終了
+    if (!addedBomb)
+        return;
+
+    // キューが停止していた場合は時間差連鎖を再開
+    if (!m_isDetonating || wasQueueEmpty)
+    {
+        m_delayTimer = m_stepDelay;
+    }
+
+    m_isDetonating = true;
+}
+
 
 //==================================================
 // 連鎖爆発の待機キュー・タイマーをリセットする
