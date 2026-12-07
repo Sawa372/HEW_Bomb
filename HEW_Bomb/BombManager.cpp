@@ -7,6 +7,9 @@
 // コンストラクタ
 BombManager::BombManager()
     : m_hasSavedState(false)
+    , m_stepDelay(0.15f)
+    , m_delayTimer(0.0f)
+    , m_isDetonating(false)
 {
 }
 
@@ -277,4 +280,305 @@ void BombManager::DiscardUndoState()
 {
     m_savedBombs.clear();
     m_hasSavedState = false;
+}
+
+bool BombManager::StartDetonation(
+    GridManager& grid,
+    float stepDelay,
+    const std::vector<GridPosition>* pSpotPositions,
+    std::vector<GridPosition>* outFirstExplodedPositions)
+{
+    if (outFirstExplodedPositions != nullptr)
+    {
+        outFirstExplodedPositions->clear();
+    }
+
+    if (m_isDetonating)
+    {
+        return false;
+    }
+
+    ResetDetonationQueue();
+    m_stepDelay = (stepDelay >= 0.0f) ? stepDelay : 0.0f;
+
+    // 起爆スポットが指定されている場合はスポット上の設置済み・未爆発爆弾を登録
+    if (pSpotPositions != nullptr && !pSpotPositions->empty())
+    {
+        for (const GridPosition& pos : *pSpotPositions)
+        {
+            const Bomb* bomb = GetBombAt(pos);
+            if (bomb != nullptr && bomb->IsPlaced() && !bomb->IsExploded())
+            {
+                EnqueuePositionIfUnique(pos);
+            }
+        }
+    }
+    else
+    {
+        // スポット指定がない場合は最初の設置済み・未爆発爆弾を起点にする
+        for (const std::unique_ptr<Bomb>& bomb : m_bombs)
+        {
+            if (bomb->IsPlaced() && !bomb->IsExploded())
+            {
+                EnqueuePositionIfUnique(bomb->GetPosition());
+                break;
+            }
+        }
+    }
+
+    if (m_detonationQueue.empty())
+    {
+        return false;
+    }
+
+    m_isDetonating = true;
+
+    // 先頭の1個を即座に起爆する
+    bool detonatedAny = false;
+    while (!m_detonationQueue.empty())
+    {
+        GridPosition firstPos = m_detonationQueue.front();
+        m_detonationQueue.pop_front();
+
+        Bomb* firstBomb = GetBombAt(firstPos);
+        if (firstBomb != nullptr && firstBomb->IsPlaced() && !firstBomb->IsExploded())
+        {
+            DetonateSingleBomb(firstBomb, grid, outFirstExplodedPositions);
+            detonatedAny = true;
+            break;
+        }
+    }
+
+    if (!detonatedAny)
+    {
+        FinishDetonation(grid);
+        return false;
+    }
+
+    // 待機キューに後続の爆弾が残っていればディレイタイマーを開始、なければ終了
+    if (!m_detonationQueue.empty())
+    {
+        m_delayTimer = m_stepDelay;
+    }
+    else
+    {
+        FinishDetonation(grid);
+    }
+
+    return true;
+}
+
+//void BombManager::StartDetonation(const GridManager& grid, float stepDelay)
+//{
+//    if (m_isDetonating)
+//    {
+//        return;
+//    }
+//
+//    ResetDetonationQueue();
+//    m_stepDelay = stepDelay;
+//
+//    for (const std::unique_ptr<Bomb>& bomb : m_bombs)
+//    {
+//        if (bomb->IsPlaced() && !bomb->IsExploded())
+//        {
+//            m_detonationQueue.push_back(bomb->GetPosition());
+//
+//            break;
+//        }
+//    }
+//
+//    if (m_detonationQueue.empty())
+//    {
+//        return;
+//    }
+//
+//    m_isDetonating = true;
+//
+//    // 
+//    GridPosition firstPos = m_detonationQueue.front();
+//    m_detonationQueue.pop_front();
+//
+//    Bomb* firstBomb = GetBombAt(firstPos);
+//    if (firstBomb != nullptr)
+//    {
+//        DetonateSingleBomb(firstBomb, grid);
+//    }
+//
+//    //
+//    if (!m_detonationQueue.empty())
+//    {
+//        m_delayTimer = m_stepDelay;
+//    }
+//    else
+//    {
+//        m_isDetonating = false;
+//    }
+//}
+
+void BombManager::Update(
+    float dt,
+    GridManager& grid,
+    std::vector<GridPosition>* outExplodedPositions)
+{
+    if (outExplodedPositions != nullptr)
+    {
+        outExplodedPositions->clear();
+    }
+
+    if (!m_isDetonating)
+    {
+        return;
+    }
+
+    if (m_detonationQueue.empty())
+    {
+        FinishDetonation(grid);
+        return;
+    }
+
+    // ディレイタイマーを減算
+    m_delayTimer -= dt;
+    if (m_delayTimer > 0.0f)
+    {
+        return;
+    }
+
+    // キューから有効な爆弾を1個だけ取り出して起爆する
+    while (!m_detonationQueue.empty())
+    {
+        GridPosition nextPos = m_detonationQueue.front();
+        m_detonationQueue.pop_front();
+
+        Bomb* nextBomb = GetBombAt(nextPos);
+        if (nextBomb != nullptr && nextBomb->IsPlaced() && !nextBomb->IsExploded())
+        {
+            DetonateSingleBomb(nextBomb, grid, outExplodedPositions);
+            break;
+        }
+    }
+
+    // まだ後続があればタイマー再設定、なければ爆発済み爆弾を削除して終了
+    if (!m_detonationQueue.empty())
+    {
+        m_delayTimer = m_stepDelay;
+    }
+    else
+    {
+        FinishDetonation(grid);
+    }
+}
+
+//==================================================
+// 連鎖爆発中かどうか
+bool BombManager::IsDetonating() const
+{
+    return m_isDetonating;
+}
+
+//==================================================
+// 連鎖爆発の待機キュー・タイマーをリセットする
+void BombManager::ResetDetonationQueue()
+{
+    m_detonationQueue.clear();
+    m_delayTimer = 0.0f;
+    m_isDetonating = false;
+}
+
+//==================================================
+// 指定爆弾を1個起爆し、範囲内の未爆発爆弾をキュー末尾へ追加する
+void BombManager::DetonateSingleBomb(
+    Bomb* targetBomb,
+    const GridManager& grid,
+    std::vector<GridPosition>* outExplodedPositions)
+{
+    if (targetBomb == nullptr)
+    {
+        return;
+    }
+
+    if (!targetBomb->TryExplode())
+    {
+        return;
+    }
+
+    std::vector<GridPosition> affectedPositions =
+        targetBomb->GetAffectedPositions(grid);
+
+    // 今回爆発した範囲を呼び出し元へ返す
+    if (outExplodedPositions != nullptr)
+    {
+        for (const GridPosition& pos : affectedPositions)
+        {
+            auto it = std::find(
+                outExplodedPositions->begin(),
+                outExplodedPositions->end(),
+                pos
+            );
+            if (it == outExplodedPositions->end())
+            {
+                outExplodedPositions->push_back(pos);
+            }
+        }
+    }
+
+    // 爆発範囲内の設置済み・未爆発爆弾をキュー末尾へ追加
+    for (const GridPosition& pos : affectedPositions)
+    {
+        Bomb* otherBomb = GetBombAt(pos);
+        if (otherBomb == nullptr || otherBomb == targetBomb)
+        {
+            continue;
+        }
+        if (!otherBomb->IsPlaced() || otherBomb->IsExploded())
+        {
+            continue;
+        }
+
+        EnqueuePositionIfUnique(pos);
+    }
+
+    //今爆発したこの爆弾自身をグリッド＆管理リストから即座に削除
+    // （範囲内オブジェクトの破壊 ProcessExplosion と同じタイミングで消えるようにする）
+    GridManager& mutableGrid = const_cast<GridManager&>(grid);
+    if (targetBomb->IsPlaced())
+    {
+        targetBomb->RemoveFromGrid(mutableGrid);
+    }
+
+    for (auto it = m_bombs.begin(); it != m_bombs.end(); ++it)
+    {
+        if (it->get() == targetBomb)
+        {
+            m_bombs.erase(it);
+            break;
+        }
+    }
+}
+
+//==================================================
+// キューに重複なく座標を追加する
+void BombManager::EnqueuePositionIfUnique(const GridPosition& pos)
+{
+    auto it = std::find(
+        m_detonationQueue.begin(),
+        m_detonationQueue.end(),
+        pos
+    );
+
+    if (it == m_detonationQueue.end())
+    {
+        m_detonationQueue.push_back(pos);
+    }
+}
+
+//==================================================
+// 連鎖爆発の終了処理
+void BombManager::FinishDetonation(GridManager& grid)
+{
+    // 万が一残っている爆発済み爆弾があれば念のため掃除
+    RemoveExplodedBombs(grid);
+    m_detonationQueue.clear();
+    m_delayTimer = 0.0f;
+    m_isDetonating = false;
 }

@@ -122,6 +122,17 @@ public:
     // 保存データを破棄
     void DiscardUndoState();
 
+    // 毎フレーム呼び出し：連鎖爆発の待機タイマーを進め、時間になったら次の1個を起爆する
+    void Update(float dt);
+
+    // 起爆スポット上の爆弾から連鎖爆発を開始する（先頭の1個は即座に起爆、後続は stepDelay 秒間隔）
+    bool StartDetonationFromSpots(float stepDelay = 0.15f);
+
+    // 現在、連鎖爆発の進行中かどうかを取得する
+    bool IsDetonating() const;
+
+    // 直近の起爆フレームで発生した危険グリッド座標一覧を取得する（死亡判定に使用）
+    const std::vector<GridPosition>& GetCurrentDangerousPositions() const;
 
 private:
     // ステージ内の壁やオブジェクトの配置を作成する
@@ -150,6 +161,9 @@ private:
 
     // 起爆スポット
     std::vector<DetonationSpot> m_detonationSpots;
+
+    // 今回のフレームで爆発が発生した危険グリッド座標
+    std::vector<GridPosition> m_currentDangerousPositions;
 };
 
 #endif // __MAP_H__

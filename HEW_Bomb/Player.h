@@ -138,4 +138,8 @@ private:
     static constexpr int COLLISION_HEIGHT = 2; // Y
     static constexpr int COLLISION_DEPTH = 1;  // Z
     
+
+    GridPosition m_savedPlayerPosBeforeDetonate;
+    GridPosition m_savedPlacementPosBeforeDetonate;
+    
 };
