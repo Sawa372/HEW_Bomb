@@ -124,7 +124,4 @@ private:
 
     // ƒJƒƒ‰î•ñ
     Camera* m_pCamera;
-
-    Bomb* m_pBomb;
-    
 };
