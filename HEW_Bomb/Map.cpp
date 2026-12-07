@@ -2,7 +2,6 @@
 #include "GridObject.h"
 #include "GridObjectType.h"
 #include "Bomb.h"
-#include "OilCan.h"
 
 #include <algorithm>
 
@@ -47,7 +46,7 @@ bool Map::Initialize()
 
     // グリッド座標(0, 0, 0)に対応するワールド座標を設定
     m_gridManager.SetGridOrigin(
-        DirectX::XMFLOAT3(0.5f, 0.0f, 0.5f));
+        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f));
 
     // 指定した最小座標から最大座標までのグリッドを初期化
     if (!m_gridManager.Initialize(minPosition, maxPosition))
@@ -99,68 +98,6 @@ const GridManager& Map::GetGridManager() const
     return m_gridManager;
 }
 
-// 指定位置のオブジェクトを取得（読み取り専用）
-const GridObject* Map::GetObjectAt(
-    const GridPosition& position
-) const
-{
-    return m_gridObjectManager.GetObjectAt(position);
-}
-
-//==================================================
-// オブジェクトの回転
-
-bool Map::RotateObjectAt(
-    const GridPosition& position,
-    const DirectX::XMFLOAT3& rotation
-)
-{
-    //==========================================
-    // 1. 回転対象のオブジェクトを取得
-
-    GridObject* object =
-        m_gridObjectManager.GetObjectAt(position);
-
-    if (object == nullptr)
-    {
-        return false;
-    }
-
-    // オブジェクトの基準座標を取得
-    const GridPosition& ownerPosition =
-        object->GetPosition();
-
-    //==========================================
-    // 2. 回転後の当たり判定サイズを計算
-
-    DirectX::XMINT3 newCollisionSize;
-
-    if (!object->GetCollisionSizeForRotation(
-        rotation,
-        newCollisionSize))
-    {
-        return false;
-    }
-
-    //==========================================
-    // 3. グリッドの占有範囲を更新
-
-    // 回転後の範囲に配置できない場合は失敗
-    if (!m_gridManager.UpdateSolidOccupiedRange(
-        ownerPosition,
-        newCollisionSize))
-    {
-        return false;
-    }
-
-    //==========================================
-    // 4. 回転角度を確定
-
-    object->SetRotation(rotation);
-
-    return true;
-}
-
 
 //==================================================
 // ステージの作成
@@ -179,21 +116,21 @@ bool Map::CreateStage()
     }
 
     // マップ全体に床を設置
-    /*for (int y = minPosition.GetY(); y <= maxPosition.GetY(); y += n_FroorDistance)
+    for (int y = minPosition.GetY(); y <= maxPosition.GetY(); y += n_FroorDistance)
     {
         for (int z = minPosition.GetZ(); z <= maxPosition.GetZ(); ++z)
         {
             for (int x = minPosition.GetX(); x <= maxPosition.GetX(); ++x)
-            {*/
+            {
                 if (!RegisterStageObject(
                     GridObjectType::Floor,
-                    GridPosition(0, -1, 0)))
+                    GridPosition(x, y, z)))
                 {
                     return false;
                 }
- /*           }
+            }
         }
-    }*/
+    }
     // 起爆スポット
     if (!AddDetonationSpot(GridPosition(0, 0, 0)))
         return false;
@@ -214,7 +151,7 @@ bool Map::CreateStage()
     // NetworkServer
     if (!RegisterStageObject(
         GridObjectType::NetworkServer,
-        GridPosition(4, 0, -3)))
+        GridPosition(2, 0, -2)))
     {
         return false;
     }
@@ -222,8 +159,7 @@ bool Map::CreateStage()
     // Generator
     if (!RegisterStageObject(
         GridObjectType::Generator,
-        GridPosition(3, 0, 2),
-        DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f)))
+        GridPosition(3, 0, 2)))
     {
         return false;
     }
@@ -231,7 +167,7 @@ bool Map::CreateStage()
     // Computer
     if (!RegisterStageObject(
         GridObjectType::Computer,
-        GridPosition(3, 0, -1)))
+        GridPosition(4, 0, 0)))
     {
         return false;
     }
@@ -239,7 +175,7 @@ bool Map::CreateStage()
     // Pillar
     if (!RegisterStageObject(
         GridObjectType::Pillar,
-        GridPosition(-4, 0, 1)))
+        GridPosition(4, 0, 1)))
     {
         return false;
     }
@@ -248,26 +184,6 @@ bool Map::CreateStage()
     if (!RegisterStageObject(
         GridObjectType::OilCan,
         GridPosition(-2, 0, 1)))
-    {
-        return false;
-    }
-
-    // Oil
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-3, 0, 1)))
-    {
-        return false;
-    }
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-1, 0, 2)))
-    {
-        return false;
-    }
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-1, 0, 3)))
     {
         return false;
     }
@@ -281,80 +197,42 @@ bool Map::CreateStage()
     return true;
 }
 
-bool Map::RegisterStageObject(
-    GridObjectType type,
-    const GridPosition& position,
-    const DirectX::XMFLOAT3& rotation)
+bool Map::RegisterStageObject(GridObjectType type, const GridPosition& position)
 {
-    //==========================================
-    // 1. オブジェクトを生成
+    // 種類に応じてGridManagerに登録
+    switch (type)
+    {
+    case GridObjectType::Floor:
+        if (!m_gridManager.SetFloor(position))
+        {
+            return false;
+        }
+        break;
 
+    case GridObjectType::Wall:
+        if (!m_gridManager.SetWall(position))
+        {
+            return false;
+        }
+        break;
+
+    default:
+        if (!m_gridManager.SetObject(position, type))
+        {
+            return false;
+        }
+        break;
+    }
+
+    // 実際のオブジェクトを生成して登録
     if (!m_gridObjectManager.CreateObject(type, position))
     {
         return false;
     }
 
-    // 床は通常の配置処理
-    if (type == GridObjectType::Floor)
-    {
-        return m_gridManager.SetFloor(position);
-    }
-
-    //==========================================
-    // 2. 生成したオブジェクトを取得
-
-    GridObject* object =
-        m_gridObjectManager.GetObjectAt(position);
-
-    if (object == nullptr)
-    {
-        return false;
-    }
-
-    //==========================================
-    // 3. 回転後のサイズを先に計算
-
-    DirectX::XMINT3 rotatedCollisionSize;
-
-    if (!object->GetCollisionSizeForRotation(
-        rotation,
-        rotatedCollisionSize))
-    {
-        return false;
-    }
-
-    //==========================================
-    // 4. オブジェクトの回転を設定
-
-    object->SetRotation(rotation);
-
-    // 回転後の当たり判定サイズを取得
-    const DirectX::XMINT3& collisionSize =
-        object->GetCollisionSize();
-
-    //==========================================
-    // 5. 回転後のサイズでグリッドに登録
-
-    bool isPlaced = false;
-
-    if (type == GridObjectType::Wall)
-    {
-        isPlaced = m_gridManager.SetWall(
-            position,
-            collisionSize
-        );
-    }
-    else
-    {
-        isPlaced = m_gridManager.SetObject(
-            position,
-            type,
-            collisionSize
-        );
-    }
-
-    return isPlaced;
+    return true;
 }
+
 void Map::SetEffect(Effect* pEffect)
 {
     m_pEffect = pEffect;
@@ -362,263 +240,55 @@ void Map::SetEffect(Effect* pEffect)
 
 // 爆発範囲内のオブジェクトを処理する
 void Map::ProcessExplosion(
-    const std::vector<GridPosition>& positions,
-    std::vector<std::vector<GridPosition>>& outOilExplosionQueue)
-{
-    //==================================================
-    // 1. オイル缶の爆発範囲を先に取得
-
-    // 同じオイル缶の爆発範囲を重複登録しないためのリスト
-    std::vector<GridObject*> processedOilCans;
-
-    for (const GridPosition& position : positions)
-    {
-        GridObject* object =
-            m_gridObjectManager.GetObjectAt(position);
-
-        if (object == nullptr || object->IsDestroyed())
-        {
-            continue;
-        }
-
-        // オイル缶か確認
-        if (object->GetType() == GridObjectType::OilCan)
-        {
-            // 既に処理したオイル缶か確認
-            if (std::find(
-                processedOilCans.begin(),
-                processedOilCans.end(),
-                object) != processedOilCans.end())
-            {
-                continue;
-            }
-
-            processedOilCans.push_back(object);
-
-            OilCan* pOilCan = static_cast<OilCan*>(object);
-
-            // オイル缶の爆発範囲を登録
-            outOilExplosionQueue.push_back(
-                pOilCan->GetExplosionPositions(m_gridManager)
-            );
-       }
-    } 
-
-    //==================================================
-    // 2. 各オブジェクトに爆発を伝える
     const std::vector<GridPosition>& positions)
+{
+    if (m_pEffect != nullptr)
     {
-        if (m_pEffect != nullptr)
+        // 各オブジェクトに爆発を伝える
+        m_gridObjectManager.ProcessExplosion(positions);
+
+        // 破壊されたオブジェクトをグリッドから削除する
+        for (const GridPosition& position : positions)
         {
-            // 各オブジェクトに爆発を伝える
-            m_gridObjectManager.ProcessExplosion(positions);
+            // 通常オブジェクトを確認
+            GridObject* object =
+                m_gridObjectManager.GetObjectAt(position);
 
-            //==================================================
-            // 3. 破壊されたオブジェクトの中心座標を取得
+            // 各オブジェクト破壊時にエフェクト再生
+            Map::PlayObjectEffect(position, GridObjectType::Pillar);
+            Map::PlayObjectEffect(position, GridObjectType::Generator);
+            Map::PlayObjectEffect(position, GridObjectType::Computer);
+            Map::PlayObjectEffect(position, GridObjectType::NetworkServer);
+            Map::PlayObjectEffect(position, GridObjectType::OilCan);
 
-            std::vector<GridPosition> destroyedWallPositions;
-            std::vector<GridPosition> destroyedObjectPositions;
-            std::vector<GridPosition> destroyedFloorPositions;
-
-            for (const GridPosition& position : positions)
+            if (object != nullptr && object->IsDestroyed())
             {
-                //==============================================
-                // 通常オブジェクトを確認
-
-                GridObject* object =
-                    m_gridObjectManager.GetObjectAt(position);
-
-                if (object != nullptr && object->IsDestroyed())
+                if (object->GetType() == GridObjectType::Wall)
                 {
-                    // オブジェクトの中心座標を取得
-                    GridPosition ownerPosition = object->GetPosition();
-
-                    if (object->GetType() == GridObjectType::Wall)
-                    {
-                        // 壁の重複登録を防止
-                        if (std::find(
-                            destroyedWallPositions.begin(),
-                            destroyedWallPositions.end(),
-                            ownerPosition) == destroyedWallPositions.end())
-                        {
-                            destroyedWallPositions.push_back(ownerPosition);
-                        }
-                    }
-                    else
-                    {
-                        // 通常オブジェクトの重複登録を防止
-                        if (std::find(
-                            destroyedObjectPositions.begin(),
-                            destroyedObjectPositions.end(),
-                            ownerPosition) == destroyedObjectPositions.end())
-                        {
-                            destroyedObjectPositions.push_back(ownerPosition);
-                        }
-                    }
-
-                    // 各オブジェクト破壊時にエフェクト再生
-                    Map::PlayObjectEffect(position, GridObjectType::Pillar);
-                    Map::PlayObjectEffect(position, GridObjectType::Generator);
-                    Map::PlayObjectEffect(position, GridObjectType::Computer);
-                    Map::PlayObjectEffect(position, GridObjectType::NetworkServer);
-                    Map::PlayObjectEffect(position, GridObjectType::OilCan);
-
-                    if (object != nullptr && object->IsDestroyed())
-                    {
-                        if (object->GetType() == GridObjectType::Wall)
-                        {
-                            m_gridManager.RemoveWall(position);
-                        }
-                        else
-                        {
-                            m_gridManager.RemoveObject(position);
-                        }
-                    }
-
-                    //==============================================
-                    // 床を確認
-
-                    GridObject* floor =
-                        m_gridObjectManager.GetFloorAt(position);
-
-                    if (floor != nullptr && floor->IsDestroyed())
-                    {
-                        if (std::find(
-                            destroyedFloorPositions.begin(),
-                            destroyedFloorPositions.end(),
-                            position) == destroyedFloorPositions.end())
-                        {
-                            destroyedFloorPositions.push_back(position);
-                        }
-                    }
+                    m_gridManager.RemoveWall(position);
+                }
+                else
+                {
+                    m_gridManager.RemoveObject(position);
                 }
             }
 
-            //==================================================
-            // 4. グリッドから占有情報を削除
+            // 床を確認
+            GridObject* floor =
+                m_gridObjectManager.GetFloorAt(position);
 
-            // 壁を削除
-            for (const GridPosition& position : destroyedWallPositions)
-            {
-                m_gridManager.RemoveWall(position);
-            }
-
-            // 通常オブジェクトを削除
-            for (const GridPosition& position : destroyedObjectPositions)
-            {
-                m_gridManager.RemoveObject(position);
-            }
-
-            // 床を削除
-            for (const GridPosition& position : destroyedFloorPositions)
+            if (floor != nullptr && floor->IsDestroyed())
             {
                 m_gridManager.RemoveFloor(position);
             }
-
-            //==================================================
-            // 5. 破壊されたオブジェクトを管理リストから削除
-
-            m_gridObjectManager.RemoveDestroyedObjects();
         }
-}
 
-
-
-//==================================================
-// 時間差連鎖爆発の処理
-// 通常爆発・オイル缶爆発・爆弾の追加連鎖をまとめて処理する
-
-void Map::ProcessTimedExplosion(
-    const std::vector<GridPosition>& positions)
-{
-    // オイル缶の追加爆発範囲
-    std::vector<std::vector<GridPosition>> oilExplosionQueue;
-
-    // プレイヤーの死亡判定に使用する全爆発範囲
-    std::vector<GridPosition> allDangerousPositions;
-
-    //==============================================
-    // 爆発範囲を重複なしで登録する処理
-
-    auto AddUniquePositions =
-        [](std::vector<GridPosition>& destination,
-            const std::vector<GridPosition>& source)
-        {
-            for (const GridPosition& position : source)
-            {
-                auto it = std::find(
-                    destination.begin(),
-                    destination.end(),
-                    position
-                );
-
-                if (it == destination.end())
-                {
-                    destination.push_back(position);
-                }
-            }
-        };
-
-    //==============================================
-    // 1. 通常爆弾の爆発範囲を登録
-
-    AddUniquePositions(
-        allDangerousPositions,
-        positions
-    );
-
-    // 通常オブジェクトを破壊し、オイル缶を検出
-    ProcessExplosion(
-        positions,
-        oilExplosionQueue
-    );
-
-    //==============================================
-    // 2. オイル缶の追加爆発を順番に処理
-
-    size_t oilIndex = 0;
-
-    while (oilIndex < oilExplosionQueue.size())
-    {
-        // 今回処理するオイル缶の爆発範囲
-        // vectorの再確保による参照無効化を防ぐためコピーする
-        std::vector<GridPosition> oilPositions =
-            oilExplosionQueue[oilIndex];
-
-        ++oilIndex;
-
-        //==========================================
-        // 3. 死亡判定用の爆発範囲に追加
-
-        AddUniquePositions(
-            allDangerousPositions,
-            oilPositions
-        );
-
-        //==========================================
-        // 4. オイル缶の爆発範囲にある爆弾を連鎖登録
-
-        m_bombManager.EnqueueChainBombs(
-            oilPositions
-        );
-
-        //==========================================
-        // 5. オイル缶の爆発範囲内のオブジェクトを処理
-
-        // ここで別のオイル缶が見つかれば、
-        // oilExplosionQueueに追加される
-        ProcessExplosion(
-            oilPositions,
-            oilExplosionQueue
-        );
+        // 破壊されたオブジェクトを管理リストから削除
+        m_gridObjectManager.RemoveDestroyedObjects();
     }
-
-    //==============================================
-    // 6. 今回発生したすべての危険座標を保存
-
-    m_currentDangerousPositions =
-        allDangerousPositions;
 }
+
+
 
 //==================================================
 // 爆弾の管理
@@ -736,9 +406,6 @@ bool Map::DetonateBombAt(
     // 次に処理する位置
     size_t currentIndex = 0;
 
-    // オイル缶の追加爆発範囲を保存する
-    std::vector<std::vector<GridPosition>> oilExplosionQueue;
-
     //==================================================
     // 連鎖爆発の処理
 
@@ -847,80 +514,7 @@ bool Map::DetonateBombAt(
         //==================================================
         // 爆発範囲内のオブジェクトを処理
 
-        ProcessExplosion(affectedPositions, oilExplosionQueue
-        );
-
-        //==================================================
-        // オイル缶の爆発処理
-
-        size_t oilIndex = 0;
-
-        while (oilIndex < oilExplosionQueue.size())
-        {
-            // オイル缶の爆発範囲を取得
-            std::vector<GridPosition> oilPositions =
-                oilExplosionQueue[oilIndex];
-
-            ++oilIndex;
-
-            //==============================================
-            // プレイヤーの死亡判定用に爆発範囲を記録
-
-            if (outAffectedPositions != nullptr)
-            {
-                for (const GridPosition& oilPosition : oilPositions)
-                {
-                    auto it = std::find(
-                        outAffectedPositions->begin(),
-                        outAffectedPositions->end(),
-                        oilPosition
-                    );
-
-                    if (it == outAffectedPositions->end())
-                    {
-                        outAffectedPositions->push_back(oilPosition);
-                    }
-                }
-            }
-
-            //==============================================
-            // 爆発範囲内の爆弾を連鎖対象に登録
-
-            for (const GridPosition& oilPosition : oilPositions)
-            {
-                Bomb* pChainBomb =
-                    m_bombManager.GetBombAt(oilPosition);
-
-                if (pChainBomb == nullptr)
-                    continue;
-
-                if (!pChainBomb->IsPlaced())
-                    continue;
-
-                if (pChainBomb->IsExploded())
-                    continue;
-
-                // すでに待機リストにあるか確認
-                auto it = std::find(
-                    explosionQueue.begin(),
-                    explosionQueue.end(),
-                    oilPosition
-                );
-
-                if (it == explosionQueue.end())
-                {
-                    explosionQueue.push_back(oilPosition);
-                }
-            }
-
-            //==============================================
-            // オイル缶の爆発範囲内のオブジェクトを処理
-
-            ProcessExplosion(
-                oilPositions,
-                oilExplosionQueue
-            );
-        }
+        ProcessExplosion(affectedPositions);
     }
 
     //==================================================
@@ -1023,80 +617,6 @@ void Map::DiscardUndoState()
     m_gridManager.DiscardUndoState();
     m_gridObjectManager.DiscardUndoState();
     m_bombManager.DiscardUndoState();
-}
-
-
-//==================================================
-// 起爆スポットから連鎖爆発を開始する
-
-bool Map::StartDetonationFromSpots(float stepDelay)
-{
-    m_currentDangerousPositions.clear();
-
-    // 起爆スポットの座標一覧を作成
-    std::vector<GridPosition> spotPositions;
-
-    spotPositions.reserve(m_detonationSpots.size());
-
-    for (const DetonationSpot& spot : m_detonationSpots)
-    {
-        spotPositions.push_back(spot.GetPosition());
-    }
-
-    // 最初の爆発範囲
-    std::vector<GridPosition> firstExploded;
-
-    // BombManagerで時間差連鎖を開始
-    bool started = m_bombManager.StartDetonation(
-        m_gridManager,
-        stepDelay,
-        &spotPositions,
-        &firstExploded
-    );
-
-    // 最初の爆発が発生した場合
-    if (started && !firstExploded.empty())
-    {
-        ProcessTimedExplosion(firstExploded);
-    }
-
-    return started;
-}
-//==================================================
-// 毎フレーム更新（一定時間ごとに1個ずつ連鎖爆発させる）
-void Map::Update(float dt)
-{
-    // 前フレームの危険座標をクリア
-    m_currentDangerousPositions.clear();
-
-    // 今回爆発した範囲
-    std::vector<GridPosition> explodedPositions;
-
-    // BombManagerの時間差連鎖を更新
-    m_bombManager.Update(
-        dt,
-        m_gridManager,
-        &explodedPositions
-    );
-
-    // 爆発が発生した場合
-    if (!explodedPositions.empty())
-    {
-        ProcessTimedExplosion(explodedPositions);
-    }
-}
-
-// 連鎖爆発中かどうかを返す
-bool Map::IsDetonating() const
-{
-    return m_bombManager.IsDetonating();
-}
-
-// 現在のフレームで発生した危険座標リストを返す
-const std::vector<GridPosition>& Map::GetCurrentDangerousPositions() const
-{
-    return m_currentDangerousPositions;
-}
 }
 
 void Map::PlayExplosionEffect(const GridPosition position)
