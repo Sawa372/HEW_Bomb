@@ -9,7 +9,7 @@
 #include "Player.h"
 #include "BombInventory.h"
 #include "HandheldBombUI.h"
-
+#include <Windows.h>
 
 class SceneGame : public Scene
 {
@@ -51,6 +51,10 @@ private:
 
     bool m_isGameOver;
 
+    bool m_requestedTitle;
 };
 
 #endif
+
+
+
