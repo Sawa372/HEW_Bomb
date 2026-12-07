@@ -11,6 +11,7 @@
 #include "Effect.h"
 #include "Pillar.h"
 #include <Windows.h>
+#include <Windows.h>
 
 #include "Effekseer/Effekseer.h"
 #include "Effekseer/EffekseerRendererDX11.h"
