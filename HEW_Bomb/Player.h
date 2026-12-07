@@ -8,6 +8,7 @@
 #include "BombRotation.h"
 
 
+
 class Map;
 class BombInventory;
 class GridCollision;
@@ -15,6 +16,15 @@ class GridManager;
 
 class Player
 {
+private:
+    // プレイヤーの向き
+    struct PLAYERDIRECTION
+    {
+        bool XPlus;  // X+を正面に見ている
+        bool XMinus; // X-を正面に見ている
+        bool ZPlus;  // Z+を正面に見ている
+        bool ZMinus; // Z-を正面に見ている
+    };
 public:
     Player();
     ~Player();
@@ -32,6 +42,9 @@ public:
 
     // プレイヤーの現在位置を取得
     GridPosition PlayerGetPosition() const;
+
+    // プレイヤーの向きを取得
+    PLAYERDIRECTION PlayerGetDirection() const;
 
     // 爆弾の設置予定位置を取得
     // SceneGameの爆発範囲プレビューで使用する
@@ -61,10 +74,16 @@ public:
     // プレイヤーの当たり判定サイズを取得
     DirectX::XMINT3 GetCollisionSize() const;
 
+    // プレイヤーモデルの回転角度を取得
+    DirectX::XMFLOAT3 GetModelRotation() const;
+
 private:
 
     //==================================================
     // プレイヤーの基本情報
+
+    
+    PLAYERDIRECTION m_playerDirection; // プレイヤーの向き
 
     GridPosition m_playerPos; // グリッド上のプレイヤー位置
 
@@ -89,9 +108,9 @@ private:
     //==================================================
     // 爆弾操作用のキー入力状態　
 
-    bool m_isPlaceKeyReleased;          // 設置：Space
-    bool m_isRetrieveKeyReleased;       // 回収：R
-    bool m_isDetonateKeyReleased;       // 起爆：E
+    bool m_isPlaceRetrieveKeyReleased;  // 設置・回収：Space
+    bool m_isPlaceRetrieveHolding;      // 起爆：E　を長押し中か
+    bool m_placeRetrieveExecuted;       // 長押しが達成されたか
 
     // 爆弾選択
     int m_selectedBombIndex;

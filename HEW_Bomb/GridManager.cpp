@@ -1115,19 +1115,17 @@ bool GridManager::MovePlayer(
     //==================================================
     // 1. 1マス分の移動か確認
 
-    int dx = nextPosition.GetX() - currentPosition.GetX();
-    int dy = nextPosition.GetY() - currentPosition.GetY();
-    int dz = nextPosition.GetZ() - currentPosition.GetZ();
+    //// 現在地から移動先までのX・Y・Z方向の距離を計算する
+    //int dx = std::abs(nextPosition.GetX() - currentPosition.GetX());
+    //int dy = std::abs(nextPosition.GetY() - currentPosition.GetY());
+    //int dz = std::abs(nextPosition.GetZ() - currentPosition.GetZ());
 
-    bool isAdjacentMove =
-        ((dx == 1 || dx == -1) && dy == 0 && dz == 0) ||
-        ((dy == 1 || dy == -1) && dx == 0 && dz == 0) ||
-        ((dz == 1 || dz == -1) && dx == 0 && dy == 0);
-
-    if (!isAdjacentMove)
-    {
-        return false;
-    }
+    //// 隣接する1マス以外への移動は禁止
+    //// 斜め移動や複数マス移動もここで防ぐ
+    //if (dx + dy + dz != 1)
+    //{
+    //    return false;
+    //}
 
     //==================================================
     // 2. 移動元のプレイヤーを確認
