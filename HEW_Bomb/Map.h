@@ -22,6 +22,7 @@
 
 
 class BombInventory;
+class GridObject;
 
 class Map
 {
@@ -46,9 +47,21 @@ public:
     // グリッドの情報を参照する場合に使用する
     const GridManager& GetGridManager() const;
 
+    // 指定位置のオブジェクトを取得（読み取り専用）
+    const GridObject* GetObjectAt(
+        const GridPosition& position
+    ) const;
+
+    // 指定位置のオブジェクトを指定角度に回転
+    bool RotateObjectAt(
+        const GridPosition& position,
+        const DirectX::XMFLOAT3& rotation
+    );
+
     // 爆発範囲内のオブジェクトに爆発を伝える
     void ProcessExplosion(
-        const std::vector<GridPosition>& positions
+        const std::vector<GridPosition>& positions,
+        std::vector<std::vector<GridPosition>>& outOilExplosionQueue
     );
 
     void SetEffect(Effect* pEffect);
@@ -111,6 +124,11 @@ public:
     // 保存データを破棄
     void DiscardUndoState();
 
+    // 毎フレーム呼び出し：連鎖爆発の待機タイマーを進め、時間になったら次の1個を起爆する
+    void Update(float dt);
+
+    // 起爆スポット上の爆弾から連鎖爆発を開始する（先頭の1個は即座に起爆、後続は stepDelay 秒間隔）
+    bool StartDetonationFromSpots(float stepDelay = 0.15f);
     // ====================
     // エフェクト用
     //
@@ -119,15 +137,29 @@ public:
     // オブジェクトが破壊された時のエフェクト
     void PlayObjectEffect(const GridPosition position, GridObjectType type);
 
+    // 現在、連鎖爆発の進行中かどうかを取得する
+    bool IsDetonating() const;
+
+    // 直近の起爆フレームで発生した危険グリッド座標一覧を取得する（死亡判定に使用）
+    const std::vector<GridPosition>& GetCurrentDangerousPositions() const;
+
 private:
     // ステージ内の壁やオブジェクトの配置を作成する
     // Initialize()から呼び出される
     bool CreateStage();
 
+    // 時間差連鎖爆発の爆発範囲を処理する
+    // オイル缶の追加爆発・爆弾の連鎖登録も行う
+    void ProcessTimedExplosion(
+        const std::vector<GridPosition>& positions
+    );
+
     // ステージにオブジェクトを登録
     bool RegisterStageObject(
         GridObjectType type,
-        const GridPosition& position
+        const GridPosition& position,
+        const DirectX::XMFLOAT3& rotation =
+        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f)
     );
 
 
@@ -144,6 +176,9 @@ private:
 
     // 起爆スポット
     std::vector<DetonationSpot> m_detonationSpots;
+
+    // 今回のフレームで爆発が発生した危険グリッド座標
+    std::vector<GridPosition> m_currentDangerousPositions;
 
     Effect* m_pEffect;
 };

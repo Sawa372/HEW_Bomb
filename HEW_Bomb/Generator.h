@@ -21,6 +21,13 @@ public:
 
 private:
     int m_explosionCount;
+
+    //==========================================
+    // “–‚½‚è”»’èƒTƒCƒY
+
+    static constexpr int COLLISION_WIDTH = 4;  // X
+    static constexpr int COLLISION_HEIGHT = 3; // Y
+    static constexpr int COLLISION_DEPTH = 2;  // Z
 };
 
 #endif

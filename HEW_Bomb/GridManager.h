@@ -114,6 +114,12 @@ public:
     // 指定したマスの壁を削除する
     bool RemoveWall(const GridPosition& position);
 
+    // サイズを指定して壁を設置する
+    bool SetWall(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    );
+
 
     //==================================================
     // オブジェクトの配置・削除
@@ -127,8 +133,21 @@ public:
         GridObjectType type
     );
 
+    // サイズを指定してオブジェクトを設置する
+    bool SetObject(
+        const GridPosition& position,
+        GridObjectType type,
+        const DirectX::XMINT3& collisionSize
+    );
+
     // 指定したマスのオブジェクトを削除する
     bool RemoveObject(const GridPosition& position);
+
+    // 回転後の当たり判定範囲に占有情報を更新
+    bool UpdateSolidOccupiedRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& newCollisionSize
+    );
 
     // オブジェクトが配置されているすべての座標を取得する
     std::vector<GridPosition> GetObjectPositions() const;
@@ -156,16 +175,37 @@ public:
     //==================================================
     // プレイヤーの配置・移動
 
-    // 指定したマスにプレイヤーを配置する
+   // プレイヤーの配置・移動
+
+// サイズ指定なし（標準サイズは1×2×1）
     bool SetPlayer(const GridPosition& position);
 
-    // 指定したマスのプレイヤーを削除する
+    // サイズを指定してプレイヤーを配置
+    bool SetPlayer(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    );
+
+    // サイズ指定なし（標準サイズは1×2×1）
     bool RemovePlayer(const GridPosition& position);
 
-    // プレイヤーを現在のマスから次のマスへ移動させる
+    // サイズを指定してプレイヤーを削除
+    bool RemovePlayer(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    );
+
+    // サイズ指定なし（標準サイズは1×2×1）
     bool MovePlayer(
         const GridPosition& currentPosition,
         const GridPosition& nextPosition
+    );
+
+    // サイズを指定してプレイヤーを移動
+    bool MovePlayer(
+        const GridPosition& currentPosition,
+        const GridPosition& nextPosition,
+        const DirectX::XMINT3& collisionSize
     );
 
 
@@ -184,6 +224,23 @@ public:
     // 指定したマスにプレイヤーを配置できるか確認する
     bool CanPlacePlayer(const GridPosition& position) const;
 
+    // サイズを考慮してプレイヤーを配置できるか確認
+    bool CanPlacePlayer(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
+
+    // サイズを考慮して壁を配置できるか確認する
+    bool CanPlaceWall(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
+
+    // サイズを考慮してオブジェクトを配置できるか確認する
+    bool CanPlaceObject(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
 
     //==================================================
     // ワールド座標との変換設定
@@ -217,11 +274,56 @@ public:
     // 保存した状態を破棄
     void DiscardUndoState();
 
+
+
+
+    // 1マスあたりのワールド空間でのサイズを取得
+    const DirectX::XMFLOAT3& GetCellSize() const;
+
 private:
     // 内部処理
 
     // グリッド座標を配列のインデックスに変換する
     int GetIndex(const GridPosition& position) const;
+
+    // 中心座標とサイズから占有範囲の最小・最大座標を取得
+    bool GetRangeBounds(
+        const GridPosition& center,
+        const DirectX::XMINT3& collisionSize,
+        GridPosition& minPosition,
+        GridPosition& maxPosition
+    ) const;
+
+    // 指定したサイズの範囲がグリッド内に収まっているか
+    bool IsRangeInside(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
+
+    // 指定範囲のすべてのマスが占有可能か
+    bool CanOccupyRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize
+    ) const;
+
+    // 指定範囲の占有状態をまとめて変更する
+    void SetSolidOccupiedRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize,
+        bool occupied
+    );
+
+    // 指定したオブジェクトが占有しているマスをすべて解除
+    void RemoveSolidOccupiedByOwner(
+        const GridPosition& ownerPosition
+    );
+
+    // プレイヤーの占有範囲をまとめて変更する
+    void SetPlayerOccupiedRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize,
+        bool occupied
+    );
 
 
 private:
@@ -246,6 +348,8 @@ private:
 
     // グリッドの原点となるワールド座標
     DirectX::XMFLOAT3 m_gridOrigin;
+
+    GridPosition m_solidOwnerPosition;
 
     //==================================================
     // Undo用の保存データ

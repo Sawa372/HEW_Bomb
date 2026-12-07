@@ -10,6 +10,7 @@
 #include "BombInventory.h"
 #include "Effect.h"
 #include "Pillar.h"
+#include <Windows.h>
 
 #include "Effekseer/Effekseer.h"
 #include "Effekseer/EffekseerRendererDX11.h"
@@ -61,6 +62,10 @@ private:
     void UpdateBombPreview();
 
     bool m_isGameOver;
+
+    LARGE_INTEGER m_perfFreq{};
+    LARGE_INTEGER m_prevTime{};
+    bool m_hasPrevTime = false;
 
 };
 

@@ -18,6 +18,14 @@ public:
 
     // オブジェクトの状態をコピーする
     std::unique_ptr<GridObject> Clone() const override;
+
+private:
+    //==========================================
+    // 当たり判定サイズ
+
+    static constexpr int COLLISION_WIDTH = 1;  // X
+    static constexpr int COLLISION_HEIGHT = 5; // Y
+    static constexpr int COLLISION_DEPTH = 1;  // Z
 };
 
 #endif
