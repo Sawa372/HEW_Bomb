@@ -8,6 +8,7 @@
 #include "GridPosition.h"
 #include "BombType.h"
 #include "ExplosionRangeRenderer.h"
+#include "GridObject.h"
 
 class GridManager;
 class Model;
@@ -47,6 +48,7 @@ public:
         delete m_pComputerModel;
         delete m_pPillarModel;
         delete m_pOilCanModel;
+        delete m_pOilModel;
         delete m_pFloorModel;
 
         m_pWallModel = nullptr;
@@ -55,6 +57,7 @@ public:
         m_pComputerModel = nullptr;
         m_pPillarModel = nullptr;
         m_pOilCanModel = nullptr;
+        m_pOilModel = nullptr;
         m_pFloorModel = nullptr;
 
         // プレイヤーモデルを解放
@@ -89,7 +92,8 @@ public:
     void Draw(
         const Map& map,
         const DirectX::XMFLOAT4X4& view,
-        const DirectX::XMFLOAT4X4& projection
+        const DirectX::XMFLOAT4X4& projection,
+        const DirectX::XMFLOAT3& playerRotation
     );
 
     //==================================================
@@ -129,6 +133,16 @@ private:
         const DirectX::XMFLOAT4X4& projection
     );
 
+
+#ifdef _DEBUG
+    // 当たり判定のワイヤーフレームを描画
+    void DrawCollisionBounds(
+        const Map& map,
+        const DirectX::XMFLOAT4X4& view,
+        const DirectX::XMFLOAT4X4& projection
+    );
+#endif
+
 private:
     // 描画用モデル
 
@@ -138,6 +152,7 @@ private:
     Model* m_pComputerModel;
     Model* m_pPillarModel;
     Model* m_pOilCanModel;
+    Model* m_pOilModel;
     Model* m_pFloorModel;
 
     // プレイヤーモデル

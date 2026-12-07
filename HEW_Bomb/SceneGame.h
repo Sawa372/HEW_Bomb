@@ -8,6 +8,7 @@
 #include "MapRenderer.h"
 #include "Player.h"
 #include "BombInventory.h"
+#include <Windows.h>
 #include "HandheldBombUI.h"
 #include <Windows.h>
 
@@ -18,7 +19,7 @@ public:
     ~SceneGame();
 
     void Update() final;
-    void Draw() final;
+    void Draw() final; 
 
 
 private:
@@ -50,6 +51,10 @@ private:
     void UpdateBombPreview();
 
     bool m_isGameOver;
+
+    LARGE_INTEGER m_perfFreq{};
+    LARGE_INTEGER m_prevTime{};
+    bool m_hasPrevTime = false;
 
     bool m_requestedTitle;
 };

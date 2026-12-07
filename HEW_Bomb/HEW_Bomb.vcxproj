@@ -185,6 +185,7 @@
     <ClCompile Include="MeshBuffer.cpp" />
     <ClCompile Include="Model.cpp" />
     <ClCompile Include="NetworkServer.cpp" />
+    <ClCompile Include="Oil.cpp" />
     <ClCompile Include="OilCan.cpp" />
     <ClCompile Include="Pillar.cpp" />
     <ClCompile Include="Player.cpp" />
@@ -237,6 +238,7 @@
     <ClInclude Include="MeshBuffer.h" />
     <ClInclude Include="Model.h" />
     <ClInclude Include="NetworkServer.h" />
+    <ClInclude Include="Oil.h" />
     <ClInclude Include="OilCan.h" />
     <ClInclude Include="Pillar.h" />
     <ClInclude Include="Player.h" />
@@ -253,7 +255,7 @@
     <ClInclude Include="LifeUI.h" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="Local.props" />
+    <None Include="local.props" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">
