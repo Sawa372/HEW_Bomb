@@ -92,7 +92,8 @@ public:
     void Draw(
         const Map& map,
         const DirectX::XMFLOAT4X4& view,
-        const DirectX::XMFLOAT4X4& projection
+        const DirectX::XMFLOAT4X4& projection,
+        const DirectX::XMFLOAT3& playerRotation
     );
 
     //==================================================

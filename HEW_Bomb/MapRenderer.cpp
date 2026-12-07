@@ -106,7 +106,7 @@ bool MapRenderer::Initialize()
 
     // プレイヤーモデル
     m_pPlayerModel = new Model();
-    if (!m_pPlayerModel->Load("Assets/Model/character112.fbx", 0.5f, Model::ZFlip)) // パスは実際のファイル名に合わせる 高さ1ブロック"charactar.fbx" 高さ２ブロック"character112.fbx"
+    if (!m_pPlayerModel->Load("Assets/Model/character112.fbx", 0.5f)) // パスは実際のファイル名に合わせる 高さ1ブロック"charactar.fbx" 高さ２ブロック"character112.fbx"
     {
         // エラー処理
         Clear();
@@ -116,13 +116,25 @@ bool MapRenderer::Initialize()
     //==================================================
     // 爆弾モデルの読み込み
 
-    if (!LoadBombModel(m_pCubeBombModel, "Assets/Model/Bom_Cube.fbx") ||              
-        !LoadBombModel(m_pWideCubeBombModel, "Assets/Model/Bom_WideCube.fbx") ||          
-        !LoadBombModel(m_pCylinderBombModel, "Assets/Model/Bom_Cylinder.fbx") ||          
-        !LoadBombModel(m_pVShapeBombModel, "Assets/Model/Bom_VShape.fbx") ||            
-        !LoadBombModel(m_pCircleBombModel, "Assets/Model/Bom_Circle.fbx") ||            
-        !LoadBombModel(m_pCrossBombModel, "Assets/Model/Bom_Cross.fbx") ||             
-        !LoadBombModel(m_pInvertedPyramidBombModel, "Assets/Model/Bom_InvertedPyramid.fbx"))     
+    /*Model* pModels[] = {
+        m_pCubeBombModel,
+        m_pCubeBombModel,
+    };
+
+    const char* fileName[] = {
+        "",
+        "",
+        "",
+    };*/
+
+
+    if (!LoadBombModel(m_pCubeBombModel, "Assets/Model/BomCube.fbx") ||              
+        !LoadBombModel(m_pWideCubeBombModel, "Assets/Model/BomWideCube.fbx") ||          
+        !LoadBombModel(m_pCylinderBombModel, "Assets/Model/BomCylinder.fbx") ||          
+        !LoadBombModel(m_pVShapeBombModel, "Assets/Model/BomVShape.fbx") ||            
+        !LoadBombModel(m_pCircleBombModel, "Assets/Model/BomCircle.fbx") ||            
+        !LoadBombModel(m_pCrossBombModel, "Assets/Model/BomCross.fbx") ||             
+        !LoadBombModel(m_pInvertedPyramidBombModel, "Assets/Model/BomInvertedPyramid.fbx"))     
     {
         MessageBoxA(
             nullptr,
@@ -188,7 +200,8 @@ void MapRenderer::ClearExplosionPreview()
 void MapRenderer::Draw(
     const Map& map,
     const DirectX::XMFLOAT4X4& view,
-    const DirectX::XMFLOAT4X4& projection)
+    const DirectX::XMFLOAT4X4& projection,
+    const DirectX::XMFLOAT3& playerRotation)
 {
     // GridManagerを取得
     const GridManager& grid = map.GetGridManager();
@@ -300,11 +313,16 @@ void MapRenderer::Draw(
             }
         }
 
-        // 4. プレイヤーの描画ww
+        // プレイヤーの描画
         if (cell.HasPlayer())
         {
             DirectX::XMFLOAT3 playerPos = worldPosition;
-            DrawModel(m_pPlayerModel, playerPos);
+
+            DrawModel(
+                m_pPlayerModel,
+                playerPos,
+                playerRotation
+            );
         }
 
         //==================================================
