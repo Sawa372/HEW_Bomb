@@ -588,58 +588,92 @@ void MapRenderer::DrawCollisionBounds(
         }
 
         //==================================================
-        // 2. グリッド上の占有範囲を計算
+        //  グリッド上の占有範囲を計算
+//==================================================
+// 実際に占有しているセルから範囲を取得
 
-        // X・Zは中心基準、Yは底面基準
-        int minX =
-            object->GetPosition().GetX()
-            - (size.x - 1) / 2;
+        GridPosition collisionMin;
+        GridPosition collisionMax;
 
-        int minY =
-            object->GetPosition().GetY();
+        bool foundOccupiedCell = false;
 
-        int minZ =
-            object->GetPosition().GetZ()
-            - (size.z - 1) / 2;
+        // グリッド内の占有セルを確認
+        for (const GridCell& occupiedCell : cells)
+        {
+            if (!occupiedCell.IsSolidOccupied())
+            {
+                continue;
+            }
 
-        int maxX = minX + size.x - 1;
-        int maxY = minY + size.y - 1;
-        int maxZ = minZ + size.z - 1;
+            // このオブジェクトが占有しているセルだけ取得
+            if (occupiedCell.GetSolidOwnerPosition() !=
+                object->GetPosition())
+            {
+                continue;
+            }
 
-        GridPosition minPosition(minX, minY, minZ);
-        GridPosition maxPosition(maxX, maxY, maxZ);
+            const GridPosition& p = occupiedCell.GetPosition();
 
+            if (!foundOccupiedCell)
+            {
+                collisionMin = p;
+                collisionMax = p;
+                foundOccupiedCell = true;
+            }
+            else
+            {
+                collisionMin.Set(
+                    (std::min)(collisionMin.GetX(), p.GetX()),
+                    (std::min)(collisionMin.GetY(), p.GetY()),
+                    (std::min)(collisionMin.GetZ(), p.GetZ())
+                );
+
+                collisionMax.Set(
+                    (std::max)(collisionMax.GetX(), p.GetX()),
+                    (std::max)(collisionMax.GetY(), p.GetY()),
+                    (std::max)(collisionMax.GetZ(), p.GetZ())
+                );
+            }
+        }
+
+        if (!foundOccupiedCell)
+        {
+            continue;
+        }
         //==================================================
         // 3. ワールド座標に変換
 
         DirectX::XMFLOAT3 minWorld;
         DirectX::XMFLOAT3 maxWorld;
 
-        if (!grid.GridToWorld(minPosition, minWorld) ||
-            !grid.GridToWorld(maxPosition, maxWorld))
+        if (!grid.GridToWorld(collisionMin, minWorld) ||
+            !grid.GridToWorld(collisionMax, maxWorld))
         {
             continue;
         }
 
-        // 1マスの半分
+        // X・Z方向はセル中心基準
         float halfX = cellSize.x * 0.5f;
-        float halfY = cellSize.y;
         float halfZ = cellSize.z * 0.5f;
 
+        // Y方向は底面基準
+        float bottomY = minWorld.y;
+        float topY = maxWorld.y + cellSize.y;
+
         //==================================================
-        // 4. 直方体の8頂点を作成
+        // 直方体の8頂点を作成
 
         DirectX::XMFLOAT3 corners[8] =
         {
-            { minWorld.x - halfX, minWorld.y - halfY, minWorld.z - halfZ },
-            { maxWorld.x + halfX, minWorld.y - halfY, minWorld.z - halfZ },
-            { maxWorld.x + halfX, maxWorld.y + halfY, minWorld.z - halfZ },
-            { minWorld.x - halfX, maxWorld.y + halfY, minWorld.z - halfZ },
+            { minWorld.x - halfX, bottomY, minWorld.z - halfZ },
+            { maxWorld.x + halfX, bottomY, minWorld.z - halfZ },
+            { maxWorld.x + halfX, topY,    minWorld.z - halfZ },
+            { minWorld.x - halfX, topY,    minWorld.z - halfZ },
 
-            { minWorld.x - halfX, minWorld.y - halfY, maxWorld.z + halfZ },
-            { maxWorld.x + halfX, minWorld.y - halfY, maxWorld.z + halfZ },
-            { maxWorld.x + halfX, maxWorld.y + halfY, maxWorld.z + halfZ },
-            { minWorld.x - halfX, maxWorld.y + halfY, maxWorld.z + halfZ }
+            { minWorld.x - halfX, bottomY, maxWorld.z + halfZ },
+            { maxWorld.x + halfX, bottomY, maxWorld.z + halfZ },
+            { maxWorld.x + halfX, topY,    maxWorld.z + halfZ },
+            { minWorld.x - halfX, topY,    maxWorld.z + halfZ }
         };
 
         //==================================================

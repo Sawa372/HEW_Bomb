@@ -120,6 +120,13 @@ public:
         const DirectX::XMINT3& collisionSize
     );
 
+    // 最小オフセットを指定して壁を設置
+    bool SetWall(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize,
+        const GridPosition& minOffset
+    );
+
 
     //==================================================
     // オブジェクトの配置・削除
@@ -140,6 +147,14 @@ public:
         const DirectX::XMINT3& collisionSize
     );
 
+    // 最小オフセットを指定してオブジェクトを設置
+    bool SetObject(
+        const GridPosition& position,
+        GridObjectType type,
+        const DirectX::XMINT3& collisionSize,
+        const GridPosition& minOffset
+    );
+
     // 指定したマスのオブジェクトを削除する
     bool RemoveObject(const GridPosition& position);
 
@@ -147,6 +162,13 @@ public:
     bool UpdateSolidOccupiedRange(
         const GridPosition& position,
         const DirectX::XMINT3& newCollisionSize
+    );
+
+    // 回転後のサイズと最小オフセットで占有範囲を更新
+    bool UpdateSolidOccupiedRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& newCollisionSize,
+        const GridPosition& newMinOffset
     );
 
     // オブジェクトが配置されているすべての座標を取得する
@@ -294,17 +316,45 @@ private:
         GridPosition& maxPosition
     ) const;
 
+
+    // 最小オフセットを指定して占有範囲を計算
+    bool GetRangeBounds(
+        const GridPosition& center,
+        const DirectX::XMINT3& collisionSize,
+        const GridPosition& minOffset,
+        GridPosition& minPosition,
+        GridPosition& maxPosition
+    ) const;
+
+
     // 指定したサイズの範囲がグリッド内に収まっているか
     bool IsRangeInside(
         const GridPosition& position,
         const DirectX::XMINT3& collisionSize
     ) const;
 
+
+    // 最小オフセットを指定して範囲内か確認
+    bool IsRangeInside(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize,
+        const GridPosition& minOffset
+    ) const;
+
+
     // 指定範囲のすべてのマスが占有可能か
     bool CanOccupyRange(
         const GridPosition& position,
         const DirectX::XMINT3& collisionSize
+    ) const;// 最小オフセットを指定して配置可能か確認
+   
+    
+    bool CanOccupyRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize,
+        const GridPosition& minOffset
     ) const;
+
 
     // 指定範囲の占有状態をまとめて変更する
     void SetSolidOccupiedRange(
@@ -312,6 +362,17 @@ private:
         const DirectX::XMINT3& collisionSize,
         bool occupied
     );
+    
+    
+    // 最小オフセットを指定して占有範囲を設定
+    void SetSolidOccupiedRange(
+        const GridPosition& position,
+        const DirectX::XMINT3& collisionSize,
+        const GridPosition& minOffset,
+        bool occupied
+    );
+
+
 
     // 指定したオブジェクトが占有しているマスをすべて解除
     void RemoveSolidOccupiedByOwner(

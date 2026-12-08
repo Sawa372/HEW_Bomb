@@ -167,14 +167,15 @@ const GridObject* Map::GetObjectAt(
 //==================================================
 // オブジェクトの回転
 
+//==================================================
+// オブジェクトの回転
+
 bool Map::RotateObjectAt(
     const GridPosition& position,
     const DirectX::XMFLOAT3& rotation
 )
 {
-    //==========================================
-    // 1. 回転対象のオブジェクトを取得
-
+    // 1. 回転対象を取得
     GridObject* object =
         m_gridObjectManager.GetObjectAt(position);
 
@@ -183,29 +184,37 @@ bool Map::RotateObjectAt(
         return false;
     }
 
-    // オブジェクトの基準座標を取得
     const GridPosition& ownerPosition =
         object->GetPosition();
 
     //==========================================
-    // 2. 回転後の当たり判定サイズを計算
+    // 2. 回転後の占有範囲を計算
 
-    DirectX::XMINT3 newCollisionSize;
+    GridPosition newMinOffset;
+    GridPosition newMaxOffset;
 
-    if (!object->GetCollisionSizeForRotation(
+    if (!object->GetCollisionBoundsForRotation(
         rotation,
-        newCollisionSize))
+        newMinOffset,
+        newMaxOffset))
     {
         return false;
     }
 
+    // オフセットから回転後のサイズを計算
+    DirectX::XMINT3 newCollisionSize(
+        newMaxOffset.GetX() - newMinOffset.GetX() + 1,
+        newMaxOffset.GetY() - newMinOffset.GetY() + 1,
+        newMaxOffset.GetZ() - newMinOffset.GetZ() + 1
+    );
+
     //==========================================
     // 3. グリッドの占有範囲を更新
 
-    // 回転後の範囲に配置できない場合は失敗
     if (!m_gridManager.UpdateSolidOccupiedRange(
         ownerPosition,
-        newCollisionSize))
+        newCollisionSize,
+        newMinOffset))
     {
         return false;
     }
@@ -279,7 +288,7 @@ bool Map::CreateStage()
     // Generator
     if (!RegisterStageObject(
         GridObjectType::Generator,
-        GridPosition(3, 0, 2),
+        GridPosition(3, 0, 3),
         DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f)))
     {
         return false;
@@ -288,7 +297,8 @@ bool Map::CreateStage()
     // Computer
     if (!RegisterStageObject(
         GridObjectType::Computer,
-        GridPosition(3, 0, -1)))
+        GridPosition(3, 0, 0),
+        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f)))
     {
         return false;
     }
@@ -358,7 +368,7 @@ bool Map::RegisterStageObject(
     }
 
     //==========================================
-    // 2. 生成したオブジェクトを取得
+    // 2. オブジェクトを取得
 
     GridObject* object =
         m_gridObjectManager.GetObjectAt(position);
@@ -369,49 +379,51 @@ bool Map::RegisterStageObject(
     }
 
     //==========================================
-    // 3. 回転後のサイズを先に計算
+    // 3. 回転後の範囲を計算
 
-    DirectX::XMINT3 rotatedCollisionSize;
+    GridPosition minOffset;
+    GridPosition maxOffset;
 
-    if (!object->GetCollisionSizeForRotation(
+    if (!object->GetCollisionBoundsForRotation(
         rotation,
-        rotatedCollisionSize))
+        minOffset,
+        maxOffset))
     {
         return false;
     }
+
+    // 回転後のサイズ
+    DirectX::XMINT3 collisionSize(
+        maxOffset.GetX() - minOffset.GetX() + 1,
+        maxOffset.GetY() - minOffset.GetY() + 1,
+        maxOffset.GetZ() - minOffset.GetZ() + 1
+    );
 
     //==========================================
     // 4. オブジェクトの回転を設定
 
     object->SetRotation(rotation);
 
-    // 回転後の当たり判定サイズを取得
-    const DirectX::XMINT3& collisionSize =
-        object->GetCollisionSize();
-
     //==========================================
-    // 5. 回転後のサイズでグリッドに登録
-
-    bool isPlaced = false;
+    // 5. 回転後のサイズとオフセットで配置
 
     if (type == GridObjectType::Wall)
     {
-        isPlaced = m_gridManager.SetWall(
+        return m_gridManager.SetWall(
             position,
-            collisionSize
-        );
-    }
-    else
-    {
-        isPlaced = m_gridManager.SetObject(
-            position,
-            type,
-            collisionSize
+            collisionSize,
+            minOffset
         );
     }
 
-    return isPlaced;
+    return m_gridManager.SetObject(
+        position,
+        type,
+        collisionSize,
+        minOffset
+    );
 }
+
 // エフェクトをMapへ登録する
 void Map::SetEffect(Effect* pEffect)
 {
@@ -424,7 +436,7 @@ void Map::ProcessExplosion(
     std::vector<std::vector<GridPosition>>& outOilExplosionQueue)
 {
     //==================================================
-    // 1. オイル缶の爆発範囲を先に取得
+    // オイル缶の爆発範囲を先に取得
 
     // 同じオイル缶の爆発範囲を重複登録しないためのリスト
     std::vector<GridObject*> processedOilCans;
@@ -463,7 +475,7 @@ void Map::ProcessExplosion(
     }
 
     //==================================================
-    // 2. 各オブジェクトに爆発を伝える
+    // 各オブジェクトに爆発を伝える
     // エフェクトの有無に関係なく、破壊処理そのものは必ず行う。
 
     m_gridObjectManager.ProcessExplosion(positions);
@@ -546,7 +558,7 @@ void Map::ProcessExplosion(
     }
 
     //==================================================
-    // 4. グリッドから占有情報を削除
+    // グリッドから占有情報を削除
 
     // 壁を削除
     for (const GridPosition& position : destroyedWallPositions)
@@ -567,7 +579,7 @@ void Map::ProcessExplosion(
     }
 
     //==================================================
-    // 5. 破壊されたオブジェクトを管理リストから削除
+    // 破壊されたオブジェクトを管理リストから削除
 
     m_gridObjectManager.RemoveDestroyedObjects();
 }
