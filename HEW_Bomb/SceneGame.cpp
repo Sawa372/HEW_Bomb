@@ -1,5 +1,5 @@
 #include "SceneGame.h"
-
+#include "SceneTitle.h"
 #include "Geometory.h"
 #include "CameraDebug.h"
 #include "GridCollision.h"
@@ -12,6 +12,7 @@
 
 
 #include <ShaderList.h>
+#include <string>
 // #include <Windows.h>
 
 
@@ -24,6 +25,7 @@ SceneGame::SceneGame()
     , m_pHasBombUI(nullptr)
     , m_pLifeUI(nullptr)
     , m_isGameOver(false)
+    , m_requestedTitle(false)
 {
 
     //==================================================
@@ -234,6 +236,13 @@ void SceneGame::Update()
             );
 
             m_isGameOver = true;
+
+            if (!m_requestedTitle)
+            {
+                m_requestedTitle = true;
+                RequestNextScene(new SceneTitle());
+            }
+            return;
         }
         else
         {
