@@ -1228,3 +1228,23 @@ void Map::PlayObjectEffect(
         m_pEffect->SetTransform(handle, worldPos, rotation, scale);
     }
 }
+
+int Map::GetGeneratorCount() const
+{
+    return m_gridObjectManager.GetGeneratorCount();
+}
+
+int Map::GetComputerCount() const
+{
+    return m_gridObjectManager.GetComputerCount();
+}
+
+int Map::GetNetworkServerCount() const
+{
+    return m_gridObjectManager.GetNetworkServerCount();
+}
+
+int Map::GetRemainingTargetCount() const
+{
+    return m_gridObjectManager.GetRemainingTargetCount();
+}

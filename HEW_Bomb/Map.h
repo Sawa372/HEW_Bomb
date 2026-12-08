@@ -105,6 +105,12 @@ public:
     bool RestoreUndoState();
     void DiscardUndoState();
 
+    // 破壊対象オブジェクトの個数取得
+    int GetGeneratorCount() const;
+    int GetComputerCount() const;
+    int GetNetworkServerCount() const;
+    int GetRemainingTargetCount() const;
+
 private:
     // ステージ作成
     bool CreateStage();

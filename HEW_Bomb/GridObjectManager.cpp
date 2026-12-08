@@ -188,6 +188,47 @@ int GridObjectManager::GetObjectCount() const
     return static_cast<int>(m_objects.size());
 }
 
+int GridObjectManager::GetObjectCountByType(GridObjectType type) const
+{
+    int count = 0;
+    
+    for (const std::unique_ptr<GridObject>& object : m_objects)
+    {
+        if (object == nullptr || object->IsDestroyed())
+        {
+            continue;
+        }
+        if (object->GetType() == type)
+        {
+            ++count;
+        }
+    }
+
+    return count;
+}
+
+int GridObjectManager::GetGeneratorCount() const
+{
+    return GetObjectCountByType(GridObjectType::Generator);
+}
+
+int GridObjectManager::GetComputerCount() const
+{
+    return GetObjectCountByType(GridObjectType::Computer);
+}
+
+int GridObjectManager::GetNetworkServerCount() const
+{
+    return GetObjectCountByType(GridObjectType::NetworkServer);
+}
+
+int GridObjectManager::GetRemainingTargetCount() const
+{
+    return GetGeneratorCount()
+        + GetComputerCount()
+        + GetNetworkServerCount();
+}
+
 // 破壊されたオブジェクトを削除
 void GridObjectManager::RemoveDestroyedObjects()
 {

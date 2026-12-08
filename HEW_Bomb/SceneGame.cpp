@@ -235,6 +235,25 @@ void SceneGame::Update()
                 MB_OK
             );
 
+            if (m_map.GetRemainingTargetCount() > 0)
+            {
+                MessageBoxA(
+                    nullptr,
+                    "Failed",
+                    "Failed",
+                    MB_OK
+                    );
+            }
+            else
+            {
+                MessageBoxA(
+                    nullptr,
+                    "CLEAR",
+                    "Clear",
+                    MB_OK
+                );
+            }
+
             m_isGameOver = true;
 
             if (!m_requestedTitle)
@@ -257,6 +276,25 @@ void SceneGame::Update()
         }
     }
 
+    //==================================================
+    // 破壊対象オブジェクトの残数チェック（全滅でクリア）
+
+    if (!m_map.IsDetonating() && !m_requestedTitle)
+    {
+        if (m_map.GetRemainingTargetCount() <= 0)
+        {
+            MessageBoxA(
+                nullptr,
+                "CLEAR",
+                "Clear",
+                MB_OK
+            );
+
+            m_requestedTitle = true;
+            RequestNextScene(new SceneTitle());
+            return;
+        }
+    }
 
     //==================================================
     // プレイヤーのワールド座標を取得
