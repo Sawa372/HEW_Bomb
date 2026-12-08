@@ -177,11 +177,13 @@
     <ClCompile Include="GridPosition.cpp" />
     <ClCompile Include="Ground.cpp" />
     <ClCompile Include="HandheldBombUI.cpp" />
+    <ClCompile Include="HowToUI.cpp" />
     <ClCompile Include="Input.cpp" />
     <ClCompile Include="LifeUI.cpp" />
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Map.cpp" />
     <ClCompile Include="MapRenderer.cpp" />
+    <ClCompile Include="Menu.cpp" />
     <ClCompile Include="MeshBuffer.cpp" />
     <ClCompile Include="Model.cpp" />
     <ClCompile Include="NetworkServer.cpp" />
@@ -196,6 +198,7 @@
     <ClCompile Include="ShaderList.cpp" />
     <ClCompile Include="Sprite.cpp" />
     <ClCompile Include="SpriteDrawer.cpp" />
+    <ClCompile Include="StageNumberUI.cpp" />
     <ClCompile Include="Startup.cpp" />
     <ClCompile Include="Texture.cpp" />
     <ClCompile Include="VertexBuffer.cpp" />
@@ -233,10 +236,12 @@
     <ClInclude Include="GridPosition.h" />
     <ClInclude Include="Ground.h" />
     <ClInclude Include="HandheldBombUI.h" />
+    <ClInclude Include="HowToUI.h" />
     <ClInclude Include="Input.h" />
     <ClInclude Include="Main.h" />
     <ClInclude Include="Map.h" />
     <ClInclude Include="MapRenderer.h" />
+    <ClInclude Include="Menu.h" />
     <ClInclude Include="MeshBuffer.h" />
     <ClInclude Include="Model.h" />
     <ClInclude Include="NetworkServer.h" />
@@ -251,6 +256,7 @@
     <ClInclude Include="ShaderList.h" />
     <ClInclude Include="Sprite.h" />
     <ClInclude Include="SpriteDrawer.h" />
+    <ClInclude Include="StageNumberUI.h" />
     <ClInclude Include="Texture.h" />
     <ClInclude Include="VertexBuffer.h" />
     <ClInclude Include="Wall.h" />
