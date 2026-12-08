@@ -8,9 +8,17 @@ public:
 	~HasBombUI();
 
 	void Update();
-	void Draw();
+	void DrawStock();
+	void DrawStockBomb();
 
 private:
 	Texture* m_pBombInventoryTex;
-	Texture* m_pHasBombTex;
+
+	Texture* m_pBombCross;
+	Texture* m_pBombCylinder;
+	Texture* m_pBombWideCube;
+	Texture* m_pBombVShape;
+	Texture* m_pBombCube;
+	Texture* m_pBombCircle;
+	Texture* m_pBombInvertedPyramid;
 };

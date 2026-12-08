@@ -358,7 +358,8 @@ void SceneGame::Draw()
     Sprite::SetView(view);
     Sprite::SetProjection(proj);
 
-    m_pHasBombUI->Draw();
+    m_pHasBombUI->DrawStock();
+    m_pHasBombUI->DrawStockBomb();
     m_pLifeUI->Draw();
 }
 
