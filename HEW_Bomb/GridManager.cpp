@@ -388,8 +388,31 @@ bool GridManager::SetWall(
     const GridPosition& position,
     const DirectX::XMINT3& collisionSize)
 {
-    // 指定サイズの範囲に設置できるか確認
-    if (!CanPlaceWall(position, collisionSize))
+    // サイズが不正なら失敗
+    if (collisionSize.x <= 0 ||
+        collisionSize.y <= 0 ||
+        collisionSize.z <= 0)
+    {
+        return false;
+    }
+
+    // 従来の配置ルールに対応する最小オフセット
+    GridPosition minOffset(
+        -((collisionSize.x - 1) / 2),
+        0,
+        -((collisionSize.z - 1) / 2)
+    );
+
+    return SetWall(position, collisionSize, minOffset);
+}
+
+// 最小オフセットを指定して壁を設置
+bool GridManager::SetWall(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize,
+    const GridPosition& minOffset)
+{
+    if (!CanOccupyRange(position, collisionSize, minOffset))
     {
         return false;
     }
@@ -404,16 +427,16 @@ bool GridManager::SetWall(
     // 基準セルに壁情報を設定
     cell->SetWall(true);
 
-    // サイズ分のグリッドを占有
+    // 指定された範囲を占有
     SetSolidOccupiedRange(
         position,
         collisionSize,
+        minOffset,
         true
     );
 
     return true;
 }
-
 // 指定したマスの壁を削除する
 // 1×1の壁を削除する
 bool GridManager::RemoveWall(const GridPosition& position)
@@ -463,13 +486,40 @@ bool GridManager::SetObject(
     GridObjectType type,
     const DirectX::XMINT3& collisionSize)
 {
+    if (collisionSize.x <= 0 ||
+        collisionSize.y <= 0 ||
+        collisionSize.z <= 0)
+    {
+        return false;
+    }
+
+    GridPosition minOffset(
+        -((collisionSize.x - 1) / 2),
+        0,
+        -((collisionSize.z - 1) / 2)
+    );
+
+    return SetObject(
+        position,
+        type,
+        collisionSize,
+        minOffset
+    );
+}
+
+// 最小オフセットを指定してオブジェクトを設置
+bool GridManager::SetObject(
+    const GridPosition& position,
+    GridObjectType type,
+    const DirectX::XMINT3& collisionSize,
+    const GridPosition& minOffset)
+{
     if (type == GridObjectType::None)
     {
         return false;
     }
 
-    // 指定サイズ分を配置できるか確認
-    if (!CanPlaceObject(position, collisionSize))
+    if (!CanOccupyRange(position, collisionSize, minOffset))
     {
         return false;
     }
@@ -484,16 +534,16 @@ bool GridManager::SetObject(
     // 基準セルにオブジェクトの種類を設定
     cell->SetObjectType(type);
 
-    // サイズ分のグリッドを占有
+    // 指定された範囲を占有
     SetSolidOccupiedRange(
         position,
         collisionSize,
+        minOffset,
         true
     );
 
     return true;
 }
-
 bool GridManager::RemoveObject(const GridPosition& position)
 {
     GridCell* cell = GetCell(position);
@@ -512,30 +562,52 @@ bool GridManager::RemoveObject(const GridPosition& position)
     return true;
 }
 
-// 回転後の当たり判定範囲に占有情報を更新
+// 占有範囲を更新
 bool GridManager::UpdateSolidOccupiedRange(
     const GridPosition& position,
-    const DirectX::XMINT3& newCollisionSize
-)
+    const DirectX::XMINT3& newCollisionSize)
+{
+    if (newCollisionSize.x <= 0 ||
+        newCollisionSize.y <= 0 ||
+        newCollisionSize.z <= 0)
+    {
+        return false;
+    }
+
+    GridPosition minOffset(
+        -((newCollisionSize.x - 1) / 2),
+        0,
+        -((newCollisionSize.z - 1) / 2)
+    );
+
+    return UpdateSolidOccupiedRange(
+        position,
+        newCollisionSize,
+        minOffset
+    );
+}
+
+// 回転後のサイズと最小オフセットで占有範囲を更新
+bool GridManager::UpdateSolidOccupiedRange(
+    const GridPosition& position,
+    const DirectX::XMINT3& newCollisionSize,
+    const GridPosition& newMinOffset)
 {
     //==========================================
     // 1. 更新対象のオブジェクトを確認
 
     GridCell* ownerCell = GetCell(position);
 
-    // 基準セルが存在しない場合は更新できない
     if (ownerCell == nullptr)
     {
         return false;
     }
 
-    // 壁でも通常オブジェクトでもない場合は更新できない
     if (!ownerCell->IsWall() && !ownerCell->HasObject())
     {
         return false;
     }
 
-    // この座標を占有元とする情報が存在するか確認
     if (!ownerCell->IsSolidOccupied() ||
         ownerCell->GetSolidOwnerPosition() != position)
     {
@@ -551,14 +623,17 @@ bool GridManager::UpdateSolidOccupiedRange(
     if (!GetRangeBounds(
         position,
         newCollisionSize,
+        newMinOffset,
         rangeMin,
         rangeMax))
     {
         return false;
     }
 
-    // 新しい範囲がグリッド内に収まっているか
-    if (!IsRangeInside(position, newCollisionSize))
+    if (!IsRangeInside(
+        position,
+        newCollisionSize,
+        newMinOffset))
     {
         return false;
     }
@@ -581,19 +656,17 @@ bool GridManager::UpdateSolidOccupiedRange(
                     return false;
                 }
 
-                // 現在のオブジェクト自身が占有しているマスか
+                // 自分自身が占有しているセルか
                 bool isOwnSolidCell =
                     cell->IsSolidOccupied() &&
                     cell->GetSolidOwnerPosition() == position;
 
-                // 自分自身の基準セルか
-                bool isOwnBaseCell =
-                    checkPosition == position &&
-                    isOwnSolidCell;
+                // 別のオブジェクトの基準セルか
+                bool isOtherBaseCell =
+                    (cell->IsWall() || cell->HasObject()) &&
+                    !isOwnSolidCell;
 
-                // 別の壁やオブジェクトが存在する場合は失敗
-                if ((cell->IsWall() || cell->HasObject()) &&
-                    !isOwnBaseCell)
+                if (isOtherBaseCell)
                 {
                     return false;
                 }
@@ -626,6 +699,7 @@ bool GridManager::UpdateSolidOccupiedRange(
     SetSolidOccupiedRange(
         position,
         newCollisionSize,
+        newMinOffset,
         true
     );
 
@@ -899,7 +973,6 @@ bool GridManager::GetRangeBounds(
     GridPosition& maxPosition
 ) const
 {
-    // サイズが1未満なら無効
     if (collisionSize.x <= 0 ||
         collisionSize.y <= 0 ||
         collisionSize.z <= 0)
@@ -907,19 +980,48 @@ bool GridManager::GetRangeBounds(
         return false;
     }
 
-    // 中心から占有範囲の最小座標を計算
-    long long minX =
-        static_cast<long long>(center.GetX())
-        - (collisionSize.x - 1) / 2;
+    GridPosition minOffset(
+        -((collisionSize.x - 1) / 2),
+        0,
+        -((collisionSize.z - 1) / 2)
+    );
 
-    // Y軸は基準位置から上方向に広げる
-    long long minY = center.GetY();
+    return GetRangeBounds(
+        center,
+        collisionSize,
+        minOffset,
+        minPosition,
+        maxPosition
+    );
+}
+
+// 最小オフセットを指定して占有範囲を計算
+bool GridManager::GetRangeBounds(
+    const GridPosition& center,
+    const DirectX::XMINT3& collisionSize,
+    const GridPosition& minOffset,
+    GridPosition& minPosition,
+    GridPosition& maxPosition
+) const
+{
+    if (collisionSize.x <= 0 ||
+        collisionSize.y <= 0 ||
+        collisionSize.z <= 0)
+    {
+        return false;
+    }
+
+    // 基準座標と最小オフセットから最小座標を計算
+    long long minX =
+        static_cast<long long>(center.GetX()) + minOffset.GetX();
+
+    long long minY =
+        static_cast<long long>(center.GetY()) + minOffset.GetY();
 
     long long minZ =
-        static_cast<long long>(center.GetZ())
-        - (collisionSize.z - 1) / 2;
+        static_cast<long long>(center.GetZ()) + minOffset.GetZ();
 
-    // 最小座標から最大座標を計算
+    // 最小座標とサイズから最大座標を計算
     long long maxX = minX + collisionSize.x - 1;
     long long maxY = minY + collisionSize.y - 1;
     long long maxZ = minZ + collisionSize.z - 1;
@@ -935,14 +1037,12 @@ bool GridManager::GetRangeBounds(
         return false;
     }
 
-    // 最小座標を設定
     minPosition.Set(
         static_cast<int>(minX),
         static_cast<int>(minY),
         static_cast<int>(minZ)
     );
 
-    // 最大座標を設定
     maxPosition.Set(
         static_cast<int>(maxX),
         static_cast<int>(maxY),
@@ -991,48 +1091,111 @@ bool GridManager::IsRangeInside(
         rangeMax.GetZ() <= gridMax.GetZ();
 }
 
-// 指定された範囲にオブジェクトを設置できるか
-bool GridManager::CanOccupyRange(
+
+// 最小オフセットを指定してグリッド内に収まるか確認
+bool GridManager::IsRangeInside(
     const GridPosition& position,
-    const DirectX::XMINT3& collisionSize
+    const DirectX::XMINT3& collisionSize,
+    const GridPosition& minOffset
 ) const
 {
-    // グリッド内に収まっているか確認
-    if (!IsRangeInside(position, collisionSize))
-    {
-        return false;
-    }
-
-    // 占有範囲を取得
     GridPosition rangeMin;
     GridPosition rangeMax;
 
     if (!GetRangeBounds(
         position,
         collisionSize,
+        minOffset,
         rangeMin,
         rangeMax))
     {
         return false;
     }
 
-    // 占有範囲の全マスを確認
-    for (int z = rangeMin.GetZ(); z <= rangeMax.GetZ(); z++)
+    GridPosition gridMin;
+    GridPosition gridMax;
+
+    if (!GetBounds(gridMin, gridMax))
     {
-        for (int y = rangeMin.GetY(); y <= rangeMax.GetY(); y++)
+        return false;
+    }
+
+    return
+        rangeMin.GetX() >= gridMin.GetX() &&
+        rangeMin.GetY() >= gridMin.GetY() &&
+        rangeMin.GetZ() >= gridMin.GetZ() &&
+        rangeMax.GetX() <= gridMax.GetX() &&
+        rangeMax.GetY() <= gridMax.GetY() &&
+        rangeMax.GetZ() <= gridMax.GetZ();
+}
+
+
+// 指定された範囲にオブジェクトを設置できるか
+bool GridManager::CanOccupyRange(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize
+) const
+{
+    if (collisionSize.x <= 0 ||
+        collisionSize.y <= 0 ||
+        collisionSize.z <= 0)
+    {
+        return false;
+    }
+
+    GridPosition minOffset(
+        -((collisionSize.x - 1) / 2),
+        0,
+        -((collisionSize.z - 1) / 2)
+    );
+
+    return CanOccupyRange(
+        position,
+        collisionSize,
+        minOffset
+    );
+}
+
+// 最小オフセットを指定して配置可能か確認
+bool GridManager::CanOccupyRange(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize,
+    const GridPosition& minOffset
+) const
+{
+    if (!IsRangeInside(position, collisionSize, minOffset))
+    {
+        return false;
+    }
+
+    GridPosition rangeMin;
+    GridPosition rangeMax;
+
+    if (!GetRangeBounds(
+        position,
+        collisionSize,
+        minOffset,
+        rangeMin,
+        rangeMax))
+    {
+        return false;
+    }
+
+    for (int z = rangeMin.GetZ(); z <= rangeMax.GetZ(); ++z)
+    {
+        for (int y = rangeMin.GetY(); y <= rangeMax.GetY(); ++y)
         {
-            for (int x = rangeMin.GetX(); x <= rangeMax.GetX(); x++)
+            for (int x = rangeMin.GetX(); x <= rangeMax.GetX(); ++x)
             {
                 GridPosition checkPosition(x, y, z);
 
                 const GridCell* cell = GetCell(checkPosition);
 
-                if (!cell)
+                if (cell == nullptr)
                 {
                     return false;
                 }
 
-                // 既に何かが存在している場合は設置不可
                 if (cell->IsWall() ||
                     cell->HasObject() ||
                     cell->HasBomb() ||
@@ -1056,31 +1219,59 @@ void GridManager::SetSolidOccupiedRange(
     bool occupied
 )
 {
-    // 占有範囲を取得
+    if (collisionSize.x <= 0 ||
+        collisionSize.y <= 0 ||
+        collisionSize.z <= 0)
+    {
+        return;
+    }
+
+    GridPosition minOffset(
+        -((collisionSize.x - 1) / 2),
+        0,
+        -((collisionSize.z - 1) / 2)
+    );
+
+    SetSolidOccupiedRange(
+        position,
+        collisionSize,
+        minOffset,
+        occupied
+    );
+}
+
+// 最小オフセットを指定して占有範囲を設定
+void GridManager::SetSolidOccupiedRange(
+    const GridPosition& position,
+    const DirectX::XMINT3& collisionSize,
+    const GridPosition& minOffset,
+    bool occupied
+)
+{
     GridPosition rangeMin;
     GridPosition rangeMax;
 
     if (!GetRangeBounds(
         position,
         collisionSize,
+        minOffset,
         rangeMin,
         rangeMax))
     {
         return;
     }
 
-    // 範囲内の全マスに占有状態を設定
-    for (int z = rangeMin.GetZ(); z <= rangeMax.GetZ(); z++)
+    for (int z = rangeMin.GetZ(); z <= rangeMax.GetZ(); ++z)
     {
-        for (int y = rangeMin.GetY(); y <= rangeMax.GetY(); y++)
+        for (int y = rangeMin.GetY(); y <= rangeMax.GetY(); ++y)
         {
-            for (int x = rangeMin.GetX(); x <= rangeMax.GetX(); x++)
+            for (int x = rangeMin.GetX(); x <= rangeMax.GetX(); ++x)
             {
                 GridPosition checkPosition(x, y, z);
 
                 GridCell* cell = GetCell(checkPosition);
 
-                if (cell)
+                if (cell != nullptr)
                 {
                     cell->SetSolidOccupied(occupied, position);
                 }
@@ -1088,7 +1279,6 @@ void GridManager::SetSolidOccupiedRange(
         }
     }
 }
-
 
 //==================================================
 // プレイヤーの移動
