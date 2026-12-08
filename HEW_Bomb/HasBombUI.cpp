@@ -14,7 +14,7 @@ HasBombUI::HasBombUI()
 {
 	// インベントリ背景のテクスチャを読み込み
 	m_pBombInventoryTex = new Texture();
-	if (FAILED(m_pBombInventoryTex->Create("Assets/Texture/StockBom.png")))
+	if (FAILED(m_pBombInventoryTex->Create("Assets/Texture/Bomframe.png")))
 	{
 		MessageBox(NULL, "Texture load filed.\nHasBombUI.cpp", "Error", MB_OK);
 	}
@@ -115,9 +115,8 @@ void HasBombUI::Update()
 
 void HasBombUI::DrawStock()
 {
-	// フレーム(0)とゲージ(1)の表示設定
-	DirectX::XMFLOAT2 pos = { 250.0f, -610.0f };
-	DirectX::XMFLOAT2 size = { 400.0f, 350.0f };
+	DirectX::XMFLOAT2 pos = { 320.0f, -650.0f };
+	DirectX::XMFLOAT2 size = { 600.0f, 100.0f };
 	Texture* pTexture = m_pBombInventoryTex;
 
 	// スプライトのワールド行列を計算
@@ -141,7 +140,7 @@ void HasBombUI::DrawStock()
 
 void HasBombUI::DrawStockBomb()
 {
-	DirectX::XMFLOAT2 pos = { 90.0f, -615.0f };
+	DirectX::XMFLOAT2 pos = { 80.0f, -655.0f };
 	DirectX::XMFLOAT2 size = { 75.0f, 75.0f };
 	Texture* pBombTexture[] = { m_pBombCross, m_pBombCylinder, m_pBombWideCube, m_pBombVShape, m_pBombCube, m_pBombCircle, m_pBombInvertedPyramid};
 
@@ -165,6 +164,6 @@ void HasBombUI::DrawStockBomb()
 		Sprite::SetOffset({ 0.0f,0.0f });	// スプライトローカル座標の原点を移動
 		Sprite::Draw();
 
-		pos.x += 80.0f;
+		pos.x += 78.0f;
 	}
 }

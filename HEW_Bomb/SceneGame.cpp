@@ -222,6 +222,12 @@ void SceneGame::Update()
         gridCollision
     );
 
+    // ŽcŠîUI‚ÌXV
+    if (m_pLifeUI)
+    {
+        m_pLifeUI->Update(m_player.GetLife());
+    }
+
     int lifeAfter = m_player.GetLife();
 
     if (lifeAfter < lifeBefore)

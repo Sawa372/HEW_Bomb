@@ -183,7 +183,7 @@
     <ClCompile Include="Main.cpp" />
     <ClCompile Include="Map.cpp" />
     <ClCompile Include="MapRenderer.cpp" />
-    <ClCompile Include="Menu.cpp" />
+    <ClCompile Include="MenuUI.cpp" />
     <ClCompile Include="MeshBuffer.cpp" />
     <ClCompile Include="Model.cpp" />
     <ClCompile Include="NetworkServer.cpp" />
@@ -241,7 +241,7 @@
     <ClInclude Include="Main.h" />
     <ClInclude Include="Map.h" />
     <ClInclude Include="MapRenderer.h" />
-    <ClInclude Include="Menu.h" />
+    <ClInclude Include="MenuUI.h" />
     <ClInclude Include="MeshBuffer.h" />
     <ClInclude Include="Model.h" />
     <ClInclude Include="NetworkServer.h" />
