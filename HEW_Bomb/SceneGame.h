@@ -11,7 +11,8 @@
 #include "Effect.h"
 #include "Pillar.h"
 #include <Windows.h>
-#include "HandheldBombUI.h"
+#include "HasBombUI.h"
+#include "LifeUI.h"
 #include <Windows.h>
 
 #include "Effekseer/Effekseer.h"
@@ -43,7 +44,9 @@ private:
 
     //==================================================
     // UI
-    HandheldBombUI* m_pHandheldBombUI;
+    HasBombUI* m_pHasBombUI;
+    LifeUI* m_pLifeUI;
+    
 
     //==================================================
     // ÉQÅ[ÉÄä«óù

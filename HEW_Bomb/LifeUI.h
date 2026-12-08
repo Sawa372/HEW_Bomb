@@ -1,4 +1,5 @@
 #pragma once
+#include "Texture.h"
 
 class LifeUI
 {
@@ -8,8 +9,7 @@ public:
 
 	void Update();
 	void Draw();
-	void DeleteLife();
 
 private:
-	int m_life;
+	Texture* m_pLifeTex;
 };

@@ -176,7 +176,7 @@
     <ClCompile Include="GridObjectManager.cpp" />
     <ClCompile Include="GridPosition.cpp" />
     <ClCompile Include="Ground.cpp" />
-    <ClCompile Include="HandheldBombUI.cpp" />
+    <ClCompile Include="HasBombUI.cpp" />
     <ClCompile Include="HowToUI.cpp" />
     <ClCompile Include="Input.cpp" />
     <ClCompile Include="LifeUI.cpp" />
@@ -235,7 +235,7 @@
     <ClInclude Include="GridObjectType.h" />
     <ClInclude Include="GridPosition.h" />
     <ClInclude Include="Ground.h" />
-    <ClInclude Include="HandheldBombUI.h" />
+    <ClInclude Include="HasBombUI.h" />
     <ClInclude Include="HowToUI.h" />
     <ClInclude Include="Input.h" />
     <ClInclude Include="Main.h" />
