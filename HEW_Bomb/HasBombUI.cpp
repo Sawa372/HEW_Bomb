@@ -11,6 +11,7 @@ HasBombUI::HasBombUI()
 	, m_pBombCube(nullptr)
 	, m_pBombCircle(nullptr)
 	, m_pBombInvertedPyramid(nullptr)
+	, m_pOptionFrame(nullptr)
 {
 	// インベントリ背景のテクスチャを読み込み
 	m_pBombInventoryTex = new Texture();
@@ -60,6 +61,11 @@ HasBombUI::HasBombUI()
 	{
 		MessageBox(NULL, "Texture load filed.\nHasBombUI.cpp", "Error", MB_OK);
 	}
+	m_pOptionFrame = new Texture();
+	if (FAILED(m_pOptionFrame->Create("Assets/Texture/Optionframe.png")))
+	{
+		MessageBox(NULL, "Optionframe.png", "Error", MB_OK);
+	}
 
 }
 
@@ -105,6 +111,11 @@ HasBombUI::~HasBombUI()
 		delete m_pBombInvertedPyramid;
 		m_pBombInvertedPyramid = nullptr;
 	}
+	if (m_pOptionFrame)
+	{
+		delete m_pOptionFrame;
+		m_pOptionFrame = nullptr;
+	}
 
 }
 
@@ -115,8 +126,8 @@ void HasBombUI::Update()
 
 void HasBombUI::DrawStock()
 {
-	DirectX::XMFLOAT2 pos = { 320.0f, -650.0f };
-	DirectX::XMFLOAT2 size = { 600.0f, 100.0f };
+	DirectX::XMFLOAT2 pos = { 350.0f, -650.0f };
+	DirectX::XMFLOAT2 size = { 650.0f, 115.0f };
 	Texture* pTexture = m_pBombInventoryTex;
 
 	// スプライトのワールド行列を計算
@@ -138,16 +149,26 @@ void HasBombUI::DrawStock()
 	Sprite::Draw();
 }
 
-void HasBombUI::DrawStockBomb()
+void HasBombUI::DrawStockBomb(int selectedIndex)
 {
-	DirectX::XMFLOAT2 pos = { 80.0f, -655.0f };
-	DirectX::XMFLOAT2 size = { 75.0f, 75.0f };
+	const float posX = 90.0f;
+	const float posY = -655.0f;
+	const float stepX = 85.0f;
+
+	const DirectX::XMFLOAT2 normalSize = { 75.0f, 75.0f };
+	const DirectX::XMFLOAT2 selectedSize = { 95.0f, 95.0f };
+
+	DirectX::XMFLOAT2 pos = { posX, posY };
+	DirectX::XMFLOAT2 size = { 80.0f, 80.0f };
 	Texture* pBombTexture[] = { m_pBombCross, m_pBombCylinder, m_pBombWideCube, m_pBombVShape, m_pBombCube, m_pBombCircle, m_pBombInvertedPyramid};
 
-	for (int i = 0; i < 7; ++i)
+	const int bombCount = 7;
+
+	for (int i = 0; i < bombCount; ++i)
 	{
 		// スプライトのワールド行列を計算
-		DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(pos.x, pos.y, 0.0f);
+		DirectX::XMFLOAT2 currentPos = { posX + stepX * i, posY };
+		DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(currentPos.x, currentPos.y, 0.0f);
 		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(1.0f, -1.0f, 1.0f);
 
 		DirectX::XMMATRIX world = T * S;
@@ -157,13 +178,41 @@ void HasBombUI::DrawStockBomb()
 		DirectX::XMFLOAT4X4 fWorld;
 		DirectX::XMStoreFloat4x4(&fWorld, world);
 
+		DirectX::XMFLOAT2 tempSize;
+		if (i == selectedIndex)
+		{
+			tempSize = selectedSize;
+		}
+		else
+		{
+			tempSize = normalSize;
+		}
+		const DirectX::XMFLOAT2 currentSize = tempSize;
+
 		// スプライトの表示
 		Sprite::SetWorld(fWorld);		// スプライトにワールド行列を設定
-		Sprite::SetSize(size);	// スプライトのサイズを設定
+		Sprite::SetSize(currentSize);	// スプライトのサイズを設定
 		Sprite::SetTexture(pBombTexture[i]);	// スプライトにテクスチャを設定
 		Sprite::SetOffset({ 0.0f,0.0f });	// スプライトローカル座標の原点を移動
 		Sprite::Draw();
+	}
 
-		pos.x += 78.0f;
+	if (m_pOptionFrame && selectedIndex >= 0 && selectedIndex < bombCount)
+	{
+		DirectX::XMFLOAT2 framePos = { posX + stepX * selectedIndex, posY };
+		DirectX::XMFLOAT2 frameSize = { 92.0f, 92.0f };
+
+		DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(framePos.x, framePos.y, 0.0f);
+		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(1.0f, -1.0f, 1.0f);
+		DirectX::XMMATRIX world = DirectX::XMMatrixTranspose(T * S);
+
+		DirectX::XMFLOAT4X4 fWorld;
+		DirectX::XMStoreFloat4x4(&fWorld, world);
+
+		Sprite::SetWorld(fWorld);
+		Sprite::SetSize(frameSize);
+		Sprite::SetTexture(m_pOptionFrame);
+		Sprite::SetOffset({ 0.0f, 0.0f });
+		Sprite::Draw();
 	}
 }

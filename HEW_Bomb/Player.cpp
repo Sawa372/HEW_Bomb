@@ -735,3 +735,8 @@ DirectX::XMFLOAT3 Player::GetModelRotation() const
     // ‰Šú•ûŒü
     return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
 }
+
+int Player::GetSelectedBpmbIndex() const
+{
+    return m_selectedBombIndex;
+}

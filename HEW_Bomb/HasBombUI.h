@@ -9,7 +9,7 @@ public:
 
 	void Update();
 	void DrawStock();
-	void DrawStockBomb();
+	void DrawStockBomb(int selectedIndex);
 
 private:
 	Texture* m_pBombInventoryTex;
@@ -21,4 +21,5 @@ private:
 	Texture* m_pBombCube;
 	Texture* m_pBombCircle;
 	Texture* m_pBombInvertedPyramid;
+	Texture* m_pOptionFrame;
 };
