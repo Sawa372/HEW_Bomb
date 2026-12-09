@@ -263,6 +263,12 @@ bool Map::CreateStage()
        // 起爆スポット
     if (!AddDetonationSpot(GridPosition(0, 0, 0)))
         return false;
+    if (!AddDetonationSpot(GridPosition(1, 0, 0)))
+        return false;
+    if (!AddDetonationSpot(GridPosition(0, 0, -1)))
+        return false;
+    if (!AddDetonationSpot(GridPosition(1, 0, -1)))
+        return false;
 
 
     //==================================================
