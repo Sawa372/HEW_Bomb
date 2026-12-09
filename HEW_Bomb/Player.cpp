@@ -646,35 +646,31 @@ void Player::SetCamera(Camera* pCamera)
 
 //==================================================
 // プレイヤーの死亡判定
-
 bool Player::CheckDeath(
-    const std::vector<GridPosition>& dangerousPositions) const
+    const std::vector<GridPosition>& dangerousPositions
+) const
 {
-    // プレイヤーの当たり判定サイズを取得
-    DirectX::XMINT3 collisionSize = GetCollisionSize();
+    // プレイヤーの当たり判定サイズ
+    const int playerHeight = 2;
 
-    // プレイヤーが占有しているすべてのマスを確認
-    for (int y = 0; y < collisionSize.y; ++y)
+    // 危険な座標を確認
+    for (const GridPosition& position : dangerousPositions)
     {
-        for (int z = 0; z < collisionSize.z; ++z)
+        // X・Zが違う場合は無視
+        if (position.GetX() != m_playerPos.GetX() ||
+            position.GetZ() != m_playerPos.GetZ())
         {
-            for (int x = 0; x < collisionSize.x; ++x)
-            {
-                // プレイヤーが占有しているマスの座標
-                GridPosition playerCell(
-                    m_playerPos.GetX() + x,
-                    m_playerPos.GetY() + y,
-                    m_playerPos.GetZ() + z
-                );
+            continue;
+        }
 
-                // 爆発範囲と重なっているか確認
-                for (const GridPosition& position : dangerousPositions)
-                {
-                    if (position == playerCell)
-                    {
-                        return true;
-                    }
-                }
+        // プレイヤーの身体が占有しているY座標を確認
+        for (int y = 0; y < playerHeight; ++y)
+        {
+            int playerY = m_playerPos.GetY() + y;
+
+            if (position.GetY() == playerY)
+            {
+                return true;
             }
         }
     }

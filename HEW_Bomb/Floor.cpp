@@ -9,6 +9,7 @@ Floor::Floor(const GridPosition& position)
             COLLISION_DEPTH
         )
     )
+    , m_isFalling(false)
 {
 }
 
@@ -18,15 +19,20 @@ Floor::~Floor()
 
 void Floor::OnExplosion()
 {
-    // 1階（Y座標が0）の床は、何度爆発しても破壊されない（無視する）
+    // 1階の床は破壊されない
     if (GetPosition().GetY() <= 0)
     {
         return;
     }
 
-    // 床の落下処理は後で追加する
+    // 既に落下中なら何もしない
+    if (m_isFalling)
+    {
+        return;
+    }
 
-    Destroy();
+    // 落下開始
+    m_isFalling = true;
 }
 
 GridObjectType Floor::GetType() const
@@ -39,4 +45,10 @@ std::unique_ptr<GridObject> Floor::Clone() const
     return std::unique_ptr<GridObject>(
         new Floor(*this)
     );
+}
+
+// 床が落下中か確認
+bool Floor::IsFalling() const
+{
+    return m_isFalling;
 }
