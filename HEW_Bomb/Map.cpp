@@ -276,17 +276,17 @@ bool Map::CreateStage()
     // これは3Dモデルの表示確認用の仮配置
 
     // Wall
-    if (!RegisterStageObject(
+    /*if (!RegisterStageObject(
         GridObjectType::Wall,
         GridPosition(1, 0, 1)))
     {
         return false;
-    }
+    }*/
 
     // NetworkServer
     if (!RegisterStageObject(
         GridObjectType::NetworkServer,
-        GridPosition(4, 0, -3)))
+        GridPosition(2, 0, 4)))
     {
         return false;
     }
@@ -294,8 +294,8 @@ bool Map::CreateStage()
     // Generator
     if (!RegisterStageObject(
         GridObjectType::Generator,
-        GridPosition(3, 0, 3),
-        DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f)))
+        GridPosition(-3, 0, 3),
+        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f)))
     {
         return false;
     }
@@ -303,47 +303,54 @@ bool Map::CreateStage()
     // Computer
     if (!RegisterStageObject(
         GridObjectType::Computer,
-        GridPosition(3, 0, 0),
-        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f)))
+        GridPosition(4, 0, -1),
+        DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Computer,
+        GridPosition(-4, 0, -4),
+        DirectX::XMFLOAT3(0.0f, -90.0f, 0.0f)))
     {
         return false;
     }
 
-    // Pillar
-    if (!RegisterStageObject(
-        GridObjectType::Pillar,
-        GridPosition(-4, 0, 1)))
-    {
-        return false;
-    }
+    //// Pillar
+    //if (!RegisterStageObject(
+    //    GridObjectType::Pillar,
+    //    GridPosition(4, 0, 4)))
+    //{
+    //    return false;
+    //}
 
-    // OilCan
-    if (!RegisterStageObject(
-        GridObjectType::OilCan,
-        GridPosition(-2, 0, 1)))
-    {
-        return false;
-    }
+    //// OilCan
+    //if (!RegisterStageObject(
+    //    GridObjectType::OilCan,
+    //    GridPosition(1, 0, -4)))
+    //{
+    //    return false;
+    //}
 
-    // Oil
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-3, 0, 1)))
-    {
-        return false;
-    }
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-1, 0, 2)))
-    {
-        return false;
-    }
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-1, 0, 3)))
-    {
-        return false;
-    }
+    //// Oil
+    //if (!RegisterStageObject(
+    //    GridObjectType::Oil,
+    //    GridPosition(1, 0, 4)))
+    //{
+    //    return false;
+    //}
+    //if (!RegisterStageObject(
+    //    GridObjectType::Oil,
+    //    GridPosition(1, 0, 3)))
+    //{
+    //    return false;
+    //}
+    //if (!RegisterStageObject(
+    //    GridObjectType::Oil,
+    //    GridPosition(1, 0, 2)))
+    //{
+    //    return false;
+    //}
 
     GridPosition playerStartPos(0, 0, 0);
     if (!m_gridManager.SetPlayer(playerStartPos))
