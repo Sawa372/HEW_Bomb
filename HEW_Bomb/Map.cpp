@@ -87,13 +87,13 @@ Map::~Map()
 // マップを初期化し、ステージの配置を作成する
 bool Map::Initialize()
 {
-    n_FroorDistance = 6;
+    n_FroorDistance = 5;
 
     // マップの最小座標
     const GridPosition minPosition(-4, -1, -4);
 
     // マップの最大座標
-    const GridPosition maxPosition(4, 10, 4);
+    const GridPosition maxPosition(4, 8, 4);
 
     // 1マスあたりのワールド空間でのサイズを設定
     if (!m_gridManager.SetCellSize(1.0f, 1.0f, 1.0f))
@@ -245,21 +245,29 @@ bool Map::CreateStage()
     }
 
     // マップ全体に床を設置
-    /*for (int y = minPosition.GetY(); y <= maxPosition.GetY(); y += n_FroorDistance)
+    for (int y = n_FroorDistance; y <= maxPosition.GetY(); y += n_FroorDistance)
     {
         for (int z = minPosition.GetZ(); z <= maxPosition.GetZ(); ++z)
         {
             for (int x = minPosition.GetX(); x <= maxPosition.GetX(); ++x)
-            {*/
+            {
+                if (!RegisterStageObject(
+                    GridObjectType::Floor,
+                    GridPosition(x, y, z)))
+                {
+                    return false;
+                }
+            }
+        }
+    }
+
     if (!RegisterStageObject(
-        GridObjectType::Floor,
+        GridObjectType::Stage,
         GridPosition(0, -1, 0)))
     {
         return false;
     }
-    /*           }
-           }
-       }*/
+
        // 起爆スポット
     if (!AddDetonationSpot(GridPosition(0, 0, 0)))
         return false;
