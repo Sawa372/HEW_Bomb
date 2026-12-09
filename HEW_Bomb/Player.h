@@ -77,6 +77,8 @@ public:
     // プレイヤーモデルの回転角度を取得
     DirectX::XMFLOAT3 GetModelRotation() const;
 
+    DirectX::XMFLOAT3 ComputeBombPlacementRotation() const;
+
 private:
 
     //==================================================
@@ -104,11 +106,6 @@ private:
     // 爆弾の回転
     DirectX::XMFLOAT3 m_bombPlacementRotation;
 
-    // 爆弾が回転した回数 0～3
-    // +90°回転したら、数を＋１、　-90°回転したら、-1
-    int m_nbombRotateXNum; // X方向に回転した回数
-
-    int m_nbombRotateYNum; // Y方向に回転した回数
 
     //==================================================
     // 爆弾操作用のキー入力状態　
