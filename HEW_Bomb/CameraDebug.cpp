@@ -61,7 +61,10 @@ void CameraDebug::Update(float deltaTime)
 	if (IsKeyPress('A') || Controller::GetRightStickDirection() == StickLeft) { m_radXZ -= speed; }
 	if (IsKeyPress('W') || Controller::GetRightStickDirection() == StickUp) { m_radY += speed; }
 	if (IsKeyPress('S') || Controller::GetRightStickDirection() == StickDown) { m_radY -= speed; }
-	if ((IsKeyPress('A') && IsKeyPress('W')) || Controller::GetRightStickDirection() == StickUpLeft) { m_radXZ -= speed; m_radY += speed; }
+	if ((IsKeyPress('A') && IsKeyPress('W')) || Controller::GetRightStickDirection() == StickUpLeft) { m_radXZ -= speed * 0.7; m_radY += speed * 0.7; }
+	if ((IsKeyPress('W') && IsKeyPress('D')) || Controller::GetRightStickDirection() == StickUpRight) { m_radY += speed * 0.7; m_radXZ += speed * 0.7;}
+	if ((IsKeyPress('D') && IsKeyPress('S')) || Controller::GetRightStickDirection() == StickDownRight) { m_radXZ += speed * 0.7; m_radY -= speed * 0.7;}
+	if ((IsKeyPress('S') && IsKeyPress('A')) || Controller::GetRightStickDirection() == StickUpLeft) { m_radY -= speed * 0.7; m_radXZ -= speed * 0.7;}
 
 	if (IsKeyPress('N'))
 	{
