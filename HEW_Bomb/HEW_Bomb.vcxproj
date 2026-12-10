@@ -151,6 +151,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="BackGround.cpp" />
     <ClCompile Include="bomb.cpp" />
     <ClCompile Include="BombInventory.cpp" />
     <ClCompile Include="BombManager.cpp" />
@@ -200,6 +201,7 @@
     <ClCompile Include="_model.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BackGround.h" />
     <ClInclude Include="Bomb.h" />
     <ClInclude Include="BombInventory.h" />
     <ClInclude Include="BombManager.h" />
