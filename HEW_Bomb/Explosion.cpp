@@ -83,50 +83,50 @@ void Explosion::SetType(BombType type)
 {
     m_type = type;
 
-    // í—Ş‚²‚Æ‚Ì”š”­”ÍˆÍ‚ğİ’è
+    // X = ‰¡AZ = cAY = ‚‚³
     switch (m_type)
     {
     case BombType::Cube:
-        // 3 ~ 1 ~ 3 = 9ƒ}ƒX
+        // —§•û‘Ì”š’eF3 ~ 3 ~ 3
+        m_size = DirectX::XMINT3(3, 3, 3);
+        break;
+
+    case BombType::InvertedPyramid:
+        // lŠpF5 ~ 5 ~ 5
+        m_size = DirectX::XMINT3(5, 5, 5);
+        break;
+
+    case BombType::Circle:
+        // ‰~”š’eF3 ~ 3 ~ 1
         m_size = DirectX::XMINT3(3, 1, 3);
         break;
 
     case BombType::WideCube:
-        // 4 ~ 1 ~ 2 = 8ƒ}ƒX
-        m_size = DirectX::XMINT3(4, 1, 2);
-        break;
-
-    case BombType::Cylinder:
-        // ‰~’Œó
-        m_size = DirectX::XMINT3(5, 3, 5);
+        // ’·•ûŒ`”š’eF5 ~ 1 ~ 1
+        m_size = DirectX::XMINT3(5, 1, 1);
         break;
 
     case BombType::VShape:
-        // VšŒ^
-        m_size = DirectX::XMINT3(3, 1, 2);
+        // V”š’eF3 ~ 3 ~ 1
+        m_size = DirectX::XMINT3(3, 1, 3);
         break;
 
-    case BombType::Circle:
-        // ‰~Œ`i•½–Êj
-        m_size = DirectX::XMINT3(5, 1, 5);
+    case BombType::Cylinder:
+        // ‰~’Œ”š’eF3 ~ 2 ~ 7
+        m_size = DirectX::XMINT3(3, 7, 2);
         break;
 
     case BombType::Cross:
-        // ŒÅ’è‚³‚ê‚½5ƒ}ƒX‚Ì\šŒ`ó
+        // \š”š’eF3 ~ 1 ~ 3
         m_size = DirectX::XMINT3(3, 3, 1);
         break;
 
-    case BombType::InvertedPyramid:
-        // ‹tƒsƒ‰ƒ~ƒbƒhŒ^
-        m_size = DirectX::XMINT3(5, 3, 5);
-        break;
-
     default:
-        // None‚È‚Ç
         m_size = DirectX::XMINT3(1, 1, 1);
         break;
     }
 }
+
 BombType Explosion::GetType() const
 {
     return m_type;
@@ -177,223 +177,175 @@ const DirectX::XMINT3& Explosion::GetSize() const
 bool Explosion::IsInsideShape(
     const DirectX::XMFLOAT3& localPosition) const
 {
+    // ƒOƒŠƒbƒh‚Ìƒ}ƒX’PˆÊ‚É•ÏŠ·
+    const int x = static_cast<int>(std::lround(localPosition.x));
+    const int y = static_cast<int>(std::lround(localPosition.y));
+    const int z = static_cast<int>(std::lround(localPosition.z));
+
     const float epsilon = 0.0001f;
 
     switch (m_type)
     {
+        // —§•û‘Ì”š’e
+        // 3 ~ 3 ~ 3
+        // ’ê–Ê‚Ì’†‰›‚©‚çã•ûŒü‚ÖL‚ª‚é
+
     case BombType::Cube:
-    case BombType::WideCube:
+    {
+        const int halfX = m_size.x / 2;
+        const int halfZ = m_size.z / 2;
 
         return
-            localPosition.x >= -0.5f - epsilon &&
-            localPosition.x <= m_size.x - 0.5f + epsilon &&
-
-            localPosition.y >= -0.5f - epsilon &&
-            localPosition.y <= m_size.y - 0.5f + epsilon &&
-
-            localPosition.z >= -0.5f - epsilon &&
-            localPosition.z <= m_size.z - 0.5f + epsilon;
-
-    case BombType::Cylinder:
-    case BombType::Circle:
-    {
-        // ‰~’ŒE‰~Œ^‚Ì’†SˆÊ’u
-        float centerX = (m_size.x - 1) * 0.5f;
-        float centerZ = (m_size.z - 1) * 0.5f;
-
-        // ‰~‚Ì’¼Œa
-        int diameter = (m_size.x < m_size.z)
-            ? m_size.x
-            : m_size.z;
-
-        // ‰~‚Ì”¼Œa
-        float radius = diameter * 0.5f - 0.25f;
-
-        // ‰~‚Ì’†S‚©‚ç‚Ì‹——£
-        float dx = localPosition.x - centerX;
-        float dz = localPosition.z - centerZ;
-
-        float distanceSquared =
-            dx * dx + dz * dz;
-
-        // ‚‚³•ûŒü‚Ì”»’è
-        bool insideHeight =
-            localPosition.y >= -0.5f - epsilon &&
-            localPosition.y <= m_size.y - 0.5f + epsilon;
-
-        // ‰~Œ`’f–Ê‚Ì”»’è
-        bool insideCircle =
-            distanceSquared <= radius * radius + epsilon;
-
-        return insideHeight && insideCircle;
+            x >= -halfX && x <= halfX &&
+            y >= 0 && y < m_size.y &&
+            z >= -halfZ && z <= halfZ;
     }
-    case BombType::VShape:
-    {
-        // Vš‚Í¶‰E‘ÎÌ‚É‚·‚é‚½‚ßA•‚ÍŠï”‚É‚·‚é
-        if (m_size.x < 3 ||
-            m_size.x % 2 == 0 ||
-            m_size.z < 2)
-        {
-            return false;
-        }
 
-        // ‚‚³‚Ì”»’è
-        bool insideHeight =
-            localPosition.y >= -0.5f - epsilon &&
-            localPosition.y <= m_size.y - 0.5f + epsilon;
-
-        if (!insideHeight)
-        {
-            return false;
-        }
-
-        // Vš‚ÌŠe’i‚ğ’²‚×‚é
-        int maxOffset = (m_size.x - 1) / 2;
-
-        for (int row = 0; row < m_size.z; ++row)
-        {
-            // ‰œ‚Éi‚Ş‚Ù‚Ç¶‰E‚ÉL‚ª‚é
-            int offset = static_cast<int>(
-                (static_cast<float>(row) * maxOffset /
-                    (m_size.z - 1)) + 0.5f
-                );
-
-            // Œ»İ‚Ì’i‚ÌZÀ•W‚É‹ß‚¢‚©
-            if (std::fabs(
-                localPosition.z - row) > 0.5f + epsilon)
-            {
-                continue;
-            }
-
-            // æ’[•”•ª‚Í’†‰›‚Ì1ƒ}ƒX
-            if (row == 0)
-            {
-                if (std::fabs(localPosition.x) <=
-                    0.5f + epsilon)
-                {
-                    return true;
-                }
-            }
-            // ‚»‚êˆÈŠO‚Í¶‰E‚Ì2ƒ}ƒX
-            else
-            {
-                bool left =
-                    std::fabs(localPosition.x + offset)
-                    <= 0.5f + epsilon;
-
-                bool right =
-                    std::fabs(localPosition.x - offset)
-                    <= 0.5f + epsilon;
-
-                if (left || right)
-                {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
+    // lŠp
+    // 5 ~ 5 ~ 5
+    // ‰º‚Ì’¸“_‚©‚çã•ûŒü‚ÖL‚ª‚é
 
     case BombType::InvertedPyramid:
     {
-        // ³•ûŒ`‚Ì’ê–Ê‚É‚·‚é‚½‚ß‚ÌğŒŠm”F
-        // XEZ‚Ì•‚Í“¯‚¶AŠï”A‚‚³‚Í2ˆÈã
-        if (m_size.x < 3 ||
-            m_size.x != m_size.z ||
-            m_size.x % 2 == 0 ||
-            m_size.y < 2)
+        if (y < 0 || y >= m_size.y)
         {
             return false;
         }
 
-        // Œ»İ‚Ì‚‚³‚Ì’i‚ğæ“¾
-        int layer = static_cast<int>(
-            std::floor(localPosition.y + 0.5f)
-            );
-
-        // ‚‚³‚Ì”ÍˆÍŠO‚È‚ç‘ÎÛŠO
-        if (layer < 0 || layer >= m_size.y)
-        {
-            return false;
-        }
-
-        // Œ»İ‚Ì’i‚Ì‚‚³”ÍˆÍ
-        bool insideHeight =
-            localPosition.y >= layer - 0.5f - epsilon &&
-            localPosition.y <= layer + 0.5f + epsilon;
-
-        if (!insideHeight)
-        {
-            return false;
-        }
-
-        // Åã’i‚ÌÅ‘å”¼Œa
-        float maxRadius =
+        // ‚‚³‚É‰‚¶‚Ä’f–Ê‚ğL‚°‚é
+        const float maxRadius =
             static_cast<float>((m_size.x - 1) / 2);
 
-        // ‚‚³‚É‰‚¶‚Ä’f–Ê‚ğ‘å‚«‚­‚·‚é
-        float radius =
-            maxRadius * static_cast<float>(layer) /
+        const float progress =
+            static_cast<float>(y) /
             static_cast<float>(m_size.y - 1);
 
-        // ƒ}ƒX’PˆÊ‚Ì‘å‚«‚³‚ÉŠÛ‚ß‚é
-        radius = std::floor(radius + 0.5f);
+        const float radius = maxRadius * progress;
 
         // Œ»İ‚Ì‚‚³‚ÌlŠpŒ`‚É“ü‚Á‚Ä‚¢‚é‚©
-        bool insideX =
-            std::fabs(localPosition.x) <=
+        const bool insideX =
+            std::fabs(static_cast<float>(x)) <=
             radius + 0.5f + epsilon;
 
-        bool insideZ =
-            std::fabs(localPosition.z) <=
+        const bool insideZ =
+            std::fabs(static_cast<float>(z)) <=
             radius + 0.5f + epsilon;
 
         return insideX && insideZ;
     }
 
+    // ‰~”š’e
+    // 3 ~ 3 ~ 1
+    // ’†‰›‚ğŠî€‚Æ‚µ‚½‰~Œ`‚Ì•½–Ê
+
+    case BombType::Circle:
+    {
+        if (y != 0)
+        {
+            return false;
+        }
+
+        const float radius =
+            static_cast<float>(m_size.x) * 0.5f;
+
+        const float distanceSquared =
+            static_cast<float>(x * x + z * z);
+
+        return distanceSquared <=
+            radius * radius + epsilon;
+    }
+
+    // ’·•ûŒ`”š’e
+    // 5 ~ 1 ~ 1
+    // İ’uˆÊ’u‚©‚çX•ûŒü‚Ö5ƒ}ƒX
+
+    case BombType::WideCube:
+    {
+        return
+            x >= 0 && x < m_size.x &&
+            y == 0 &&
+            z == 0;
+    }
+
+    // V”š’e
+    // 3 ~ 3 ~ 1
+    // İ’uˆÊ’u‚ğæ’[‚Æ‚µ‚Ä‰œ‚ÖVš‚ÉL‚ª‚é
+
+    case BombType::VShape:
+    {
+        if (y != 0 ||
+            z < 0 || z >= m_size.z)
+        {
+            return false;
+        }
+
+        // Vš‚Ìæ’[
+        if (z == 0)
+        {
+            return x == 0;
+        }
+
+        // ‰œ‚Éi‚ñ‚¾¶‰E‚Ì˜r
+        return x == -1 || x == 1;
+    }
+
+    // ‰~’Œ”š’e
+    // 3 ~ 2 ~ 7
+    // ’ê–Ê‚©‚çã•ûŒü‚ÖL‚Ñ‚é
+
+    case BombType::Cylinder:
+    {
+        if (y < 0 || y >= m_size.y)
+        {
+            return false;
+        }
+
+        // ‰¡3ƒ}ƒXAc2ƒ}ƒX‚Ì‘È‰~’f–Ê
+        // ‹ô”ƒTƒCƒY‚Ìc•ûŒü‚Í0`1‚Å”z’u
+        const float centerX = 0.0f;
+        const float centerZ =
+            static_cast<float>(m_size.z - 1) * 0.5f;
+
+        const float radiusX =
+            static_cast<float>(m_size.x) * 0.5f;
+
+        const float radiusZ =
+            static_cast<float>(m_size.z) * 0.5f;
+
+        const float dx =
+            (static_cast<float>(x) - centerX) / radiusX;
+
+        const float dz =
+            (static_cast<float>(z) - centerZ) / radiusZ;
+
+        return dx * dx + dz * dz <= 1.0f + epsilon;
+    }
+
+    // \š”š’e
+    // 3 ~ 1 ~ 3
+    // ’ê‚©‚çã•ûŒü‚ÖL‚ÑA“r’†‚Å¶‰E‚ÉL‚ª‚é
+
     case BombType::Cross:
     {
-        // ”š’e‚Ìİ’uˆÊ’u‚ğŠî€‚É‚µ‚½XY•½–Ê‚Ì\š
+        if (z != 0 ||
+            y < 0 || y >= m_size.y)
+        {
+            return false;
+        }
 
-        // ”š’e‚ÌˆÊ’u
-        bool bombPosition =
-            std::fabs(localPosition.x) <= 0.5f + epsilon &&
-            std::fabs(localPosition.y) <= 0.5f + epsilon &&
-            std::fabs(localPosition.z) <= 0.5f + epsilon;
+        // c•ûŒü‚Ì’†S•”•ª
+        const bool centerColumn = (x == 0);
 
-        // Y=1‚Ì’†‰›
-        bool center =
-            std::fabs(localPosition.x) <= 0.5f + epsilon &&
-            std::fabs(localPosition.y - 1.0f) <= 0.5f + epsilon &&
-            std::fabs(localPosition.z) <= 0.5f + epsilon;
+        // ’†‰›‚Ì’i‚Å¶‰E‚ÉL‚ª‚é
+        const bool horizontalBar =
+            y == 1 &&
+            x >= -1 && x <= 1;
 
-        // Y=1‚ÌX•ûŒü
-        bool left =
-            std::fabs(localPosition.x + 1.0f) <= 0.5f + epsilon &&
-            std::fabs(localPosition.y - 1.0f) <= 0.5f + epsilon &&
-            std::fabs(localPosition.z) <= 0.5f + epsilon;
-
-        bool right =
-            std::fabs(localPosition.x - 1.0f) <= 0.5f + epsilon &&
-            std::fabs(localPosition.y - 1.0f) <= 0.5f + epsilon &&
-            std::fabs(localPosition.z) <= 0.5f + epsilon;
-
-        // Y=2
-        bool top =
-            std::fabs(localPosition.x) <= 0.5f + epsilon &&
-            std::fabs(localPosition.y - 2.0f) <= 0.5f + epsilon &&
-            std::fabs(localPosition.z) <= 0.5f + epsilon;
-
-        return
-            bombPosition ||
-            center ||
-            left ||
-            right ||
-            top;
+        return centerColumn || horizontalBar;
     }
+
     default:
         return false;
-
     }
 }
 
