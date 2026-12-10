@@ -33,7 +33,8 @@ Player::Player()
     , m_isRotateYKeyReleased(true)
     , m_pCamera(nullptr)
     , m_pBomb(nullptr)
-	, m_bombRotation()
+    , m_bombRotation()
+    , m_isDetonationResultPending(false)
 {
     Controller::Initialize();
 }
@@ -65,6 +66,9 @@ void Player::Initialize(const GridPosition& startPos)
     m_playerPos = startPos;
     m_startPos = startPos;
     m_bombPlacementPosition = startPos;
+
+    // 起爆結果の待機状態を初期化
+    m_isDetonationResultPending = false;
 }
 
 //==================================================
@@ -435,13 +439,18 @@ void Player::Update(
                     m_savedPlacementPosBeforeDetonate =
                         m_bombPlacementPosition;
 
-                    //==================================
                     // 時間差連鎖爆発を開始
-
-                    if (!map.StartDetonationFromSpots(0.25f))
+                    if (map.StartDetonationFromSpots(0.25f))
+                    {
+                        // 起爆成功：連鎖爆発の結果待ち
+                        m_isDetonationResultPending = true;
+                    }
+                    else
                     {
                         // 開始失敗時は保存データを破棄
                         map.DiscardUndoState();
+
+                        m_isDetonationResultPending = false;
                     }
                 }
             }
@@ -457,7 +466,7 @@ void Player::Update(
    
 
     //==================================================
-    //  爆発中の死亡判定（1個ずつ爆発するたびに判定）
+    // 爆発中の死亡判定（1個ずつ爆発するたびに判定）
 
     const std::vector<GridPosition>& dangerousPositions =
         map.GetCurrentDangerousPositions();
@@ -469,16 +478,51 @@ void Player::Update(
             // 残機を1つ減らす
             m_nLife--;
 
-            // 起爆直前のMapに戻す（連鎖爆発も自動リセットされる）
+            // 爆発による死亡なので、起爆失敗判定は行わない
+            m_isDetonationResultPending = false;
+
+            // 起爆直前のMapに戻す
             if (map.RestoreUndoState())
             {
                 m_playerPos = m_savedPlayerPosBeforeDetonate;
-                m_bombPlacementPosition = m_savedPlacementPosBeforeDetonate;
+                m_bombPlacementPosition =
+                    m_savedPlacementPosBeforeDetonate;
             }
         }
-        else if (!map.IsDetonating())
+        else if (!map.IsDetonating() &&
+            !m_isDetonationResultPending)
         {
-            // すべての連鎖爆発が終わり、生存していたらUndoデータを破棄
+            // 結果待ちでない場合はUndoデータを破棄
+            map.DiscardUndoState();
+        }
+    }
+
+    //==================================================
+    // 起爆結果の判定
+
+    // 連鎖爆発がすべて終了したら判定
+    if (m_isDetonationResultPending && !map.IsDetonating())
+    {
+        // 結果判定は一度だけ実行
+        m_isDetonationResultPending = false;
+
+        // 破壊対象が残っている場合
+        if (map.GetRemainingTargetCount() > 0)
+        {
+            // 失敗！残機を1つ減らす
+            m_nLife--;
+
+            // 起爆直前の状態に戻す
+            if (map.RestoreUndoState())
+            {
+                m_playerPos = m_savedPlayerPosBeforeDetonate;
+                m_bombPlacementPosition =
+                    m_savedPlacementPosBeforeDetonate;
+            }
+        }
+        else
+        {
+            // 全対象を破壊できたのでUndoデータを破棄
             map.DiscardUndoState();
         }
     }

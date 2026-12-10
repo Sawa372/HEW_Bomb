@@ -229,35 +229,39 @@ void SceneGame::Update()
 
     int lifeAfter = m_player.GetLife();
 
+    //==================================================
+    // 死亡時のメッセージ表示
+
     if (lifeAfter < lifeBefore)
     {
+        // 爆風に巻き込まれて死亡したか確認
+        const bool diedByExplosion =
+            m_player.CheckDeath(m_map.GetCurrentDangerousPositions());
+
+        // 死亡理由を設定
+        std::string deathReason;
+
+        if (diedByExplosion)
+        {
+            deathReason = "爆発に巻き込まれました！";
+        }
+        else
+        {
+            deathReason = "破壊対象をすべて破壊できませんでした！";
+        }
+
+        // 残機が0以下ならゲームオーバー
         if (lifeAfter <= 0)
         {
+            std::string message =
+                deathReason + "\nGAME OVER";
+
             MessageBoxA(
                 nullptr,
-                "GAME OVER",
+                message.c_str(),
                 "Game Over",
                 MB_OK
             );
-
-            if (m_map.GetRemainingTargetCount() > 0)
-            {
-                MessageBoxA(
-                    nullptr,
-                    "Failed",
-                    "Failed",
-                    MB_OK
-                    );
-            }
-            else
-            {
-                MessageBoxA(
-                    nullptr,
-                    "CLEAR",
-                    "Clear",
-                    MB_OK
-                );
-            }
 
             m_isGameOver = true;
 
@@ -266,11 +270,14 @@ void SceneGame::Update()
                 m_requestedTitle = true;
                 RequestNextScene(new SceneTitle());
             }
+
             return;
         }
         else
         {
-            std::string message = "残り残基：" + std::to_string(lifeAfter);
+            // 残機が残っている場合
+            std::string message =
+                deathReason + "\n残り残機：" + std::to_string(lifeAfter);
 
             MessageBoxA(
                 nullptr,

@@ -37,12 +37,12 @@ void CameraDebug::Update()
 	// 
 	const float speed = METER(1.5f) / fFPS;
 	// キー入力に合わせた注視点の移動処理
-	if (IsKeyPress(VK_UP))		{ m_look.z += speed; }
+	/*if (IsKeyPress(VK_UP))		{ m_look.z += speed; }
 	if (IsKeyPress(VK_DOWN))	{ m_look.z -= speed; }
 	if (IsKeyPress(VK_LEFT))	{ m_look.x -= speed; }
 	if (IsKeyPress(VK_RIGHT))	{ m_look.x += speed; }
 	if (IsKeyPress(VK_SHIFT))	{ m_look.y += speed; }
-	if (IsKeyPress(VK_CONTROL)) { m_look.y -= speed; }
+	if (IsKeyPress(VK_CONTROL)) { m_look.y -= speed; }*/
 
 	// カメラ位置の移動
 	// 回り込みの処理
