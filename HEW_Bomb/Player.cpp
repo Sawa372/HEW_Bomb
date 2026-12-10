@@ -37,7 +37,6 @@ Player::Player()
     , m_pBomb(nullptr)
     , m_bombRotation()
     , m_isDetonationResultPending(false)
-	, m_bombRotation()
 {
     Controller::Initialize();
 }
