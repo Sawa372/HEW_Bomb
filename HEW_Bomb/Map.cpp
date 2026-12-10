@@ -284,12 +284,18 @@ bool Map::CreateStage()
     // これは3Dモデルの表示確認用の仮配置
 
     // Wall
-    /*if (!RegisterStageObject(
+    if (!RegisterStageObject(
         GridObjectType::Wall,
-        GridPosition(1, 0, 1)))
+        GridPosition(2, 0, 3)))
     {
         return false;
-    }*/
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Wall,
+        GridPosition(2, 1, 3)))
+    {
+        return false;
+    }
 
     // NetworkServer
     if (!RegisterStageObject(

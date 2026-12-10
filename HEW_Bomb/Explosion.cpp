@@ -1,7 +1,68 @@
 #include "Explosion.h"
 #include "GridManager.h"
+#include "GridCell.h"
 
 #include <cmath>
+#include <algorithm>
+#include <cstdlib>
+
+namespace
+{
+    // 爆発の基準位置から対象位置までの間に壁があるか確認
+    bool IsBlockedByWall(
+        const GridManager& grid,
+        const GridPosition& start,
+        const GridPosition& end)
+    {
+        // 基準位置から対象位置までの距離
+        int dx = end.GetX() - start.GetX();
+        int dy = end.GetY() - start.GetY();
+        int dz = end.GetZ() - start.GetZ();
+
+        // 最も長い方向を基準に調査する
+        int steps = (std::max)(
+            std::abs(dx),
+            (std::max)(std::abs(dy), std::abs(dz))
+            );
+
+        // 隣接マスなら途中に壁はない
+        if (steps <= 1)
+        {
+            return false;
+        }
+
+        // 基準位置から対象位置まで調査
+        for (int i = 1; i < steps; ++i)
+        {
+            float t = static_cast<float>(i) / steps;
+
+            // 直線上のグリッド座標を計算
+            GridPosition checkPosition(
+                start.GetX() + static_cast<int>(std::round(dx * t)),
+                start.GetY() + static_cast<int>(std::round(dy * t)),
+                start.GetZ() + static_cast<int>(std::round(dz * t))
+            );
+
+            // 基準位置と対象位置は調査しない
+            if (checkPosition == start ||
+                checkPosition == end)
+            {
+                continue;
+            }
+
+            const GridCell* cell =
+                grid.GetCell(checkPosition);
+
+            // 途中に壁があれば爆風を遮る
+            if (cell != nullptr && cell->IsWall())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+}
 
 // コンストラクタ
 Explosion::Explosion()
@@ -392,9 +453,19 @@ std::vector<GridPosition> Explosion::GetAffectedPositions(
         DirectX::XMStoreFloat3(
             &localPosition, local);
 
-        // 爆発範囲内なら登録
+        // 爆発範囲内か確認
         if (IsInsideShape(localPosition))
         {
+            // 途中に壁がある場合は爆発範囲から除外
+            if (IsBlockedByWall(
+                grid,
+                m_anchor,
+                position))
+            {
+                continue;
+            }
+
+            // 爆発範囲に登録
             positions.push_back(position);
         }
     }
