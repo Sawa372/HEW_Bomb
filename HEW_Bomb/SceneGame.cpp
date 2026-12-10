@@ -1,5 +1,6 @@
 #include "SceneGame.h"
 #include "SceneTitle.h"
+#include "FadeManager.h"
 #include "Geometory.h"
 #include "CameraDebug.h"
 #include "GridCollision.h"
@@ -115,6 +116,7 @@ SceneGame::SceneGame()
         MessageBoxA(nullptr, "EffectManagerの初期化に失敗しました", "Error", MB_OK);
     }
     m_effectManager.Load("Bomef.efkefc", u"Assets/Effect/Bomef.efkefc");*/
+    FadeManager::Get().OnGameSceneEntered();
 }
 
 
@@ -202,6 +204,9 @@ void SceneGame::Update()
             deltaTime = 0.0f;
         }
     }
+
+    // フェードタイマー更新
+    FadeManager::Get().Update(deltaTime);
 
     //==================================================
     // マップ（連鎖爆発のディレイタイマー）の更新
@@ -398,6 +403,9 @@ void SceneGame::Draw()
 
     m_pHasBombUI->Draw();
     m_pLifeUI->Draw();
+
+    // 円形フェード描画（2D UIの最前面）
+    FadeManager::Get().Draw2D(1280.0f, 720.0f);
 }
 
 Effect* SceneGame::GetEffect()
