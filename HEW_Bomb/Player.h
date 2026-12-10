@@ -77,6 +77,7 @@ public:
     // プレイヤーモデルの回転角度を取得
     DirectX::XMFLOAT3 GetModelRotation() const;
 
+    // プレイヤーの向きと爆弾の回転から、最終的な設置回転角度を計算する
     DirectX::XMFLOAT3 ComputeBombPlacementRotation() const;
 
 private:

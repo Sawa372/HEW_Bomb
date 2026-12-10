@@ -836,7 +836,7 @@ DirectX::XMFLOAT3 Player::GetModelRotation() const
     return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
 }
 
-// プレイヤーの向きと爆弾の回転から、最終的な設置回転角度を計算するヘルパー例
+// プレイヤーの向きと爆弾の回転から、最終的な設置回転角度を計算する
 DirectX::XMFLOAT3 Player::ComputeBombPlacementRotation() const
 {
     // プレイヤーモデルの回転（Y軸回転）
@@ -853,12 +853,15 @@ DirectX::XMFLOAT3 Player::ComputeBombPlacementRotation() const
     DirectX::XMMATRIX finalMat = bombRotMat * playerRotMat;
 
     // BombRotation::UpdateEulerAngles() と同様に90度刻みでオイラー角を求めるか、
-    // 角度を加算する場合は以下のように扱います
+    // 角度を加算する場合は以下のように扱う
     DirectX::XMFLOAT3 euler = m_bombRotation.GetEulerAngles();
     DirectX::XMFLOAT3 result;
     result.x = euler.x;
     result.y = fmod(euler.y + playerRot.y, 360.0f);
-    if (result.y < 0.0f) result.y += 360.0f;
+    if (result.y < 0.0f)
+    {
+        result.y += 360.0f;
+    }
     result.z = euler.z;
 
     return result;
