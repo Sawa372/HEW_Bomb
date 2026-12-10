@@ -298,6 +298,12 @@ bool Map::CreateStage()
     {
         return false;
     }
+    if (!RegisterStageObject(
+        GridObjectType::NetworkServer,
+        GridPosition(-3, 6, -3)))
+    {
+        return false;
+    }
 
     // Generator
     if (!RegisterStageObject(
@@ -307,6 +313,7 @@ bool Map::CreateStage()
     {
         return false;
     }
+
 
     // Computer
     if (!RegisterStageObject(
@@ -320,6 +327,21 @@ bool Map::CreateStage()
         GridObjectType::Computer,
         GridPosition(-4, 0, -4),
         DirectX::XMFLOAT3(0.0f, -90.0f, 0.0f)))
+    {
+        return false;
+    }
+    // 2ŠK
+    if (!RegisterStageObject(
+        GridObjectType::Computer,
+        GridPosition(-4, 6, 3),
+        DirectX::XMFLOAT3(0.0f, -90.0f, 0.0f)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Computer,
+        GridPosition(0, 6, 4),
+        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f)))
     {
         return false;
     }
