@@ -23,8 +23,6 @@ Player::Player()
     , m_isKeyReleased(true)
     , m_bombPlacementPosition(0, 0, 0)
     , m_bombPlacementRotation(0.0f, 0.0f, 0.0f)
-    , m_nbombRotateXNum(0)
-    , m_nbombRotateYNum(0)
     , m_isPlaceRetrieveKeyReleased(true)
     , m_isPlaceRetrieveHolding(false)
     , m_placeRetrieveExecuted(false)
@@ -702,12 +700,6 @@ void Player::Update(
 
             m_isRotateXKeyReleased = false;
 
-            m_nbombRotateXNum++;
-
-            if (m_nbombRotateXNum > 3)
-            {
-                m_nbombRotateXNum = 0;
-            }
         }
     }
     else
@@ -735,6 +727,9 @@ void Player::Update(
     {
         m_isRotateYKeyReleased = true;
     }
+
+    // 移動処理や回転処理のあとに更新
+    m_bombPlacementRotation = ComputeBombPlacementRotation();
 }
 
 
@@ -889,4 +884,36 @@ DirectX::XMFLOAT3 Player::GetModelRotation() const
 int Player::GetSelectedBpmbIndex() const
 {
     return m_selectedBombIndex;
+}
+}
+
+// プレイヤーの向きと爆弾の回転から、最終的な設置回転角度を計算する
+DirectX::XMFLOAT3 Player::ComputeBombPlacementRotation() const
+{
+    // プレイヤーモデルの回転（Y軸回転）
+    DirectX::XMFLOAT3 playerRot = GetModelRotation();
+    DirectX::XMMATRIX playerRotMat = DirectX::XMMatrixRotationY(
+        DirectX::XMConvertToRadians(playerRot.y)
+    );
+
+    // 爆弾自身の回転行列
+    DirectX::XMMATRIX bombRotMat = DirectX::XMLoadFloat4x4(&m_bombRotation.GetMatrix());
+
+    // プレイヤーの回転を基準に爆弾の回転を適用
+    // ※掛け順は「ワールド基準で回したいか」「ローカル基準で回したいか」で調整
+    DirectX::XMMATRIX finalMat = bombRotMat * playerRotMat;
+
+    // BombRotation::UpdateEulerAngles() と同様に90度刻みでオイラー角を求めるか、
+    // 角度を加算する場合は以下のように扱う
+    DirectX::XMFLOAT3 euler = m_bombRotation.GetEulerAngles();
+    DirectX::XMFLOAT3 result;
+    result.x = euler.x;
+    result.y = fmod(euler.y + playerRot.y, 360.0f);
+    if (result.y < 0.0f)
+    {
+        result.y += 360.0f;
+    }
+    result.z = euler.z;
+
+    return result;
 }
