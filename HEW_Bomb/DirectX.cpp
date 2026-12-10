@@ -41,7 +41,7 @@ HRESULT InitDirectX(HWND hWnd, UINT width, UINT height, bool fullscreen)
 	ZeroMemory(&sd, sizeof(sd));						// ゼロクリア
 	sd.BufferDesc.Width = width;						// バックバッファの幅
 	sd.BufferDesc.Height = height;						// バックバッファの高さ
-	sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;	// バックバッファフォーマット(R,G,B,A)
+	sd.BufferDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;	// バックバッファフォーマット(R,G,B,A)
 	sd.SampleDesc.Count = 1;							// マルチサンプルの数
 	sd.BufferDesc.RefreshRate.Numerator = 1000;
 	sd.BufferDesc.RefreshRate.Denominator = 1;

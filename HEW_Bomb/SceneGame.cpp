@@ -1,14 +1,18 @@
 #include "SceneGame.h"
-
+#include "SceneTitle.h"
 #include "Geometory.h"
 #include "CameraDebug.h"
 #include "GridCollision.h"
 #include "GridPosition.h"
 #include "BombType.h"
+#include "HasBombUI.h"
+#include "Sprite.h"
 #include "Input.h"
 #include "Explosion.h"
 
+
 #include <ShaderList.h>
+#include <string>
 // #include <Windows.h>
 
 
@@ -18,13 +22,24 @@
 SceneGame::SceneGame()
     : m_pCamera(nullptr)
     , m_pillar(GridPosition(0, 0, 0))
+    , m_pHasBombUI(nullptr)
+    , m_pLifeUI(nullptr)
+    , m_pMenuUI(nullptr)
     , m_isGameOver(false)
+    , m_requestedTitle(false)
 {
+
     //==================================================
     // カメラの生成
 
     m_pCamera = new CameraDebug;
 
+    //==================================================
+    // UIの生成
+
+    m_pHasBombUI = new HasBombUI;
+    m_pLifeUI = new LifeUI;
+    m_pMenuUI = new MenuUI;
 
     //==================================================
     // マップの初期化
@@ -113,6 +128,24 @@ SceneGame::~SceneGame()
     delete m_pCamera;
     m_pCamera = nullptr;
 
+    if (m_pMenuUI)
+    {
+        delete m_pMenuUI;
+        m_pMenuUI = nullptr;
+    }
+
+    if (m_pLifeUI)
+    {
+        delete m_pLifeUI;
+        m_pLifeUI = nullptr;
+    }
+
+    if (m_pHasBombUI)
+    {
+        delete m_pHasBombUI;
+        m_pHasBombUI = nullptr;
+    }
+    
     delete m_pEffect;
     m_pEffect = nullptr;
 }
@@ -198,6 +231,12 @@ void SceneGame::Update()
         gridCollision
     );
 
+    // 残基UIの更新
+    if (m_pLifeUI)
+    {
+        m_pLifeUI->Update(m_player.GetLife());
+    }
+
     int lifeAfter = m_player.GetLife();
 
     if (lifeAfter < lifeBefore)
@@ -212,6 +251,13 @@ void SceneGame::Update()
             );
 
             m_isGameOver = true;
+
+            if (!m_requestedTitle)
+            {
+                m_requestedTitle = true;
+                RequestNextScene(new SceneTitle());
+            }
+            return;
         }
         else
         {
@@ -305,6 +351,32 @@ void SceneGame::Draw()
     //    m_pCamera->m_near,
     //    m_pCamera->m_far
     //);
+
+    // 深度バッファ無効化
+    SetDepthTest(DEPTH_DISABLE);
+
+    // 2D用のカメラ行列を計算
+    DirectX::XMFLOAT4X4 view, proj;
+    DirectX::XMMATRIX mView = DirectX::XMMatrixLookAtLH
+    (DirectX::XMVectorSet(0.0f, 0.0f, -5.0f, 0.0f),
+        DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
+        DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
+    DirectX::XMMATRIX mProj = DirectX::XMMatrixOrthographicOffCenterLH(0.0f, 1280.0f, 720.0f, 0.0f, 30, 100);
+    // 転置
+    mView = DirectX::XMMatrixTranspose(mView);
+    mProj = DirectX::XMMatrixTranspose(mProj);
+    // 読み取りデータに変換
+    DirectX::XMStoreFloat4x4(&view, mView);
+    DirectX::XMStoreFloat4x4(&proj, mProj);
+
+    // スプライトにカメラ行列を設定
+    Sprite::SetView(view);
+    Sprite::SetProjection(proj);
+
+    m_pHasBombUI->DrawStock();
+    m_pHasBombUI->DrawStockBomb(m_player.GetSelectedBpmbIndex());
+    m_pLifeUI->Draw();
+    m_pMenuUI->Draw();
 }
 
 Effect* SceneGame::GetEffect()

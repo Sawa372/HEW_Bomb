@@ -77,6 +77,9 @@ public:
     // プレイヤーモデルの回転角度を取得
     DirectX::XMFLOAT3 GetModelRotation() const;
 
+    // 選択中の爆弾取得
+    int GetSelectedBpmbIndex() const;
+
 private:
 
     //==================================================
