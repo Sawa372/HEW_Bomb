@@ -856,25 +856,25 @@ DirectX::XMFLOAT3 Player::GetModelRotation() const
     // Z+•ûŒü
     if (m_playerDirection.ZPlus)
     {
-        return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
+        return DirectX::XMFLOAT3(0.0f, 180.0f, 0.0f);
     }
 
     // X+•ûŒü
     if (m_playerDirection.XPlus)
     {
-        return DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f);
+        return DirectX::XMFLOAT3(0.0f, 270.0f, 0.0f);
     }
 
     // Z-•ûŒü
     if (m_playerDirection.ZMinus)
     {
-        return DirectX::XMFLOAT3(0.0f, 180.0f, 0.0f);
+        return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
     }
 
     // X-•ûŒü
     if (m_playerDirection.XMinus)
     {
-        return DirectX::XMFLOAT3(0.0f, 270.0f, 0.0f);
+        return DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f);
     }
 
     // ‰Šú•ûŒü
