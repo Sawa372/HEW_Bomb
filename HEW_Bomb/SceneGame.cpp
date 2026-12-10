@@ -24,6 +24,7 @@ SceneGame::SceneGame()
     , m_pillar(GridPosition(0, 0, 0))
     , m_pHasBombUI(nullptr)
     , m_pLifeUI(nullptr)
+    , m_pMenuUI(nullptr)
     , m_isGameOver(false)
     , m_requestedTitle(false)
 {
@@ -38,6 +39,7 @@ SceneGame::SceneGame()
 
     m_pHasBombUI = new HasBombUI;
     m_pLifeUI = new LifeUI;
+    m_pMenuUI = new MenuUI;
 
     //==================================================
     // ƒ}ƒbƒv‚Ì‰Šú‰»
@@ -126,17 +128,24 @@ SceneGame::~SceneGame()
     delete m_pCamera;
     m_pCamera = nullptr;
 
-    if (m_pHasBombUI)
+    if (m_pMenuUI)
     {
-        delete m_pHasBombUI;
-        m_pHasBombUI = nullptr;
+        delete m_pMenuUI;
+        m_pMenuUI = nullptr;
     }
+
     if (m_pLifeUI)
     {
         delete m_pLifeUI;
         m_pLifeUI = nullptr;
     }
 
+    if (m_pHasBombUI)
+    {
+        delete m_pHasBombUI;
+        m_pHasBombUI = nullptr;
+    }
+    
     delete m_pEffect;
     m_pEffect = nullptr;
 }
@@ -367,6 +376,7 @@ void SceneGame::Draw()
     m_pHasBombUI->DrawStock();
     m_pHasBombUI->DrawStockBomb(m_player.GetSelectedBpmbIndex());
     m_pLifeUI->Draw();
+    m_pMenuUI->Draw();
 }
 
 Effect* SceneGame::GetEffect()

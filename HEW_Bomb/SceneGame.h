@@ -13,6 +13,7 @@
 #include <Windows.h>
 #include "HasBombUI.h"
 #include "LifeUI.h"
+#include "MenuUI.h"
 #include <Windows.h>
 
 #include "Effekseer/Effekseer.h"
@@ -46,6 +47,7 @@ private:
     // UI
     HasBombUI* m_pHasBombUI;
     LifeUI* m_pLifeUI;
+    MenuUI* m_pMenuUI;
     
 
     //==================================================
