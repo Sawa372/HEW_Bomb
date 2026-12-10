@@ -885,7 +885,6 @@ int Player::GetSelectedBpmbIndex() const
 {
     return m_selectedBombIndex;
 }
-}
 
 // プレイヤーの向きと爆弾の回転から、最終的な設置回転角度を計算する
 DirectX::XMFLOAT3 Player::ComputeBombPlacementRotation() const
