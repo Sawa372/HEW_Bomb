@@ -107,8 +107,8 @@ void Explosion::SetType(BombType type)
         break;
 
     case BombType::VShape:
-        // V爆弾：3 × 3 × 1
-        m_size = DirectX::XMINT3(3, 1, 3);
+        // V爆弾：横3 × 高さ3 × 奥行き1
+        m_size = DirectX::XMINT3(3, 3, 1);
         break;
 
     case BombType::Cylinder:
@@ -268,24 +268,25 @@ bool Explosion::IsInsideShape(
     }
 
     // V爆弾
-    // 3 × 3 × 1
-    // 設置位置を先端として奥へV字に広がる
+    // 横3 × 高さ3 × 奥行き1
+    // 設置位置から上方向に左右へ広がる
 
     case BombType::VShape:
     {
-        if (y != 0 ||
-            z < 0 || z >= m_size.z)
+        // 奥行き方向は1マスだけ
+        if (z != 0 ||
+            y < 0 || y >= m_size.y)
         {
             return false;
         }
 
-        // V字の先端
-        if (z == 0)
+        // 最下段：中央の1マス
+        if (y == 0)
         {
             return x == 0;
         }
 
-        // 奥に進んだ左右の腕
+        // それより上：左右の2マス
         return x == -1 || x == 1;
     }
 
