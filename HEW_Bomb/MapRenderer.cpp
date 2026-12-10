@@ -22,6 +22,7 @@ MapRenderer::MapRenderer()
     , m_pOilModel(nullptr)
     , m_pFloorModel(nullptr)
     , m_pPlayerModel(nullptr)
+    , m_pstageModel(nullptr)
     , m_pCubeBombModel(nullptr)
     , m_pWideCubeBombModel(nullptr)
     , m_pCylinderBombModel(nullptr)
@@ -49,7 +50,7 @@ bool MapRenderer::Initialize()
     // 既存のモデルを解放して初期状態に戻す
     Clear();
     m_pWallModel = new Model();
-    if (!m_pWallModel->Load("Assets/Model/wall.fbx", 0.5f, Model::ZFlip))
+    if (!m_pWallModel->Load("Assets/Model/Obstaclle/Obstacle_01.fbx", 0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Wallモデルの読み込みに失敗しました。\ntree_forest.fbx", "Error", MB_OK);
         return false;
@@ -98,7 +99,13 @@ bool MapRenderer::Initialize()
     }
 
     m_pFloorModel = new Model();
-    if (!m_pFloorModel->Load("Assets/Model/Floor/floor_01.fbx",0.5f, Model::ZFlip))
+    if (!m_pFloorModel->Load("Assets/Model/floor.fbx",0.5f, Model::ZFlip))
+    {
+        MessageBoxA(nullptr, "Floorモデルの読み込みに失敗しました。\ntileMedium_forest.fbx", "Error", MB_OK);
+        return false;
+    }
+    m_pstageModel = new Model();
+    if (!m_pstageModel->Load("Assets/Model/Stage/stage_01.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Floorモデルの読み込みに失敗しました。\ntileMedium_forest.fbx", "Error", MB_OK);
         return false;
@@ -291,6 +298,14 @@ void MapRenderer::Draw(
 
             case GridObjectType::Oil:
                 pModel = m_pOilModel;
+                break;
+
+            case GridObjectType::Floor:
+                pModel = m_pFloorModel;
+                break;
+            
+            case GridObjectType::Stage:
+                pModel = m_pstageModel;
                 break;
             }
 
@@ -589,8 +604,8 @@ void MapRenderer::DrawCollisionBounds(
 
         //==================================================
         //  グリッド上の占有範囲を計算
-//==================================================
-// 実際に占有しているセルから範囲を取得
+        //==================================================
+        // 実際に占有しているセルから範囲を取得
 
         GridPosition collisionMin;
         GridPosition collisionMax;

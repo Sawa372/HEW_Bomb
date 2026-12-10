@@ -20,6 +20,7 @@
 #include "Effekseer/EffekseerRendererDX11.h"
 #include "EffectManager.h"
 
+#include "BackGround.h"
 
 class SceneGame : public Scene
 {
@@ -78,6 +79,9 @@ private:
     bool m_hasPrevTime = false;
 
     bool m_requestedTitle;
+
+    // îwåi
+    BackGround* m_pBg;
 };
 
 #endif

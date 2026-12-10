@@ -10,6 +10,7 @@
 #include "OilCan.h"
 #include "Floor.h"
 #include "Oil.h"
+#include "Stage.h"
 
 #include <utility>
 #include <algorithm>
@@ -84,6 +85,11 @@ bool GridObjectManager::CreateObject(
         object.reset(new Floor(position));
         break;
 
+    case GridObjectType::Stage:
+        object.reset(new Stage(position));
+        break;
+
+    
     default:
         return false;
     }

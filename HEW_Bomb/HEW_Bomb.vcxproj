@@ -151,6 +151,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="BackGround.cpp" />
     <ClCompile Include="bomb.cpp" />
     <ClCompile Include="BombInventory.cpp" />
     <ClCompile Include="BombManager.cpp" />
@@ -197,6 +198,7 @@
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="ShaderList.cpp" />
     <ClCompile Include="Sprite.cpp" />
+    <ClCompile Include="Stage.cpp" />
     <ClCompile Include="SpriteDrawer.cpp" />
     <ClCompile Include="StageNumberUI.cpp" />
     <ClCompile Include="Startup.cpp" />
@@ -207,6 +209,7 @@
     <ClCompile Include="_model.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="BackGround.h" />
     <ClInclude Include="Bomb.h" />
     <ClInclude Include="BombInventory.h" />
     <ClInclude Include="BombManager.h" />
@@ -255,6 +258,7 @@
     <ClInclude Include="Shader.h" />
     <ClInclude Include="ShaderList.h" />
     <ClInclude Include="Sprite.h" />
+    <ClInclude Include="Stage.h" />
     <ClInclude Include="SpriteDrawer.h" />
     <ClInclude Include="StageNumberUI.h" />
     <ClInclude Include="Texture.h" />
