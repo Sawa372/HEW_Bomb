@@ -1,5 +1,6 @@
 #include "SceneGame.h"
 #include "SceneTitle.h"
+#include "FadeManager.h"
 #include "Geometory.h"
 #include "CameraDebug.h"
 #include "GridCollision.h"
@@ -119,6 +120,7 @@ SceneGame::SceneGame()
         MessageBoxA(nullptr, "EffectManagerの初期化に失敗しました", "Error", MB_OK);
     }
     m_effectManager.Load("Bomef.efkefc", u"Assets/Effect/Bomef.efkefc");*/
+    FadeManager::Get().OnGameSceneEntered();
 
     m_pBg = new BackGround;
 }
@@ -222,6 +224,9 @@ void SceneGame::Update()
         }
     }
 
+    // フェードタイマー更新
+    FadeManager::Get().Update(deltaTime);
+
     //==================================================
     // マップ（連鎖爆発のディレイタイマー）の更新
     // プレイヤーの死亡判定より先に呼ぶ
@@ -249,13 +254,36 @@ void SceneGame::Update()
 
     int lifeAfter = m_player.GetLife();
 
+    //==================================================
+    // 死亡時のメッセージ表示
+
     if (lifeAfter < lifeBefore)
     {
+        // 爆風に巻き込まれて死亡したか確認
+        const bool diedByExplosion =
+            m_player.CheckDeath(m_map.GetCurrentDangerousPositions());
+
+        // 死亡理由を設定
+        std::string deathReason;
+
+        if (diedByExplosion)
+        {
+            deathReason = "爆発に巻き込まれました！";
+        }
+        else
+        {
+            deathReason = "破壊対象をすべて破壊できませんでした！";
+        }
+
+        // 残機が0以下ならゲームオーバー
         if (lifeAfter <= 0)
         {
+            std::string message =
+                deathReason + "\nGAME OVER";
+
             MessageBoxA(
                 nullptr,
-                "GAME OVER",
+                message.c_str(),
                 "Game Over",
                 MB_OK
             );
@@ -267,11 +295,14 @@ void SceneGame::Update()
                 m_requestedTitle = true;
                 RequestNextScene(new SceneTitle());
             }
+
             return;
         }
         else
         {
-            std::string message = "残り残基：" + std::to_string(lifeAfter);
+            // 残機が残っている場合
+            std::string message =
+                deathReason + "\n残り残機：" + std::to_string(lifeAfter);
 
             MessageBoxA(
                 nullptr,
@@ -282,6 +313,25 @@ void SceneGame::Update()
         }
     }
 
+    //==================================================
+    // 破壊対象オブジェクトの残数チェック（全滅でクリア）
+
+    if (!m_map.IsDetonating() && !m_requestedTitle)
+    {
+        if (m_map.GetRemainingTargetCount() <= 0)
+        {
+            MessageBoxA(
+                nullptr,
+                "CLEAR",
+                "Clear",
+                MB_OK
+            );
+
+            m_requestedTitle = true;
+            RequestNextScene(new SceneTitle());
+            return;
+        }
+    }
 
     //==================================================
     // プレイヤーのワールド座標を取得
@@ -410,6 +460,9 @@ void SceneGame::Draw()
     m_pHasBombUI->DrawStockBomb(m_player.GetSelectedBpmbIndex());
     m_pLifeUI->Draw();
     m_pMenuUI->Draw();
+
+    // 円形フェード描画（2D UIの最前面）
+    FadeManager::Get().Draw2D(1280.0f, 720.0f);
 }
 
 Effect* SceneGame::GetEffect()

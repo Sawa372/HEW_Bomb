@@ -195,6 +195,7 @@
     <ClCompile Include="Scene.cpp" />
     <ClCompile Include="SceneGame.cpp" />
     <ClCompile Include="SceneTitle.cpp" />
+    <ClCompile Include="ScreenFade.cpp" />
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="ShaderList.cpp" />
     <ClCompile Include="Sprite.cpp" />
@@ -226,6 +227,7 @@
     <ClInclude Include="EffectManager.h" />
     <ClInclude Include="Explosion.h" />
     <ClInclude Include="ExplosionRangeRenderer.h" />
+    <ClInclude Include="FadeManager.h" />
     <ClInclude Include="Floor.h" />
     <ClInclude Include="Generator.h" />
     <ClInclude Include="Geometory.h" />
@@ -255,6 +257,7 @@
     <ClInclude Include="Scene.h" />
     <ClInclude Include="SceneGame.h" />
     <ClInclude Include="SceneTitle.h" />
+    <ClInclude Include="ScreenFade.h" />
     <ClInclude Include="Shader.h" />
     <ClInclude Include="ShaderList.h" />
     <ClInclude Include="Sprite.h" />

@@ -149,5 +149,8 @@ private:
 
     GridPosition m_savedPlayerPosBeforeDetonate;
     GridPosition m_savedPlacementPosBeforeDetonate;
+
+    // ‹N”šŒãA˜A½”š”­‚ÌŒ‹‰Ê‚ğ‘Ò‚Á‚Ä‚¢‚é‚©
+    bool m_isDetonationResultPending;
     
 };
