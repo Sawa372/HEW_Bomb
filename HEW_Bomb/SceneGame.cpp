@@ -390,12 +390,11 @@ void SceneGame::Draw()
     SetDepthTest(DEPTH_DISABLE);
 
     // 2D用のカメラ行列を計算
-    DirectX::XMFLOAT4X4 view, proj;
-    DirectX::XMMATRIX mView = DirectX::XMMatrixLookAtLH
+    mView = DirectX::XMMatrixLookAtLH
     (DirectX::XMVectorSet(0.0f, 0.0f, -5.0f, 0.0f),
         DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
         DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
-    DirectX::XMMATRIX mProj = DirectX::XMMatrixOrthographicOffCenterLH(0.0f, 1280.0f, 720.0f, 0.0f, 30, 100);
+    mProj = DirectX::XMMatrixOrthographicOffCenterLH(0.0f, 1280.0f, 720.0f, 0.0f, 30, 100);
     // 転置
     mView = DirectX::XMMatrixTranspose(mView);
     mProj = DirectX::XMMatrixTranspose(mProj);
