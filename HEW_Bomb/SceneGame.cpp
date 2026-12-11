@@ -337,21 +337,18 @@ void SceneGame::Update()
     // プレイヤーのワールド座標を取得
 
     DirectX::XMFLOAT3 playerWorldPos;
+    CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
 
     if (m_map.GetGridManager().GridToWorld(
         m_player.PlayerGetPosition(),
         playerWorldPos))
     {
-        CameraDebug* pCamera =
-            static_cast<CameraDebug*>(m_pCamera);
-
         pCamera->SetTargetY(playerWorldPos.y);
     }
 
 
     //==================================================
     // カメラの更新
-
     m_pCamera->Update();
 
 
@@ -419,12 +416,21 @@ void SceneGame::Draw()
 
     // エフェクト描画
     m_pEffect->Draw(
-        m_pCamera->GetPos(), 
-        m_pCamera->GetLook(), 
-        m_pCamera->m_fovy, 
-        m_pCamera->m_aspect, 
-        m_pCamera->m_near, 
+        m_pCamera->GetPos(),
+        m_pCamera->GetLook(),
+        m_pCamera->m_fovy,
+        m_pCamera->m_aspect,
+        m_pCamera->m_near,
         m_pCamera->m_far);
+
+
+    CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
+    if (pCamera != nullptr)
+    {
+        if (m_map.IsDetonating())
+            pCamera->CameraShake(0.5f, 0.3f);
+    }
+    
 
     //// エフェクトの描画
     //m_effectManager.Draw(
