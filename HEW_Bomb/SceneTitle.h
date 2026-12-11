@@ -15,7 +15,9 @@ public:
 
 private:
 	bool m_prevEnterPressed = false;
+	float m_blinkTimer = 0.0f;
 	std::shared_ptr<Texture> m_titleTex;
+	std::shared_ptr<Texture> m_startButtonTex;
 };
 
 #endif // __SCENE_TITLE_H__
