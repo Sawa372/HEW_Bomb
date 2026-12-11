@@ -100,6 +100,8 @@ public:
     // 直近の起爆フレームで発生した危険座標（死亡判定用）
     const std::vector<GridPosition>& GetCurrentDangerousPositions() const;
 
+    // 現在のフレームで発生した床の落下経路を取得
+    const std::vector<GridPosition>& GetCurrentFallingFloorPositions() const;
     //==================================================
     // Undo処理
 
@@ -142,6 +144,9 @@ private:
 
     // 今回のフレームで発生した危険グリッド座標
     std::vector<GridPosition> m_currentDangerousPositions;
+
+    // 今回のフレームで発生した床の落下経路
+    std::vector<GridPosition> m_currentFallingFloorPositions;
 
     Effect* m_pEffect;
 };

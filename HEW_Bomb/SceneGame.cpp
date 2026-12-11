@@ -259,14 +259,31 @@ void SceneGame::Update()
 
     if (lifeAfter < lifeBefore)
     {
-        // 爆風に巻き込まれて死亡したか確認
-        const bool diedByExplosion =
-            m_player.CheckDeath(m_map.GetCurrentDangerousPositions());
+        //==============================================
+        // 死亡原因を確認
 
+        // 床の落下経路にプレイヤーがいたか
+        const bool diedByFallingFloor =
+            m_player.CheckDeath(
+                m_map.GetCurrentFallingFloorPositions()
+            );
+
+        // 爆発または落下床による危険範囲にいたか
+        const bool diedByExplosion =
+            m_player.CheckDeath(
+                m_map.GetCurrentDangerousPositions()
+            );
+
+        //==============================================
         // 死亡理由を設定
+
         std::string deathReason;
 
-        if (diedByExplosion)
+        if (diedByFallingFloor)
+        {
+            deathReason = "落下してきた床に押しつぶされました！";
+        }
+        else if (diedByExplosion)
         {
             deathReason = "爆発に巻き込まれました！";
         }

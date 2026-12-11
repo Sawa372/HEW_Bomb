@@ -826,6 +826,10 @@ void Map::ProcessTimedExplosion(
         fallingFloorPositions
     );
 
+    // 床の落下経路だけを別に保存
+    m_currentFallingFloorPositions =
+        fallingFloorPositions;
+
     // 今回発生したすべての危険座標を保存
     m_currentDangerousPositions =
         allDangerousPositions;
@@ -1266,6 +1270,8 @@ bool Map::StartDetonationFromSpots(float stepDelay)
 {
     m_currentDangerousPositions.clear();
 
+    m_currentFallingFloorPositions.clear();
+
     // 起爆スポットの座標一覧を作成
     std::vector<GridPosition> spotPositions;
 
@@ -1312,6 +1318,9 @@ void Map::Update(float dt)
     // 前フレームの危険座標をクリア
     m_currentDangerousPositions.clear();
 
+    // 前フレームの床落下経路をクリア
+    m_currentFallingFloorPositions.clear();
+
     // 更新前の爆弾位置を記録（今回爆発する爆弾の特定用）
     const std::vector<GridPosition> bombPositionsBefore =
         CaptureUnexplodedBombPositions(*this);
@@ -1334,6 +1343,13 @@ void Map::Update(float dt)
     {
         ProcessTimedExplosion(explodedPositions);
     }
+}
+
+// 現在のフレームで発生した床の落下経路を取得
+const std::vector<GridPosition>&
+Map::GetCurrentFallingFloorPositions() const
+{
+    return m_currentFallingFloorPositions;
 }
 
 // 連鎖爆発中かどうかを返す
@@ -1432,3 +1448,4 @@ int Map::GetRemainingTargetCount() const
 {
     return m_gridObjectManager.GetRemainingTargetCount();
 }
+

@@ -93,7 +93,7 @@ void Explosion::SetType(BombType type)
 
     case BombType::InvertedPyramid:
         // éläpêçÅF5 Å~ 5 Å~ 5
-        m_size = DirectX::XMINT3(5, 5, 5);
+        m_size = DirectX::XMINT3(5, 6, 5);
         break;
 
     case BombType::Circle:
