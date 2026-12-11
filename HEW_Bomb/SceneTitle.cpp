@@ -1,4 +1,4 @@
-#include "SceneTitle.h"
+ï»¿#include "SceneTitle.h"
 #include "SceneGame.h"
 #include "FadeManager.h"
 #include "Sprite.h"
@@ -7,18 +7,22 @@
 #include "Geometory.h"
 #include "Defines.h"
 #include <DirectXMath.h>
+#include <cmath>
 
 SceneTitle::SceneTitle()
 	: m_prevEnterPressed(false)
+	, m_blinkTimer(0.0f)
 {
 	m_titleTex = std::make_shared<Texture>();
 	m_titleTex->Create("Assets/Texture/Title.png");
 
+	m_startButtonTex = std::make_shared<Texture>();
+	m_startButtonTex->Create("Assets/Texture/StartButton.png");
 }
 
 void SceneTitle::Update()
 {
-	// ƒfƒ‹ƒ^ƒ^ƒCƒ€ŒvZiSceneGame‚Æ“¯—lj
+	// ãƒ‡ãƒ«ã‚¿ã‚¿ã‚¤ãƒ è¨ˆç®—ï¼ˆSceneGameã¨åŒæ§˜ï¼‰
 	static bool s_hasPrevTime = false;
 	static LARGE_INTEGER s_prevTime{};
 	static LARGE_INTEGER s_perfFreq{};
@@ -52,21 +56,24 @@ void SceneTitle::Update()
 	bool isEnterTriggered = isEnterPressed && !m_prevEnterPressed;
 	m_prevEnterPressed = isEnterPressed;
 
-	// EnterƒgƒŠƒK[‚Å‰~Œ`ƒtƒF[ƒhi’†‰›‚Ö•Â‚¶‚éj‚ğŠJn
+	// Enterãƒˆãƒªã‚¬ãƒ¼ã§å††å½¢ãƒ•ã‚§ãƒ¼ãƒ‰ï¼ˆä¸­å¤®ã¸é–‰ã˜ã‚‹ï¼‰ã‚’é–‹å§‹
 	if (!FadeManager::Get().Fade().IsActive() && isEnterTriggered)
 	{
 		FadeManager::Get().StartTitleToGame(0.90f, 3.5f);
 	}
 
+	// ãƒ•ã‚§ãƒ¼ãƒ‰ä¸­ã¯å°‘ã—é€Ÿãç‚¹æ»…ã•ã›ã‚‹
+	const float blinkSpeed = FadeManager::Get().Fade().IsActive() ? 24.0f : 5.0f;
+	m_blinkTimer += deltaTime * blinkSpeed;
+
 	FadeManager::Get().Update(deltaTime);
 
-	// •Â‚¶‚«‚Á‚½‚ç SceneGame ‚Ö‘JˆÚ
+	// é–‰ã˜ãã£ãŸã‚‰ SceneGame ã¸é·ç§»
 	if (FadeManager::Get().ShouldSwitchToGame())
 	{
 		RequestNextScene(new SceneGame());
 		return;
 	}
-
 }
 
 void SceneTitle::Draw()
@@ -74,11 +81,11 @@ void SceneTitle::Draw()
 	const float width = static_cast<float>(SCREEN_WIDTH);
 	const float height = static_cast<float>(SCREEN_HEIGHT);
 
-	// 2D•`‰æ—p‚É[“xƒeƒXƒg‚ğ–³Œø‰»
+	// 2Dæç”»ç”¨ã«æ·±åº¦ãƒ†ã‚¹ãƒˆã‚’ç„¡åŠ¹åŒ–
 	SetDepthTest(DEPTH_DISABLE);
 
-	// 2D—p‚Ìƒrƒ…[EƒvƒƒWƒFƒNƒVƒ‡ƒ“s—ñ‚ğİ’èi¶ã(0,0)`‰E‰º(width,height)j
-	DirectX::XMFLOAT4X4 view2D, proj2D, world2D;
+	// 2Dç”¨ã®ãƒ“ãƒ¥ãƒ¼ãƒ»ãƒ—ãƒ­ã‚¸ã‚§ã‚¯ã‚·ãƒ§ãƒ³è¡Œåˆ—ã‚’è¨­å®šï¼ˆå·¦ä¸Š(0,0)ï½å³ä¸‹(width,height)ï¼‰
+	DirectX::XMFLOAT4X4 view2D, proj2D;
 	DirectX::XMMATRIX mView2D = DirectX::XMMatrixLookAtLH(
 		DirectX::XMVectorSet(0.0f, 0.0f, -5.0f, 0.0f),
 		DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
@@ -92,28 +99,58 @@ void SceneTitle::Draw()
 	DirectX::XMStoreFloat4x4(&view2D, mView2D);
 	DirectX::XMStoreFloat4x4(&proj2D, mProj2D);
 
-	// ƒXƒvƒ‰ƒCƒg’†S‚ğ‰æ–Ê’†‰› (width/2, height/2) ‚É”z’u
-	DirectX::XMMATRIX mWorld2D = DirectX::XMMatrixTranslation(width * 0.5f, height * 0.5f, 0.0f);
-	mWorld2D = DirectX::XMMatrixTranspose(mWorld2D);
-	DirectX::XMStoreFloat4x4(&world2D, mWorld2D);
-
 	Sprite::SetView(view2D);
 	Sprite::SetProjection(proj2D);
-	Sprite::SetWorld(world2D);
-	Sprite::SetOffset(DirectX::XMFLOAT2(0.0f, 0.0f));
-	Sprite::SetSize(DirectX::XMFLOAT2(width, height));
-	Sprite::SetUVPos(DirectX::XMFLOAT2(0.0f, 1.0f));
-	Sprite::SetUVScale(DirectX::XMFLOAT2(1.0f, -1.0f));
-	Sprite::SetColor(DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f));
-
-	Sprite::SetTexture(m_titleTex.get());
 	Sprite::SetPixelShader(nullptr);
-	Sprite::Draw();
 
-	// ƒeƒNƒXƒ`ƒƒó‘Ô‚ğƒŠƒZƒbƒg
+	// 1. ã‚¿ã‚¤ãƒˆãƒ«èƒŒæ™¯æç”»
+	{
+		DirectX::XMFLOAT4X4 worldBg;
+		DirectX::XMMATRIX mWorldBg = DirectX::XMMatrixTranslation(width * 0.5f, height * 0.5f, 0.0f);
+		mWorldBg = DirectX::XMMatrixTranspose(mWorldBg);
+		DirectX::XMStoreFloat4x4(&worldBg, mWorldBg);
+
+		Sprite::SetWorld(worldBg);
+		Sprite::SetOffset(DirectX::XMFLOAT2(0.0f, 0.0f));
+		Sprite::SetSize(DirectX::XMFLOAT2(width, height));
+		Sprite::SetUVPos(DirectX::XMFLOAT2(0.0f, 1.0f));
+		Sprite::SetUVScale(DirectX::XMFLOAT2(1.0f, -1.0f));
+		Sprite::SetColor(DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f));
+		Sprite::SetTexture(m_titleTex.get());
+		Sprite::Draw();
+	}
+
+	// 2. ã‚¹ã‚¿ãƒ¼ãƒˆãƒœã‚¿ãƒ³ç‚¹æ»…æç”»ï¼ˆç”»é¢ä¸‹éƒ¨ä¸­å¤®ä»˜è¿‘ã«é…ç½®ï¼‰
+	if (m_startButtonTex)
+	{
+		// sin ã‚’ -1..1 ã‹ã‚‰ 0..1 ã«å¤‰æ›ã—ã€å®Œå…¨ã«æ¶ˆãˆã™ããªã„ã‚ˆã† 0.25..1.0 ã®ç¯„å›²ã«ã™ã‚‹
+		const float wave = 0.5f + 0.5f * std::sin(m_blinkTimer);
+		const float alpha = 0.25f + 0.75f * wave;
+
+		const float btnW = 640.0f;
+		const float btnH = 300.0f;
+		const float btnX = width * 0.5f;
+		const float btnY = height * 0.90f;
+
+		DirectX::XMFLOAT4X4 worldBtn;
+		DirectX::XMMATRIX mWorldBtn = DirectX::XMMatrixTranslation(btnX, btnY, 0.0f);
+		mWorldBtn = DirectX::XMMatrixTranspose(mWorldBtn);
+		DirectX::XMStoreFloat4x4(&worldBtn, mWorldBtn);
+
+		Sprite::SetWorld(worldBtn);
+		Sprite::SetOffset(DirectX::XMFLOAT2(0.0f, 0.0f));
+		Sprite::SetSize(DirectX::XMFLOAT2(btnW, btnH));
+		Sprite::SetUVPos(DirectX::XMFLOAT2(0.0f, 1.0f));
+		Sprite::SetUVScale(DirectX::XMFLOAT2(1.0f, -1.0f));
+		Sprite::SetColor(DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, alpha));
+		Sprite::SetTexture(m_startButtonTex.get());
+		Sprite::Draw();
+	}
+
+	// ãƒ†ã‚¯ã‚¹ãƒãƒ£çŠ¶æ…‹ã‚’ãƒªã‚»ãƒƒãƒˆ
 	Sprite::SetTexture(nullptr);
 
-	// SceneTitle::Draw() ‚ÌÅŒãi‘SUI•`‰æŒãj‚ÉƒtƒF[ƒh‚ğ•`‰æ
+	// 3. ãƒ•ã‚§ãƒ¼ãƒ‰ã¯æœ€å‰é¢ã«æç”»
 	SetDepthTest(DEPTH_DISABLE);
 	FadeManager::Get().Draw2D(width, height);
 }
