@@ -3,6 +3,7 @@
 #include "GridObjectType.h"
 #include "Bomb.h"
 #include "OilCan.h"
+#include "Floor.h"
 
 #include <algorithm>
 
@@ -482,7 +483,8 @@ void Map::SetEffect(Effect* pEffect)
 // 爆発範囲内のオブジェクトを処理する
 void Map::ProcessExplosion(
     const std::vector<GridPosition>& positions,
-    std::vector<std::vector<GridPosition>>& outOilExplosionQueue)
+    std::vector<std::vector<GridPosition>>& outOilExplosionQueue,
+    std::vector<GridPosition>* outFallingFloorPositions)
 {
     //==================================================
     // オイル缶の爆発範囲を先に取得
@@ -534,7 +536,9 @@ void Map::ProcessExplosion(
 
     std::vector<GridPosition> destroyedWallPositions;
     std::vector<GridPosition> destroyedObjectPositions;
-    std::vector<GridPosition> destroyedFloorPositions;
+
+    // 落下を開始した床の座標
+    std::vector<GridPosition> fallingFloorSources;
 
     for (const GridPosition& position : positions)
     {
@@ -591,17 +595,103 @@ void Map::ProcessExplosion(
         //==============================================
         // 床を確認
 
-        GridObject* floor =
+        GridObject* floorObject =
             m_gridObjectManager.GetFloorAt(position);
 
-        if (floor != nullptr && floor->IsDestroyed())
+        if (floorObject != nullptr)
         {
-            if (std::find(
-                destroyedFloorPositions.begin(),
-                destroyedFloorPositions.end(),
-                position) == destroyedFloorPositions.end())
+            Floor* floor = static_cast<Floor*>(floorObject);
+
+            // 落下中の床を取得
+            if (floor->IsFalling())
             {
-                destroyedFloorPositions.push_back(position);
+                const GridPosition& floorPosition =
+                    floor->GetPosition();
+
+                // 重複登録を防止
+                if (std::find(
+                    fallingFloorSources.begin(),
+                    fallingFloorSources.end(),
+                    floorPosition) == fallingFloorSources.end())
+                {
+                    fallingFloorSources.push_back(floorPosition);
+                }
+            }
+        }
+    }
+
+    //==================================================
+ // 3.1. 落下する床の経路を取得
+
+    if (outFallingFloorPositions != nullptr)
+    {
+        GridPosition gridMin;
+        GridPosition gridMax;
+
+        if (m_gridManager.GetBounds(gridMin, gridMax))
+        {
+            for (const GridPosition& floorPosition :
+                fallingFloorSources)
+            {
+                int landingY = gridMin.GetY();
+
+                //======================================
+                // 下方向にある安定した床を探す
+
+                for (int y = floorPosition.GetY() - 1;
+                    y >= gridMin.GetY();
+                    --y)
+                {
+                    GridPosition belowPosition(
+                        floorPosition.GetX(),
+                        y,
+                        floorPosition.GetZ()
+                    );
+
+                    GridObject* lowerFloorObject =
+                        m_gridObjectManager.GetFloorAt(belowPosition);
+
+                    if (lowerFloorObject == nullptr)
+                    {
+                        continue;
+                    }
+
+                    Floor* lowerFloor =
+                        static_cast<Floor*>(lowerFloorObject);
+
+                    // 落下中ではない床を着地点にする
+                    if (!lowerFloor->IsFalling() &&
+                        m_gridManager.HasFloor(belowPosition))
+                    {
+                        landingY = y + 1;
+                        break;
+                    }
+                }
+
+                //======================================
+                // 落下経路を登録
+
+                for (int y = floorPosition.GetY();
+                    y >= landingY;
+                    --y)
+                {
+                    GridPosition fallingPosition(
+                        floorPosition.GetX(),
+                        y,
+                        floorPosition.GetZ()
+                    );
+
+                    if (std::find(
+                        outFallingFloorPositions->begin(),
+                        outFallingFloorPositions->end(),
+                        fallingPosition) ==
+                        outFallingFloorPositions->end())
+                    {
+                        outFallingFloorPositions->push_back(
+                            fallingPosition
+                        );
+                    }
+                }
             }
         }
     }
@@ -621,8 +711,8 @@ void Map::ProcessExplosion(
         m_gridManager.RemoveObject(position);
     }
 
-    // 床を削除
-    for (const GridPosition& position : destroyedFloorPositions)
+    // 落下を開始した床を元の位置から取り除く
+    for (const GridPosition& position : fallingFloorSources)
     {
         m_gridManager.RemoveFloor(position);
     }
@@ -646,6 +736,9 @@ void Map::ProcessTimedExplosion(
 
     // プレイヤーの死亡判定に使用する全爆発範囲
     std::vector<GridPosition> allDangerousPositions;
+
+    // 落下する床の経路
+    std::vector<GridPosition> fallingFloorPositions;
 
     //==============================================
     // 爆発範囲を重複なしで登録する処理
@@ -680,7 +773,8 @@ void Map::ProcessTimedExplosion(
     // 通常オブジェクトを破壊し、オイル缶を検出
     ProcessExplosion(
         positions,
-        oilExplosionQueue
+        oilExplosionQueue,
+        &fallingFloorPositions
     );
 
     //==============================================
@@ -719,13 +813,20 @@ void Map::ProcessTimedExplosion(
         // oilExplosionQueueに追加される
         ProcessExplosion(
             oilPositions,
-            oilExplosionQueue
+            oilExplosionQueue,
+            &fallingFloorPositions
         );
     }
 
     //==============================================
-    // 6. 今回発生したすべての危険座標を保存
+    // 6. 落下する床の経路を死亡判定に追加
 
+    AddUniquePositions(
+        allDangerousPositions,
+        fallingFloorPositions
+    );
+
+    // 今回発生したすべての危険座標を保存
     m_currentDangerousPositions =
         allDangerousPositions;
 }
@@ -849,6 +950,9 @@ bool Map::DetonateBombAt(
     // オイル缶の追加爆発範囲を保存する
     std::vector<std::vector<GridPosition>> oilExplosionQueue;
 
+    // 破壊された床の落下経路を保存
+    std::vector<GridPosition> fallingFloorPositions;
+
     //==================================================
     // 連鎖爆発の処理
 
@@ -957,7 +1061,10 @@ bool Map::DetonateBombAt(
         //==================================================
         // 爆発範囲内のオブジェクトを処理
 
-        ProcessExplosion(affectedPositions, oilExplosionQueue
+        ProcessExplosion(
+            affectedPositions,
+            oilExplosionQueue,
+            &fallingFloorPositions
         );
 
         //==================================================
@@ -1028,7 +1135,8 @@ bool Map::DetonateBombAt(
 
             ProcessExplosion(
                 oilPositions,
-                oilExplosionQueue
+                oilExplosionQueue,
+                &fallingFloorPositions
             );
         }
     }
@@ -1037,6 +1145,21 @@ bool Map::DetonateBombAt(
     // すべての連鎖爆発が終わったら爆弾を削除
 
     m_bombManager.RemoveExplodedBombs(m_gridManager);
+
+    // 落下した床の経路を死亡判定用の範囲に追加
+    if (outAffectedPositions != nullptr)
+    {
+        for (const GridPosition& position : fallingFloorPositions)
+        {
+            if (std::find(
+                outAffectedPositions->begin(),
+                outAffectedPositions->end(),
+                position) == outAffectedPositions->end())
+            {
+                outAffectedPositions->push_back(position);
+            }
+        }
+    }
 
     return true;
 }
