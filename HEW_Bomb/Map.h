@@ -115,6 +115,9 @@ public:
     int GetNetworkServerCount() const;
     int GetRemainingTargetCount() const;
 
+    // ŠK‘wŠÔ‚Ì°‚ÌŠÔŠu‚ğæ“¾
+    int GetFloorDistance() const;
+
 private:
     // ƒXƒe[ƒWì¬
     bool CreateStage();

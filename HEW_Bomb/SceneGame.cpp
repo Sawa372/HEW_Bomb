@@ -421,6 +421,9 @@ void SceneGame::Draw()
     );
 
 
+    // 現在のカメラ位置をシェーダーに設定
+    ShaderList::SetCameraPos(m_pCamera->GetPos());
+
     //==================================================
     // マップの描画
 

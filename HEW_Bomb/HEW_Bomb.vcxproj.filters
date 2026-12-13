@@ -204,9 +204,6 @@
     <ClCompile Include="LifeUI.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
-    <ClCompile Include="Menu.cpp">
-      <Filter>ソース ファイル</Filter>
-      </ClCompile>
     <ClCompile Include="MenuUI.cpp">
       <Filter>ソース ファイル</Filter>
     </ClCompile>
@@ -227,6 +224,15 @@
     </ClCompile>
     <ClCompile Include="ScreenFade.cpp">
       <Filter>ソース ファイル\System\Fade</Filter>
+    </ClCompile>
+    <ClCompile Include="BackGround.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="Stage.cpp">
+      <Filter>ソース ファイル</Filter>
+    </ClCompile>
+    <ClCompile Include="ShadowMap.cpp">
+      <Filter>ソース ファイル</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -371,9 +377,6 @@
     <ClInclude Include="HowToUI.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-    <ClInclude Include="Menu.h">
-      <Filter>ヘッダー ファイル</Filter>
-    </ClInclude>
     <ClInclude Include="Oil.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
@@ -398,7 +401,6 @@
     <ClInclude Include="SceneTitle.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
-   
     <ClInclude Include="SpriteDrawer.h">
       <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
@@ -416,6 +418,15 @@
     </ClInclude>
     <ClInclude Include="ScreenFade.h">
       <Filter>ヘッダー ファイル\System\Fade</Filter>
+    </ClInclude>
+    <ClInclude Include="BackGround.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="Stage.h">
+      <Filter>ヘッダー ファイル</Filter>
+    </ClInclude>
+    <ClInclude Include="ShadowMap.h">
+      <Filter>ヘッダー ファイル</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

@@ -361,33 +361,33 @@ bool Map::CreateStage()
     //    return false;
     //}
 
-    //// OilCan
-    //if (!RegisterStageObject(
-    //    GridObjectType::OilCan,
-    //    GridPosition(1, 0, -4)))
-    //{
-    //    return false;
-    //}
+    // OilCan
+    if (!RegisterStageObject(
+        GridObjectType::OilCan,
+        GridPosition(1, 0, -4)))
+    {
+        return false;
+    }
 
-    //// Oil
-    //if (!RegisterStageObject(
-    //    GridObjectType::Oil,
-    //    GridPosition(1, 0, 4)))
-    //{
-    //    return false;
-    //}
-    //if (!RegisterStageObject(
-    //    GridObjectType::Oil,
-    //    GridPosition(1, 0, 3)))
-    //{
-    //    return false;
-    //}
-    //if (!RegisterStageObject(
-    //    GridObjectType::Oil,
-    //    GridPosition(1, 0, 2)))
-    //{
-    //    return false;
-    //}
+    // Oil
+    if (!RegisterStageObject(
+        GridObjectType::Oil,
+        GridPosition(1, 0, 4)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Oil,
+        GridPosition(1, 0, 3)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Oil,
+        GridPosition(-4, 0, 0)))
+    {
+        return false;
+    }
 
     GridPosition playerStartPos(0, 0, 0);
     if (!m_gridManager.SetPlayer(playerStartPos))
@@ -1449,3 +1449,9 @@ int Map::GetRemainingTargetCount() const
     return m_gridObjectManager.GetRemainingTargetCount();
 }
 
+
+// äKëwä‘ÇÃè∞ÇÃä‘äuÇéÊìæ
+int Map::GetFloorDistance() const
+{
+    return n_FroorDistance;
+}

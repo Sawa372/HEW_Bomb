@@ -198,6 +198,7 @@
     <ClCompile Include="ScreenFade.cpp" />
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="ShaderList.cpp" />
+    <ClCompile Include="ShadowMap.cpp" />
     <ClCompile Include="Sprite.cpp" />
     <ClCompile Include="Stage.cpp" />
     <ClCompile Include="SpriteDrawer.cpp" />
@@ -260,6 +261,7 @@
     <ClInclude Include="ScreenFade.h" />
     <ClInclude Include="Shader.h" />
     <ClInclude Include="ShaderList.h" />
+    <ClInclude Include="ShadowMap.h" />
     <ClInclude Include="Sprite.h" />
     <ClInclude Include="Stage.h" />
     <ClInclude Include="SpriteDrawer.h" />

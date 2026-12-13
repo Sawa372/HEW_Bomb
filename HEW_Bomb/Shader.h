@@ -31,6 +31,13 @@ public:
 	void WriteBuffer(UINT slot, void* pData);
 	// テクスチャの設定
 	void SetTexture(UINT slot, Texture* tex);
+
+	// シェーダーリソースビューを直接設定
+	void SetTextureResource(
+		UINT slot,
+		ID3D11ShaderResourceView* resource
+	);
+
 	// シェーダーを描画に使用
 	virtual void Bind(void) = 0;
 

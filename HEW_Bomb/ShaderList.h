@@ -22,7 +22,37 @@ public:
 		PS_SPECULAR,	// LAMBERT+鏡面反射	SetMaterial, SetLight, SetCameraPos
 		PS_TOON,		// アニメ表現		SetMaterial, SetLight, SetCameraPos
 		PS_FOG,			// 霧、遠くの背景		SetMaterial, SetLight, SetFog
+		PS_MULTI_LIGHT, // 複数ライト対応
+		PS_SHADOW,      // 深度専用シェーダー
 		PS_KIND_MAX
+	};
+
+	// 光源の種類
+	enum LightType
+	{
+		LIGHT_DIRECTIONAL = 0, // 平行光源
+		LIGHT_POINT,            // 点光源
+		LIGHT_SPOT              // スポットライト
+	};
+
+	// 同時に扱える光源の最大数
+	static const int MAX_LIGHTS = 6;// ここ変更するなら↓重要！！！
+	/*cbuffer Lights : register(b1)
+	{
+		LightData lights[6];  // cpp内にあるここも必ず変更
+
+		float4 lightCount;
+		float4 ambientColor;
+	};*/
+
+
+	// 光源情報
+	struct LightData
+	{
+		DirectX::XMFLOAT4 color;     // 光の色・強さ
+		DirectX::XMFLOAT4 position;  // 光源の位置
+		DirectX::XMFLOAT4 direction; // 光源の方向
+		DirectX::XMFLOAT4 params;    // 種類・範囲・照射角度
 	};
 
 
@@ -46,7 +76,18 @@ public:
 	static void SetLight(DirectX::XMFLOAT4 color, DirectX::XMFLOAT3 dir);
 	static void SetCameraPos(const DirectX::XMFLOAT3 pos);
 	static void SetFog(DirectX::XMFLOAT4 color, float start, float range);
-	
+	// 複数ライトを設定
+	static void SetLights(const LightData* lights, int count);
+
+	// シャドウマップ用の行列と階層情報を設定
+	static void SetShadowMatrix(
+		const DirectX::XMFLOAT4X4& matrix,
+		const DirectX::XMFLOAT4X4& inverseMatrix,
+		float floorBaseY,
+		float floorSpacing,
+		float cellHeight
+	);
+
 private:
 	static void MakeWorldVS();
 	static void MakeAnimeVS();
@@ -55,6 +96,10 @@ private:
 	static void MakeSpecularPS();
 	static void MakeToonPS();
 	static void MakeFogPS();
+
+	static void MakeMultiLightPS();
+
+	static void MakeShadowPS();
 
 private:
 	static VertexShader* m_pVS[VS_KIND_MAX];

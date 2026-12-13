@@ -49,6 +49,10 @@ void BeginDrawDirectX();
 void EndDrawDirectX();
 
 void SetRenderTargets(UINT num, RenderTarget** ppViews, DepthStencil* pView);
+
+// シャドウマップなどの深度専用描画先
+void SetDepthOnlyTarget(DepthStencil* pView);
+
 void SetCullingMode(D3D11_CULL_MODE cull);
 void SetDepthTest(DepthTest detph);
 void SetBlendMode(BlendMode blend);

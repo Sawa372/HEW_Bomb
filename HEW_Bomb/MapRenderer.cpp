@@ -7,6 +7,7 @@
 #include "Bomb.h"
 #include "Geometory.h"
 
+#include <cmath>
 #include <ShaderList.h>
 #include <Windows.h>
 #include <algorithm>
@@ -154,6 +155,22 @@ bool MapRenderer::Initialize()
         return false;
     }
 
+    //==================================================
+    // シャドウマップの初期化
+
+    if (!m_shadowMap.Initialize(2048, 2048))
+    {
+        MessageBoxA(
+            nullptr,
+            "シャドウマップの初期化に失敗しました。",
+            "Error",
+            MB_OK
+        );
+
+        Clear();
+        return false;
+    }
+
     return true;
 }
 
@@ -198,6 +215,458 @@ void MapRenderer::ClearExplosionPreview()
     m_explosionRangeRenderer.ClearPreview();
 }
 
+
+//==================================================
+// シャドウマップの作成
+// 光源からマップを描画して深度情報を保存する
+
+void MapRenderer::DrawShadowMap(
+    const Map& map,
+    const DirectX::XMFLOAT3& playerRotation)
+{
+    if (!m_shadowMap.IsInitialized())
+    {
+        return;
+    }
+
+    const GridManager& grid = map.GetGridManager();
+
+    //==================================================
+    // グリッド全体のワールド座標を取得
+
+    GridPosition gridMin;
+    GridPosition gridMax;
+
+    if (!grid.GetBounds(gridMin, gridMax))
+    {
+        return;
+    }
+
+    DirectX::XMFLOAT3 worldMin;
+    DirectX::XMFLOAT3 worldMax;
+
+    if (!grid.GridToWorld(gridMin, worldMin) ||
+        !grid.GridToWorld(gridMax, worldMax))
+    {
+        return;
+    }
+
+    const DirectX::XMFLOAT3& cellSize =
+        grid.GetCellSize();
+
+    // 最大座標はセルの開始位置なので、
+    // セルサイズ分を加算してグリッド全体の端にする
+    worldMax.x += cellSize.x;
+    worldMax.y += cellSize.y;
+    worldMax.z += cellSize.z;
+
+    //==================================================
+    // グリッドの中心位置
+
+    DirectX::XMFLOAT3 center(
+        (worldMin.x + worldMax.x) * 0.5f,
+        (worldMin.y + worldMax.y) * 0.5f,
+        (worldMin.z + worldMax.z) * 0.5f
+    );
+
+    //==================================================
+    // グリッド全体を覆う範囲を計算
+
+    float dx = worldMax.x - worldMin.x;
+    float dy = worldMax.y - worldMin.y;
+    float dz = worldMax.z - worldMin.z;
+
+    float radius = 0.5f * std::sqrt(
+        dx * dx + dy * dy + dz * dz
+    );
+
+    radius = (std::max)(radius, 1.0f);
+
+    //==================================================
+    // 光源の方向
+    // ShaderList::Init() のメインライトと同じ方向
+
+    DirectX::XMVECTOR lightDirection =
+        DirectX::XMVector3Normalize(
+            DirectX::XMVectorSet(
+                1.0f,
+                -1.0f,
+                -1.0f,
+                0.0f
+            )
+        );
+
+    //==================================================
+    // 光源の視点位置
+
+    DirectX::XMVECTOR centerVec =
+        DirectX::XMVectorSet(
+            center.x,
+            center.y,
+            center.z,
+            1.0f
+        );
+
+    float lightDistance = radius + 10.0f;
+
+    DirectX::XMVECTOR eyeVec =
+        DirectX::XMVectorSubtract(
+            centerVec,
+            DirectX::XMVectorScale(
+                lightDirection,
+                lightDistance
+            )
+        );
+
+    // 上方向
+    DirectX::XMVECTOR upVec =
+        DirectX::XMVectorSet(
+            0.0f, 1.0f, 0.0f, 0.0f
+        );
+
+    // 光源方向と上方向が近すぎる場合はZ方向を使用
+    float upDot = std::fabs(
+        DirectX::XMVectorGetX(
+            DirectX::XMVector3Dot(
+                lightDirection,
+                upVec
+            )
+        )
+    );
+
+    if (upDot > 0.95f)
+    {
+        upVec = DirectX::XMVectorSet(
+            0.0f, 0.0f, 1.0f, 0.0f
+        );
+    }
+
+    //==================================================
+    // 光源のビュー行列
+
+    DirectX::XMMATRIX lightView =
+        DirectX::XMMatrixLookAtLH(
+            eyeVec,
+            centerVec,
+            upVec
+        );
+
+    //==================================================
+    // 光源のプロジェクション行列
+    // 平行光源なので正射影を使用する
+
+    float shadowSize = radius * 2.2f;
+
+    DirectX::XMMATRIX lightProjection =
+        DirectX::XMMatrixOrthographicLH(
+            shadowSize,
+            shadowSize,
+            0.1f,
+            radius * 2.0f + 20.0f
+        );
+
+    //==================================================
+    // 光源のビュー・プロジェクション行列
+
+    DirectX::XMMATRIX lightViewProjection =
+        lightView * lightProjection;
+
+    // 逆行列を計算
+    // ※転置する前に計算する
+    DirectX::XMMATRIX inverseLightViewProjection =
+        DirectX::XMMatrixInverse(
+            nullptr,
+            lightViewProjection
+        );
+
+    //==================================================
+    // シェーダー用に転置
+
+    lightViewProjection =
+        DirectX::XMMatrixTranspose(lightViewProjection);
+
+    inverseLightViewProjection =
+        DirectX::XMMatrixTranspose(inverseLightViewProjection);
+
+    //==================================================
+    // XMFLOAT4X4に保存
+
+    DirectX::XMFLOAT4X4 fLightViewProjection;
+    DirectX::XMFLOAT4X4 fInverseLightViewProjection;
+
+    DirectX::XMStoreFloat4x4(
+        &fLightViewProjection,
+        lightViewProjection
+    );
+
+    DirectX::XMStoreFloat4x4(
+        &fInverseLightViewProjection,
+        inverseLightViewProjection
+    );
+
+    // 階層情報を取得
+
+    // 最初の階層の基準位置
+    // GridPosition Y=-1 を一階の床の基準とする
+    GridPosition floorBaseGrid(0, -1, 0);
+
+    DirectX::XMFLOAT3 floorBaseWorld;
+
+    if (!grid.GridToWorld(
+        floorBaseGrid,
+        floorBaseWorld))
+    {
+        return;
+    }
+
+    // 階層間のワールド距離
+    float floorSpacing =
+        static_cast<float>(map.GetFloorDistance()) *
+        cellSize.y;
+
+    //==================================================
+    // マルチライトシェーダーに設定
+
+    ShaderList::SetShadowMatrix(
+        fLightViewProjection,
+        fInverseLightViewProjection,
+        floorBaseWorld.y,
+        floorSpacing,
+        cellSize.y
+    );
+
+    //==================================================
+    // シェーダー用に転置
+
+    lightView = DirectX::XMMatrixTranspose(lightView);
+    lightProjection =
+        DirectX::XMMatrixTranspose(lightProjection);
+
+    DirectX::XMFLOAT4X4 fLightView;
+    DirectX::XMFLOAT4X4 fLightProjection;
+
+    DirectX::XMStoreFloat4x4(
+        &fLightView,
+        lightView
+    );
+
+    DirectX::XMStoreFloat4x4(
+        &fLightProjection,
+        lightProjection
+    );
+
+
+    // 前フレームのシャドウマップ参照を解除
+    // 深度テクスチャを描画先として使用するため
+    ShaderList::GetPS(
+        ShaderList::PS_MULTI_LIGHT
+    )->SetTextureResource(1, nullptr);
+
+
+    //==================================================
+    // シャドウマップへの描画開始
+
+    m_shadowMap.Begin();
+
+    ShaderList::SetView(fLightView);
+    ShaderList::SetProjection(fLightProjection);
+
+    //==================================================
+    // マップ内のモデルを光源から描画
+
+    const std::vector<GridCell>& cells =
+        grid.GetCells();
+
+    const DirectX::XMFLOAT3 noRotation(
+        0.0f, 0.0f, 0.0f
+    );
+
+    for (const GridCell& cell : cells)
+    {
+        if (!cell.IsWall() &&
+            !cell.HasObject() &&
+            !cell.HasFloor() &&
+            !cell.HasPlayer() &&
+            !cell.HasBomb())
+        {
+            continue;
+        }
+
+        DirectX::XMFLOAT3 worldPosition;
+
+        if (!grid.GridToWorld(
+            cell.GetPosition(),
+            worldPosition))
+        {
+            continue;
+        }
+
+        // 床は影を落とさない
+        /*if (cell.HasFloor())
+        {
+            DrawModel(
+                m_pFloorModel,
+                worldPosition,
+                noRotation,
+                true
+            );
+        }*/
+
+        // 壁
+        if (cell.IsWall())
+        {
+            DrawModel(
+                m_pWallModel,
+                worldPosition,
+                noRotation,
+                true
+            );
+        }
+
+        // オブジェクト
+        if (cell.HasObject())
+        {
+            Model* pModel = nullptr;
+
+            switch (cell.GetObjectType())
+            {
+            case GridObjectType::Wall:
+                pModel = m_pWallModel;
+                break;
+
+            case GridObjectType::NetworkServer:
+                pModel = m_pNetworkServerModel;
+                break;
+
+            case GridObjectType::Generator:
+                pModel = m_pGeneratorModel;
+                break;
+
+            case GridObjectType::Computer:
+                pModel = m_pComputerModel;
+                break;
+
+            case GridObjectType::Pillar:
+                pModel = m_pPillarModel;
+                break;
+
+            case GridObjectType::OilCan:
+                pModel = m_pOilCanModel;
+                break;
+
+            case GridObjectType::Oil:
+                pModel = m_pOilModel;
+                break;
+
+            case GridObjectType::Floor:
+                pModel = nullptr;   //m_pFloorModel;
+                break;
+
+            case GridObjectType::Stage:
+                pModel = m_pstageModel;
+                break;
+            }
+
+            const GridObject* object =
+                map.GetObjectAt(cell.GetPosition());
+
+            if (object != nullptr)
+            {
+                DrawModel(
+                    pModel,
+                    worldPosition,
+                    object->GetRotation(),
+                    true
+                );
+            }
+            else
+            {
+                DrawModel(
+                    pModel,
+                    worldPosition,
+                    noRotation,
+                    true
+                );
+            }
+        }
+
+        // プレイヤー
+        if (cell.HasPlayer())
+        {
+            DrawModel(
+                m_pPlayerModel,
+                worldPosition,
+                playerRotation,
+                true
+            );
+        }
+
+        // 爆弾
+        if (cell.HasBomb())
+        {
+            const Bomb* pBomb =
+                map.GetBombAt(cell.GetPosition());
+
+            if (pBomb != nullptr)
+            {
+                Model* pModel = nullptr;
+
+                switch (pBomb->GetType())
+                {
+                case BombType::Cube:
+                    pModel = m_pCubeBombModel;
+                    break;
+
+                case BombType::WideCube:
+                    pModel = m_pWideCubeBombModel;
+                    break;
+
+                case BombType::Cylinder:
+                    pModel = m_pCylinderBombModel;
+                    break;
+
+                case BombType::VShape:
+                    pModel = m_pVShapeBombModel;
+                    break;
+
+                case BombType::Circle:
+                    pModel = m_pCircleBombModel;
+                    break;
+
+                case BombType::Cross:
+                    pModel = m_pCrossBombModel;
+                    break;
+
+                case BombType::InvertedPyramid:
+                    pModel = m_pInvertedPyramidBombModel;
+                    break;
+                }
+
+                DrawModel(
+                    pModel,
+                    worldPosition,
+                    pBomb->GetRotation(),
+                    true
+                );
+            }
+        }
+    }
+
+    //==================================================
+    // シャドウマップへの描画終了
+
+    m_shadowMap.End();
+
+    // 完成したシャドウマップを通常描画に渡す
+    ShaderList::GetPS(
+        ShaderList::PS_MULTI_LIGHT
+    )->SetTextureResource(
+        1,
+        m_shadowMap.GetDepthTexture()
+    );
+}
+
+
 //==================================================
 // マップの描画
 
@@ -213,9 +682,15 @@ void MapRenderer::Draw(
     // GridManagerを取得
     const GridManager& grid = map.GetGridManager();
 
-    // カメラの設定
+    // シャドウマップを作成
 
-    // シェーダーにカメラのビュー行列とプロジェクション行列を設定する
+    DrawShadowMap(
+        map,
+        playerRotation
+    );
+
+    // 通常のカメラに戻す
+
     ShaderList::SetView(view);
     ShaderList::SetProjection(projection);
 
@@ -751,7 +1226,8 @@ void MapRenderer::DrawModel(
 void MapRenderer::DrawModel(
     Model* pModel,
     const DirectX::XMFLOAT3& worldPosition,
-    const DirectX::XMFLOAT3& rotation)
+    const DirectX::XMFLOAT3& rotation,
+    bool shadowPass)
 {
     if (pModel == nullptr)
     {
@@ -839,8 +1315,13 @@ void MapRenderer::DrawModel(
         ShaderList::GetVS(ShaderList::VS_WORLD)
     );
 
+    // シャドウパスか通常描画かを切り替える
     pModel->SetPixelShader(
-        ShaderList::GetPS(ShaderList::PS_LAMBERT)
+        ShaderList::GetPS(
+            shadowPass
+            ? ShaderList::PS_SHADOW
+            : ShaderList::PS_MULTI_LIGHT
+        )
     );
 
 
@@ -849,12 +1330,17 @@ void MapRenderer::DrawModel(
 
     for (int i = 0; i < pModel->GetMeshNum(); ++i)
     {
-        const Model::Mesh* mesh = pModel->GetMesh(i);
+        // 通常描画ではマテリアルを設定
+        // シャドウパスではマテリアルは不要
+        if (!shadowPass)
+        {
+            const Model::Mesh* mesh = pModel->GetMesh(i);
 
-        Model::Material material =
-            *pModel->GetMaterial(mesh->materialID);
+            Model::Material material =
+                *pModel->GetMaterial(mesh->materialID);
 
-        ShaderList::SetMaterial(material);
+            ShaderList::SetMaterial(material);
+        }
 
         pModel->Draw(i);
     }
