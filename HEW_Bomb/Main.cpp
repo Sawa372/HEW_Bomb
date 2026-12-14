@@ -9,9 +9,12 @@
 #include "Defines.h"
 #include "ShaderList.h"
 #include "SpriteDrawer.h"
+#include "VideoPlayer.h"
 
-//--- グローバル変数
+// グローバル変数
 Scene* g_pScene = nullptr;
+VideoPlayer g_videoPlayer;
+
 
 // シーン切り替え
 static void ApplySceneChange()
@@ -43,6 +46,27 @@ HRESULT Init(HWND hWnd, UINT width, UINT height)
 	// SpriteDrawerの初期化
 	InitSpriteDrawer(GetDevice(), GetContext(), SCREEN_WIDTH, SCREEN_HEIGHT);
 
+	// 動画再生機能の初期化
+	hr = g_videoPlayer.Initialize();
+	if (FAILED(hr)) return hr;
+
+	// 動画読み込み
+	hr = g_videoPlayer.Load(L"Bad  Apple!!.mp4");
+	if (FAILED(hr))
+	{
+		MessageBoxA(
+			nullptr,
+			"動画の読み込みに失敗しました",
+			"Video Error",
+			MB_OK
+		);
+		return hr;
+	}
+
+	// 再生開始
+	hr = g_videoPlayer.Play();
+	if (FAILED(hr)) return hr;
+
 	// シーン
 	g_pScene = new SceneTitle();
 
@@ -52,6 +76,8 @@ HRESULT Init(HWND hWnd, UINT width, UINT height)
 void Uninit()
 {
 	if (g_pScene) delete g_pScene;
+
+	g_videoPlayer.Uninitialize();
 
 	ShaderList::Uninit();
 	UninitInput();
@@ -65,6 +91,7 @@ void Update()
 {
 	UpdateInput();
 	g_pScene->RootUpdate();
+	g_videoPlayer.Update();
 	ApplySceneChange();
 }
 
@@ -138,9 +165,17 @@ void Draw()
 	));
 	Geometory::SetView(mat[0]);
 	Geometory::SetProjection(mat[1]);
+
+	g_pScene->RootDraw();
+
+	// 動画を最前面に描画
+	g_videoPlayer.Draw();
+
 #endif
 
 	g_pScene->RootDraw();
+	// 動画を最前面に描画
+	g_videoPlayer.Draw();
 	EndDrawDirectX();
 }
 
