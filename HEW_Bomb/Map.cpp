@@ -4,7 +4,7 @@
 #include "Bomb.h"
 #include "OilCan.h"
 #include "Floor.h"
-
+#include "GameAudio.h"
 #include <algorithm>
 
 namespace
@@ -51,6 +51,7 @@ namespace
         Map& map,
         const std::vector<GridPosition>& previousBombPositions)
     {
+        bool explodedAnyBomb = false;
         for (const GridPosition& position : previousBombPositions)
         {
             Bomb* bomb = map.GetBombAt(position);
@@ -59,7 +60,13 @@ namespace
             if (bomb == nullptr || bomb->IsExploded())
             {
                 map.PlayExplosionEffect(position);
+                explodedAnyBomb = true;
             }
+        }
+        if (explodedAnyBomb)
+        {
+            //　爆発の効果音
+            PlayGameSe(SeId::BombExplode);
         }
     }
 }
@@ -721,6 +728,13 @@ void Map::ProcessExplosion(
     // 破壊されたオブジェクトを管理リストから削除
 
     m_gridObjectManager.RemoveDestroyedObjects();
+    if (!destroyedWallPositions.empty() ||
+        !destroyedObjectPositions.empty() ||
+        !fallingFloorSources.empty())
+    {
+        // 破壊オブジェクトの効果音
+        PlayGameSe(SeId::ObjectDestroy);
+    }
 }
 
 

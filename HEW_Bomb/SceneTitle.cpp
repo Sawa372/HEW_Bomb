@@ -7,6 +7,7 @@
 #include "Geometory.h"
 #include "Defines.h"
 #include <DirectXMath.h>
+#include "GameAudio.h"
 
 SceneTitle::SceneTitle()
 	: m_prevEnterPressed(false)
@@ -14,10 +15,14 @@ SceneTitle::SceneTitle()
 	m_titleTex = std::make_shared<Texture>();
 	m_titleTex->Create("Assets/Texture/Title.png");
 
+	// タイトルBGM再生（ループ）
+	PlayGameBgm(BgmId::SceneTitle);
 }
 
 void SceneTitle::Update()
 {
+	// 前シーン破棄後にタイトルBGMが止まっている場合に備えて再生
+	PlayGameBgm(BgmId::SceneTitle);
 	// デルタタイム計算（SceneGameと同様）
 	static bool s_hasPrevTime = false;
 	static LARGE_INTEGER s_prevTime{};
@@ -55,6 +60,8 @@ void SceneTitle::Update()
 	// Enterトリガーで円形フェード（中央へ閉じる）を開始
 	if (!FadeManager::Get().Fade().IsActive() && isEnterTriggered)
 	{
+		// Enterキーの効果音
+		PlayGameSe(SeId::TitleEnter);
 		FadeManager::Get().StartTitleToGame(0.90f, 3.5f);
 	}
 
@@ -63,6 +70,7 @@ void SceneTitle::Update()
 	// 閉じきったら SceneGame へ遷移
 	if (FadeManager::Get().ShouldSwitchToGame())
 	{
+		StopGameBgm(); // タイトルBGMを停止
 		RequestNextScene(new SceneGame());
 		return;
 	}

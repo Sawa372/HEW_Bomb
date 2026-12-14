@@ -7,7 +7,7 @@
 #include "BombType.h"
 #include "Explosion.h"
 #include "controller.h"
-
+#include "GameAudio.h"
 #include <Windows.h>
 #include <SDL3/SDL.h>
 
@@ -388,6 +388,9 @@ void Player::Update(
                     if (gridManager.MovePlayer(m_playerPos, nextPos))
                     {
                         m_playerPos = nextPos;
+
+                        // プレイヤ移動の効果音
+                        PlayGameSe(SeId::PlayerMove);
                     }
                 }
             }
@@ -446,11 +449,15 @@ void Player::Update(
         {
             if (!map.HasBombAt(m_bombPlacementPosition))
             {
-                map.AddBomb(
+                if (map.AddBomb(
                     m_bombPlacementPosition,
                     m_bombPlacementRotation,
                     inventory
-                );
+                ))
+                {
+                    // 爆弾設置
+                    PlayGameSe(SeId::BombPlace);
+                }
 
                 m_isPlaceRetrieveKeyReleased = false;
             }
@@ -460,6 +467,9 @@ void Player::Update(
                     m_bombPlacementPosition,
                     inventory
                 );
+
+                // 爆弾回収の効果音
+                PlayGameSe(SeId::BombRetrieve);
 
                 m_isPlaceRetrieveKeyReleased = false;
             }
@@ -541,6 +551,9 @@ void Player::Update(
                     {
                         // 起爆成功：連鎖爆発の結果待ち
                         m_isDetonationResultPending = true;
+
+                        // 起爆キーを押すときの効果音
+                        PlayGameSe(SeId::BombDetonate);
                     }
                     else
                     {
@@ -635,6 +648,7 @@ void Player::Update(
     {
         if (m_isBombNextKeyReleased)
         {
+            const int prevIndex = m_selectedBombIndex;
             m_selectedBombIndex++;
 
             if (m_selectedBombIndex >= GetBombTypeCount())
@@ -642,9 +656,15 @@ void Player::Update(
                 m_selectedBombIndex = 0;
             }
 
-            inventory.SelectBomb(
-                GetBombTypeByIndex(m_selectedBombIndex)
-            );
+            if (m_selectedBombIndex != prevIndex)
+            {
+                inventory.SelectBomb(
+                    GetBombTypeByIndex(m_selectedBombIndex)
+                );
+                
+                // 爆弾の種類切り替えの効果音
+                PlayGameSe(SeId::BombChange);
+            }
 
             m_isBombNextKeyReleased = false;
         }
@@ -663,6 +683,7 @@ void Player::Update(
     {
         if (m_isBombPreviousKeyReleased)
         {
+            const int prevIndex = m_selectedBombIndex;
             m_selectedBombIndex--;
 
             if (m_selectedBombIndex < 0)
@@ -673,6 +694,11 @@ void Player::Update(
             inventory.SelectBomb(
                 GetBombTypeByIndex(m_selectedBombIndex)
             );
+
+            if (m_selectedBombIndex != prevIndex)
+            {
+                PlayGameSe(SeId::BombChange);
+            }
 
             m_isBombPreviousKeyReleased = false;
         }
@@ -697,6 +723,9 @@ void Player::Update(
 
             m_bombPlacementRotation =
                 m_bombRotation.GetEulerAngles();
+
+            // 爆弾の回転の時の効果音
+           // PlayGameSe(SeId::BombChange);
 
             m_isRotateXKeyReleased = false;
 

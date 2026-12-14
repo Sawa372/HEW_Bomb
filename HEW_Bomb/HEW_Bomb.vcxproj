@@ -151,6 +151,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\..\..\..\HAL\DX21\授業\DX21_AT12x99_Game\DX21_AT12B23_Game\Sound.cpp" />
     <ClCompile Include="BackGround.cpp" />
     <ClCompile Include="bomb.cpp" />
     <ClCompile Include="BombInventory.cpp" />
@@ -167,6 +168,7 @@
     <ClCompile Include="Explosion.cpp" />
     <ClCompile Include="ExplosionRangeRenderer.cpp" />
     <ClCompile Include="Floor.cpp" />
+    <ClCompile Include="GameAudio.cpp" />
     <ClCompile Include="Generator.cpp" />
     <ClCompile Include="Geometory.cpp" />
     <ClCompile Include="Goal.cpp" />
@@ -210,6 +212,7 @@
     <ClCompile Include="_model.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\..\..\..\HAL\DX21\授業\DX21_AT12x99_Game\DX21_AT12B23_Game\Sound.h" />
     <ClInclude Include="BackGround.h" />
     <ClInclude Include="Bomb.h" />
     <ClInclude Include="BombInventory.h" />
@@ -229,6 +232,7 @@
     <ClInclude Include="ExplosionRangeRenderer.h" />
     <ClInclude Include="FadeManager.h" />
     <ClInclude Include="Floor.h" />
+    <ClInclude Include="GameAudio.h" />
     <ClInclude Include="Generator.h" />
     <ClInclude Include="Geometory.h" />
     <ClInclude Include="Goal.h" />

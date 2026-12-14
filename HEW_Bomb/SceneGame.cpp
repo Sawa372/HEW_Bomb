@@ -10,7 +10,7 @@
 #include "Sprite.h"
 #include "Input.h"
 #include "Explosion.h"
-#include "Sprite.h"
+#include "GameAudio.h"
 
 
 #include <ShaderList.h>
@@ -123,6 +123,9 @@ SceneGame::SceneGame()
     FadeManager::Get().OnGameSceneEntered();
 
     m_pBg = new BackGround;
+
+    // GameBGM再生(ループ）
+    PlayGameBgm(BgmId::SceneGame);
 }
 
 
@@ -131,6 +134,8 @@ SceneGame::SceneGame()
 
 SceneGame::~SceneGame()
 {
+    StopGameBgm();
+
     if (m_pBg)
     {
         delete m_pBg;
@@ -295,6 +300,10 @@ void SceneGame::Update()
         // 残機が0以下ならゲームオーバー
         if (lifeAfter <= 0)
         {
+            // GameBGM を停止してから、最後の GameOver MessageBox 直前に SE を再生
+            StopGameBgm();
+            PlayGameSe(SeId::GameOver);
+
             std::string message =
                 deathReason + "\nGAME OVER";
 
@@ -316,10 +325,15 @@ void SceneGame::Update()
             return;
         }
         else
+
         {
+            // 残基が減ったときの効果音
+            PlayGameSe(SeId::PlayerLifeLost);
+
             // 残機が残っている場合
             std::string message =
                 deathReason + "\n残り残機：" + std::to_string(lifeAfter);
+
 
             MessageBoxA(
                 nullptr,
@@ -337,6 +351,10 @@ void SceneGame::Update()
     {
         if (m_map.GetRemainingTargetCount() <= 0)
         {
+            // GameSceneのBGMを停止
+            StopGameBgm();
+            PlayGameSe(SeId::GameClear); // ゲームクリア効果音
+
             MessageBoxA(
                 nullptr,
                 "CLEAR",

@@ -9,6 +9,7 @@
 #include "Defines.h"
 #include "ShaderList.h"
 #include "SpriteDrawer.h"
+#include "GameAudio.h"
 
 //--- グローバル変数
 Scene* g_pScene = nullptr;
@@ -43,6 +44,9 @@ HRESULT Init(HWND hWnd, UINT width, UINT height)
 	// SpriteDrawerの初期化
 	InitSpriteDrawer(GetDevice(), GetContext(), SCREEN_WIDTH, SCREEN_HEIGHT);
 
+	// サウンドの初期化
+	InitGameAudio();
+
 	// シーン
 	g_pScene = new SceneTitle();
 
@@ -52,6 +56,7 @@ HRESULT Init(HWND hWnd, UINT width, UINT height)
 void Uninit()
 {
 	if (g_pScene) delete g_pScene;
+	UninitGameAudio();
 
 	ShaderList::Uninit();
 	UninitInput();
