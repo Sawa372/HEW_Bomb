@@ -57,7 +57,7 @@ bool MapRenderer::Initialize()
     }
     
     m_pNetworkServerModel = new Model();
-    if (!m_pNetworkServerModel->Load("Assets/Model/NetworkServer.fbx",0.5f, Model::ZFlip))
+    if (!m_pNetworkServerModel->Load("Assets/Model/NetworkServer_01.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "NetworkServerƒ‚ƒfƒ‹‚Ì“Ç‚İ‚İ‚É¸”s‚µ‚Ü‚µ‚½B\nplantB_forest.fbx", "Error", MB_OK);
         return false;

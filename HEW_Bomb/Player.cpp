@@ -629,7 +629,7 @@ void Player::Update(
 
     // 1キー：次の爆弾
     bool isNextBombPressed =
-        (GetAsyncKeyState('1') & 0x8000 || Controller::Press(RightButton)) != 0;
+        (GetAsyncKeyState('2') & 0x8000 || Controller::Press(RightButton)) != 0;
 
     if (isNextBombPressed)
     {
@@ -657,7 +657,7 @@ void Player::Update(
 
     // 2キー：前の爆弾
     bool isPreviousBombPressed =
-        (GetAsyncKeyState('2') & 0x8000 || Controller::Press(LeftButton)) != 0;
+        (GetAsyncKeyState('1') & 0x8000 || Controller::Press(LeftButton)) != 0;
 
     if (isPreviousBombPressed)
     {
