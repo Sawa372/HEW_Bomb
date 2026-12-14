@@ -13,12 +13,14 @@
 #include <Windows.h>
 #include "HasBombUI.h"
 #include "LifeUI.h"
+#include "MenuUI.h"
 #include <Windows.h>
 
 #include "Effekseer/Effekseer.h"
 #include "Effekseer/EffekseerRendererDX11.h"
 #include "EffectManager.h"
 
+#include "BackGround.h"
 
 class SceneGame : public Scene
 {
@@ -46,6 +48,7 @@ private:
     // UI
     HasBombUI* m_pHasBombUI;
     LifeUI* m_pLifeUI;
+    MenuUI* m_pMenuUI;
     
 
     //==================================================
@@ -76,6 +79,9 @@ private:
     bool m_hasPrevTime = false;
 
     bool m_requestedTitle;
+
+    // îwåi
+    BackGround* m_pBg;
 };
 
 #endif

@@ -41,6 +41,16 @@ public:
         DirectX::XMINT3& outSize
     ) const;
 
+    // 回転後の当たり判定の最小オフセットを取得
+    const GridPosition& GetCollisionMinOffset() const;
+
+    // 指定角度での当たり判定範囲を取得
+    bool GetCollisionBoundsForRotation(
+        const DirectX::XMFLOAT3& rotation,
+        GridPosition& outMinOffset,
+        GridPosition& outMaxOffset
+    ) const;
+
     // 回転角度を取得
     const DirectX::XMFLOAT3& GetRotation() const;
 
@@ -69,6 +79,9 @@ private:
 
     // 回転角度（度数法）
     DirectX::XMFLOAT3 m_rotation;
+
+    // 現在の当たり判定範囲の最小オフセット
+    GridPosition m_collisionMinOffset;
 };
 
 #endif // __GRID_OBJECT_H__

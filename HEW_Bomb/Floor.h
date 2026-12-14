@@ -13,6 +13,9 @@ public:
     // 爆発を受けたときの処理
     void OnExplosion() override;
 
+    // 床が落下中か確認
+    bool IsFalling() const;
+
     // オブジェクトの種類を取得
     GridObjectType GetType() const override;
 
@@ -20,7 +23,10 @@ public:
     std::unique_ptr<GridObject> Clone() const override;
 
 private:
-    //==========================================
+    // 落下状態
+    bool m_isFalling;
+
+
     // 当たり判定サイズ
 
     static constexpr int COLLISION_WIDTH = 1;  // X

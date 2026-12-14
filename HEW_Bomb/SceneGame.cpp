@@ -10,6 +10,7 @@
 #include "Sprite.h"
 #include "Input.h"
 #include "Explosion.h"
+#include "Sprite.h"
 
 
 #include <ShaderList.h>
@@ -25,8 +26,10 @@ SceneGame::SceneGame()
     , m_pillar(GridPosition(0, 0, 0))
     , m_pHasBombUI(nullptr)
     , m_pLifeUI(nullptr)
+    , m_pMenuUI(nullptr)
     , m_isGameOver(false)
     , m_requestedTitle(false)
+    , m_pBg(nullptr)
 {
 
     //==================================================
@@ -39,6 +42,7 @@ SceneGame::SceneGame()
 
     m_pHasBombUI = new HasBombUI;
     m_pLifeUI = new LifeUI;
+    m_pMenuUI = new MenuUI;
 
     //==================================================
     // マップの初期化
@@ -117,6 +121,8 @@ SceneGame::SceneGame()
     }
     m_effectManager.Load("Bomef.efkefc", u"Assets/Effect/Bomef.efkefc");*/
     FadeManager::Get().OnGameSceneEntered();
+
+    m_pBg = new BackGround;
 }
 
 
@@ -125,20 +131,33 @@ SceneGame::SceneGame()
 
 SceneGame::~SceneGame()
 {
+    if (m_pBg)
+    {
+        delete m_pBg;
+        m_pBg = nullptr;
+    }
+
     delete m_pCamera;
     m_pCamera = nullptr;
 
-    if (m_pHasBombUI)
+    if (m_pMenuUI)
     {
-        delete m_pHasBombUI;
-        m_pHasBombUI = nullptr;
+        delete m_pMenuUI;
+        m_pMenuUI = nullptr;
     }
+
     if (m_pLifeUI)
     {
         delete m_pLifeUI;
         m_pLifeUI = nullptr;
     }
 
+    if (m_pHasBombUI)
+    {
+        delete m_pHasBombUI;
+        m_pHasBombUI = nullptr;
+    }
+    
     delete m_pEffect;
     m_pEffect = nullptr;
 }
@@ -227,6 +246,12 @@ void SceneGame::Update()
         gridCollision
     );
 
+    // 残基UIの更新
+    if (m_pLifeUI)
+    {
+        m_pLifeUI->Update(m_player.GetLife());
+    }
+
     int lifeAfter = m_player.GetLife();
 
     //==================================================
@@ -312,21 +337,18 @@ void SceneGame::Update()
     // プレイヤーのワールド座標を取得
 
     DirectX::XMFLOAT3 playerWorldPos;
+    CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
 
     if (m_map.GetGridManager().GridToWorld(
         m_player.PlayerGetPosition(),
         playerWorldPos))
     {
-        CameraDebug* pCamera =
-            static_cast<CameraDebug*>(m_pCamera);
-
         pCamera->SetTargetY(playerWorldPos.y);
     }
 
 
     //==================================================
     // カメラの更新
-
     m_pCamera->Update();
 
 
@@ -342,6 +364,30 @@ void SceneGame::Update()
 
 void SceneGame::Draw()
 {
+    // 深度テスト無効化
+    SetDepthTest(DEPTH_DISABLE);
+
+    // 2D用のカメラ行列を計算
+    DirectX::XMFLOAT4X4 view, proj;
+    DirectX::XMMATRIX mView = DirectX::XMMatrixLookAtLH(
+        DirectX::XMVectorSet(0.0f, 0.0f, -2.0f, 0.0f),
+        DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
+        DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
+    DirectX::XMMATRIX mProj = DirectX::XMMatrixOrthographicOffCenterLH(
+        0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0f, 0.1f, 100.0f);
+    // 転置
+    mView = DirectX::XMMatrixTranspose(mView);
+    mProj = DirectX::XMMatrixTranspose(mProj);
+    // 読み取りデータに変換
+    DirectX::XMStoreFloat4x4(&view, mView);
+    DirectX::XMStoreFloat4x4(&proj, mProj);
+
+    // スプライトにカメラ行列を設定
+    Sprite::SetView(view);
+    Sprite::SetProjection(proj);
+
+    m_pBg->Draw();
+
     // 深度テストの有効化
     SetDepthTest(DEPTH_ENABLE);
 
@@ -370,12 +416,21 @@ void SceneGame::Draw()
 
     // エフェクト描画
     m_pEffect->Draw(
-        m_pCamera->GetPos(), 
-        m_pCamera->GetLook(), 
-        m_pCamera->m_fovy, 
-        m_pCamera->m_aspect, 
-        m_pCamera->m_near, 
+        m_pCamera->GetPos(),
+        m_pCamera->GetLook(),
+        m_pCamera->m_fovy,
+        m_pCamera->m_aspect,
+        m_pCamera->m_near,
         m_pCamera->m_far);
+
+
+    CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
+    if (pCamera != nullptr)
+    {
+        if (m_map.IsDetonating())
+            pCamera->CameraShake(0.5f, 0.3f);
+    }
+    
 
     //// エフェクトの描画
     //m_effectManager.Draw(
@@ -391,12 +446,11 @@ void SceneGame::Draw()
     SetDepthTest(DEPTH_DISABLE);
 
     // 2D用のカメラ行列を計算
-    DirectX::XMFLOAT4X4 view, proj;
-    DirectX::XMMATRIX mView = DirectX::XMMatrixLookAtLH
+    mView = DirectX::XMMatrixLookAtLH
     (DirectX::XMVectorSet(0.0f, 0.0f, -5.0f, 0.0f),
         DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
         DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
-    DirectX::XMMATRIX mProj = DirectX::XMMatrixOrthographicOffCenterLH(0.0f, 1280.0f, 720.0f, 0.0f, 30, 100);
+    mProj = DirectX::XMMatrixOrthographicOffCenterLH(0.0f, 1280.0f, 720.0f, 0.0f, 30, 100);
     // 転置
     mView = DirectX::XMMatrixTranspose(mView);
     mProj = DirectX::XMMatrixTranspose(mProj);
@@ -408,8 +462,11 @@ void SceneGame::Draw()
     Sprite::SetView(view);
     Sprite::SetProjection(proj);
 
-    m_pHasBombUI->Draw();
+    m_pHasBombUI->DrawStock();
+    m_pHasBombUI->DrawStockBomb(m_player.GetSelectedBpmbIndex());
+    m_pLifeUI->DrawDeco();
     m_pLifeUI->Draw();
+    m_pMenuUI->Draw();
 
     // 円形フェード描画（2D UIの最前面）
     FadeManager::Get().Draw2D(1280.0f, 720.0f);

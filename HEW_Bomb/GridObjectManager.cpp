@@ -10,6 +10,7 @@
 #include "OilCan.h"
 #include "Floor.h"
 #include "Oil.h"
+#include "Stage.h"
 
 #include <utility>
 #include <algorithm>
@@ -84,6 +85,11 @@ bool GridObjectManager::CreateObject(
         object.reset(new Floor(position));
         break;
 
+    case GridObjectType::Stage:
+        object.reset(new Stage(position));
+        break;
+
+    
     default:
         return false;
     }
@@ -117,10 +123,16 @@ GridObject* GridObjectManager::GetObjectAt(
         }
 
         // X・Zは中心基準、Yは下端基準
-        int minX = center.GetX() - (size.x - 1) / 2;
-        int minY = center.GetY();
-        int minZ = center.GetZ() - (size.z - 1) / 2;
+        // 回転後の最小オフセットを取得
+        const GridPosition& minOffset =
+            object->GetCollisionMinOffset();
 
+        // 最小座標を計算
+        int minX = center.GetX() + minOffset.GetX();
+        int minY = center.GetY() + minOffset.GetY();
+        int minZ = center.GetZ() + minOffset.GetZ();
+
+        // 最大座標を計算
         int maxX = minX + size.x - 1;
         int maxY = minY + size.y - 1;
         int maxZ = minZ + size.z - 1;
@@ -160,10 +172,16 @@ const GridObject* GridObjectManager::GetObjectAt(
             continue;
         }
 
-        int minX = center.GetX() - (size.x - 1) / 2;
-        int minY = center.GetY();
-        int minZ = center.GetZ() - (size.z - 1) / 2;
+        // 回転後の最小オフセットを取得
+        const GridPosition& minOffset =
+            object->GetCollisionMinOffset();
 
+        // 最小座標を計算
+        int minX = center.GetX() + minOffset.GetX();
+        int minY = center.GetY() + minOffset.GetY();
+        int minZ = center.GetZ() + minOffset.GetZ();
+
+        // 最大座標を計算
         int maxX = minX + size.x - 1;
         int maxY = minY + size.y - 1;
         int maxZ = minZ + size.z - 1;

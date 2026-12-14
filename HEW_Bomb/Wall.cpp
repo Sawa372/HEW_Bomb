@@ -19,6 +19,7 @@ Wall::~Wall()
 void Wall::OnExplosion()
 {
     // •Ç‚Í”š”­‚Å‚Í‰ó‚ê‚È‚¢
+
 }
 
 GridObjectType Wall::GetType() const
