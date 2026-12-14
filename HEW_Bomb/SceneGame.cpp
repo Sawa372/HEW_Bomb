@@ -464,6 +464,7 @@ void SceneGame::Draw()
 
     m_pHasBombUI->DrawFrame();
     m_pHasBombUI->DrawStockBomb(m_player.GetSelectedBpmbIndex());
+    m_pHasBombUI->DrawCountBomb(m_bombInventory);
     m_pLifeUI->DrawDeco();
     m_pLifeUI->Draw();
     m_pMenuUI->Draw();

@@ -249,20 +249,24 @@ void HasBombUI::DrawCountBomb(const BombInventory& inventory)
 		return;
 	}
 
+	// スプレッドシートの分割数
 	const int splitX = 5;
 	const int splitY = 1;
+
+	// 1コマあたりのuvサイズ
 	const DirectX::XMFLOAT2 uvSize = {
 		1.0f / static_cast<float>(splitX),
 		1.0f / static_cast<float>(splitY)
 	};
 
-	const float posX = 112.0f;
-	const float posY = -678.0f;
+	const float posX = 110.0f;
+	const float posY = -690.0f;
 	const float stepX = 85.0f;
-	const DirectX::XMFLOAT2 countSize = { 36.0f, 18.0f };
+	const DirectX::XMFLOAT2 countSize = { 60.0f, 40.0f };
 
 	for (int i = 0; i < kBombTypeCount; ++i)
 	{
+		// インベントリから i 番目の爆弾の所持数を取得
 		const int count = inventory.GetCount(kBombTypes[i]);
 
 		if (count <= 0)
@@ -284,7 +288,7 @@ void HasBombUI::DrawCountBomb(const BombInventory& inventory)
 		1.0f / static_cast<float>(splitY)  // 1.0f
 		};
 
-		DirectX::XMFLOAT2 currentPos = { posX + posY * static_cast<float>(i), posY };
+		DirectX::XMFLOAT2 currentPos = { posX + stepX * static_cast<float>(i), posY };
 		DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(currentPos.x, currentPos.y, 0.0f);
 		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(1.0f, -1.0f, 1.0f);
 		DirectX::XMMATRIX world = DirectX::XMMatrixTranspose(T * S);
