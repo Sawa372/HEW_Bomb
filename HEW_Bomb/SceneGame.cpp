@@ -462,7 +462,7 @@ void SceneGame::Draw()
     Sprite::SetView(view);
     Sprite::SetProjection(proj);
 
-    m_pHasBombUI->DrawStock();
+    m_pHasBombUI->DrawFrame();
     m_pHasBombUI->DrawStockBomb(m_player.GetSelectedBpmbIndex());
     m_pLifeUI->DrawDeco();
     m_pLifeUI->Draw();

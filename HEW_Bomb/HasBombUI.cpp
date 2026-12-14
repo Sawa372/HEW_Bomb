@@ -2,6 +2,20 @@
 #include "DirectXMath.h"
 #include "Sprite.h"
 
+namespace
+{
+	constexpr int kBombTypeCount = 7;
+	constexpr BombType kBombTypes[kBombTypeCount] = {
+		BombType::Cross,
+		BombType::Cylinder,
+		BombType::WideCube,
+		BombType::VShape,
+		BombType::Cube,
+		BombType::Circle,
+		BombType::InvertedPyramid,
+	};
+}
+
 HasBombUI::HasBombUI()
 	: m_pBombInventoryTex(nullptr)
 	, m_pBombCross(nullptr)
@@ -12,6 +26,7 @@ HasBombUI::HasBombUI()
 	, m_pBombCircle(nullptr)
 	, m_pBombInvertedPyramid(nullptr)
 	, m_pOptionFrame(nullptr)
+	, m_pCountBomb(nullptr)
 {
 	// インベントリ背景のテクスチャを読み込み
 	m_pBombInventoryTex = new Texture();
@@ -66,11 +81,21 @@ HasBombUI::HasBombUI()
 	{
 		MessageBox(NULL, "Optionframe.png", "Error", MB_OK);
 	}
+	m_pCountBomb = new Texture();
+	if (FAILED(m_pCountBomb->Create("Assets/Texture/residue.png")))
+	{
+		MessageBox(NULL, "Optionframe.png", "Error", MB_OK);
+	}
 
 }
 
 HasBombUI::~HasBombUI()
 {
+	if (m_pCountBomb)
+	{
+		delete m_pCountBomb;
+		m_pCountBomb = nullptr;
+	}
 	if (m_pBombInventoryTex)
 	{
 		delete m_pBombInventoryTex;
@@ -124,7 +149,7 @@ void HasBombUI::Update()
 
 }
 
-void HasBombUI::DrawStock()
+void HasBombUI::DrawFrame()
 {
 	DirectX::XMFLOAT2 pos = { 350.0f, -650.0f };
 	DirectX::XMFLOAT2 size = { 650.0f, 115.0f };
@@ -215,4 +240,68 @@ void HasBombUI::DrawStockBomb(int selectedIndex)
 		Sprite::SetOffset({ 0.0f, 0.0f });
 		Sprite::Draw();
 	}
+}
+
+void HasBombUI::DrawCountBomb(const BombInventory& inventory)
+{
+	if (!m_pCountBomb)
+	{
+		return;
+	}
+
+	const int splitX = 5;
+	const int splitY = 1;
+	const DirectX::XMFLOAT2 uvSize = {
+		1.0f / static_cast<float>(splitX),
+		1.0f / static_cast<float>(splitY)
+	};
+
+	const float posX = 112.0f;
+	const float posY = -678.0f;
+	const float stepX = 85.0f;
+	const DirectX::XMFLOAT2 countSize = { 36.0f, 18.0f };
+
+	for (int i = 0; i < kBombTypeCount; ++i)
+	{
+		const int count = inventory.GetCount(kBombTypes[i]);
+
+		if (count <= 0)
+		{
+			continue;
+		}
+
+		int animNo = count - 1;
+		if (animNo < 0) animNo = 0;
+		if (animNo >= splitX) animNo = splitX - 1;
+
+		DirectX::XMFLOAT2 uvPos = {
+			uvSize.x * static_cast<float>(animNo % splitX),
+			uvSize.y * static_cast<float>(animNo / splitX)
+		};
+
+		const DirectX::XMFLOAT2 uvScale = {
+		1.0f / static_cast<float>(splitX), // 0.2f
+		1.0f / static_cast<float>(splitY)  // 1.0f
+		};
+
+		DirectX::XMFLOAT2 currentPos = { posX + posY * static_cast<float>(i), posY };
+		DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(currentPos.x, currentPos.y, 0.0f);
+		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(1.0f, -1.0f, 1.0f);
+		DirectX::XMMATRIX world = DirectX::XMMatrixTranspose(T * S);
+
+		DirectX::XMFLOAT4X4 fWorld;
+		DirectX::XMStoreFloat4x4(&fWorld, world);
+
+		Sprite::SetWorld(fWorld);
+		Sprite::SetSize(countSize);
+		Sprite::SetTexture(m_pCountBomb);
+		Sprite::SetOffset({ 0.0f, 0.0f });
+		Sprite::SetUVPos(uvPos);
+		Sprite::SetUVScale(uvScale);
+		Sprite::Draw();
+	}
+
+	// 他のスプライト描画へUV切り出しが残らないようリセット
+	Sprite::SetUVPos({ 0.0f, 0.0f });
+	Sprite::SetUVScale({ 1.0f, 1.0f });
 }
