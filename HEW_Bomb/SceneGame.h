@@ -21,6 +21,7 @@
 #include "EffectManager.h"
 
 #include "BackGround.h"
+#include "DeathDirection.h"
 
 class SceneGame : public Scene
 {
@@ -49,7 +50,9 @@ private:
     HasBombUI* m_pHasBombUI;
     LifeUI* m_pLifeUI;
     MenuUI* m_pMenuUI;
-    
+
+    // Direction
+    DeathDirection* m_pDeathDirection;
 
     //==================================================
     // ÉQÅ[ÉÄä«óù

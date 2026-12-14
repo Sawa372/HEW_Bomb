@@ -160,6 +160,7 @@
     <ClCompile Include="CameraDebug.cpp" />
     <ClCompile Include="Computer.cpp" />
     <ClCompile Include="controller.cpp" />
+    <ClCompile Include="DeathDirection.cpp" />
     <ClCompile Include="DetonationSpot.cpp" />
     <ClCompile Include="DirectX.cpp" />
     <ClCompile Include="Effect.cpp" />
@@ -220,6 +221,7 @@
     <ClInclude Include="CameraDebug.h" />
     <ClInclude Include="Computer.h" />
     <ClInclude Include="controller.h" />
+    <ClInclude Include="DeathDirection.h" />
     <ClInclude Include="Defines.h" />
     <ClInclude Include="DetonationSpot.h" />
     <ClInclude Include="DirectX.h" />

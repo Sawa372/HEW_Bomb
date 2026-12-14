@@ -10,6 +10,7 @@
 #include "Sprite.h"
 #include "Input.h"
 #include "Explosion.h"
+#include "DeathDirection.h"
 #include "Sprite.h"
 
 
@@ -30,6 +31,7 @@ SceneGame::SceneGame()
     , m_isGameOver(false)
     , m_requestedTitle(false)
     , m_pBg(nullptr)
+    , m_pDeathDirection(nullptr)
 {
 
     //==================================================
@@ -43,6 +45,9 @@ SceneGame::SceneGame()
     m_pHasBombUI = new HasBombUI;
     m_pLifeUI = new LifeUI;
     m_pMenuUI = new MenuUI;
+
+    // 演出の生成
+    m_pDeathDirection = new DeathDirection;
 
     //==================================================
     // マップの初期化
@@ -140,6 +145,11 @@ SceneGame::~SceneGame()
     delete m_pCamera;
     m_pCamera = nullptr;
 
+    if (m_pDeathDirection)
+    {
+        delete m_pDeathDirection;
+        m_pDeathDirection = nullptr;
+    }
     if (m_pMenuUI)
     {
         delete m_pMenuUI;
@@ -233,6 +243,11 @@ void SceneGame::Update()
 
     m_map.Update(deltaTime);
 
+    if (m_pDeathDirection)
+    {
+        m_pDeathDirection->Update(deltaTime);
+    }
+
     //==================================================
     // プレイヤーの更新
 
@@ -320,6 +335,8 @@ void SceneGame::Update()
             // 残機が残っている場合
             std::string message =
                 deathReason + "\n残り残機：" + std::to_string(lifeAfter);
+
+            m_pDeathDirection->Start(2.0f);
 
             MessageBoxA(
                 nullptr,
@@ -487,6 +504,8 @@ void SceneGame::Draw()
 
     // 円形フェード描画（2D UIの最前面）
     FadeManager::Get().Draw2D(1280.0f, 720.0f);
+
+    //m_pDeathDirection->Draw();
 }
 
 Effect* SceneGame::GetEffect()
