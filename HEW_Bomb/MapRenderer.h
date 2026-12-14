@@ -50,6 +50,7 @@ public:
         delete m_pOilCanModel;
         delete m_pOilModel;
         delete m_pFloorModel;
+        delete m_pstageModel;
 
         m_pWallModel = nullptr;
         m_pNetworkServerModel = nullptr;
@@ -59,6 +60,7 @@ public:
         m_pOilCanModel = nullptr;
         m_pOilModel = nullptr;
         m_pFloorModel = nullptr;
+        m_pstageModel = nullptr;
 
         // プレイヤーモデルを解放
         delete m_pPlayerModel;
@@ -153,6 +155,7 @@ private:
     Model* m_pPillarModel;
     Model* m_pOilCanModel;
     Model* m_pOilModel;
+    Model* m_pstageModel;
     Model* m_pFloorModel;
 
     // プレイヤーモデル

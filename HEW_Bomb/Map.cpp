@@ -3,6 +3,7 @@
 #include "GridObjectType.h"
 #include "Bomb.h"
 #include "OilCan.h"
+#include "Floor.h"
 
 #include <algorithm>
 
@@ -87,13 +88,13 @@ Map::~Map()
 // マップを初期化し、ステージの配置を作成する
 bool Map::Initialize()
 {
-    n_FroorDistance = 6;
+    n_FroorDistance = 5;
 
     // マップの最小座標
     const GridPosition minPosition(-4, -1, -4);
 
     // マップの最大座標
-    const GridPosition maxPosition(4, 10, 4);
+    const GridPosition maxPosition(4, 8, 4);
 
     // 1マスあたりのワールド空間でのサイズを設定
     if (!m_gridManager.SetCellSize(1.0f, 1.0f, 1.0f))
@@ -167,14 +168,15 @@ const GridObject* Map::GetObjectAt(
 //==================================================
 // オブジェクトの回転
 
+//==================================================
+// オブジェクトの回転
+
 bool Map::RotateObjectAt(
     const GridPosition& position,
     const DirectX::XMFLOAT3& rotation
 )
 {
-    //==========================================
-    // 1. 回転対象のオブジェクトを取得
-
+    // 1. 回転対象を取得
     GridObject* object =
         m_gridObjectManager.GetObjectAt(position);
 
@@ -183,29 +185,37 @@ bool Map::RotateObjectAt(
         return false;
     }
 
-    // オブジェクトの基準座標を取得
     const GridPosition& ownerPosition =
         object->GetPosition();
 
     //==========================================
-    // 2. 回転後の当たり判定サイズを計算
+    // 2. 回転後の占有範囲を計算
 
-    DirectX::XMINT3 newCollisionSize;
+    GridPosition newMinOffset;
+    GridPosition newMaxOffset;
 
-    if (!object->GetCollisionSizeForRotation(
+    if (!object->GetCollisionBoundsForRotation(
         rotation,
-        newCollisionSize))
+        newMinOffset,
+        newMaxOffset))
     {
         return false;
     }
 
+    // オフセットから回転後のサイズを計算
+    DirectX::XMINT3 newCollisionSize(
+        newMaxOffset.GetX() - newMinOffset.GetX() + 1,
+        newMaxOffset.GetY() - newMinOffset.GetY() + 1,
+        newMaxOffset.GetZ() - newMinOffset.GetZ() + 1
+    );
+
     //==========================================
     // 3. グリッドの占有範囲を更新
 
-    // 回転後の範囲に配置できない場合は失敗
     if (!m_gridManager.UpdateSolidOccupiedRange(
         ownerPosition,
-        newCollisionSize))
+        newCollisionSize,
+        newMinOffset))
     {
         return false;
     }
@@ -236,23 +246,37 @@ bool Map::CreateStage()
     }
 
     // マップ全体に床を設置
-    /*for (int y = minPosition.GetY(); y <= maxPosition.GetY(); y += n_FroorDistance)
+    for (int y = n_FroorDistance; y <= maxPosition.GetY(); y += n_FroorDistance)
     {
         for (int z = minPosition.GetZ(); z <= maxPosition.GetZ(); ++z)
         {
             for (int x = minPosition.GetX(); x <= maxPosition.GetX(); ++x)
-            {*/
+            {
+                if (!RegisterStageObject(
+                    GridObjectType::Floor,
+                    GridPosition(x, y, z)))
+                {
+                    return false;
+                }
+            }
+        }
+    }
+
     if (!RegisterStageObject(
-        GridObjectType::Floor,
+        GridObjectType::Stage,
         GridPosition(0, -1, 0)))
     {
         return false;
     }
-    /*           }
-           }
-       }*/
+
        // 起爆スポット
     if (!AddDetonationSpot(GridPosition(0, 0, 0)))
+        return false;
+    if (!AddDetonationSpot(GridPosition(1, 0, 0)))
+        return false;
+    if (!AddDetonationSpot(GridPosition(0, 0, -1)))
+        return false;
+    if (!AddDetonationSpot(GridPosition(1, 0, -1)))
         return false;
 
 
@@ -263,7 +287,13 @@ bool Map::CreateStage()
     // Wall
     if (!RegisterStageObject(
         GridObjectType::Wall,
-        GridPosition(1, 0, 1)))
+        GridPosition(2, 0, 3)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Wall,
+        GridPosition(2, 1, 3)))
     {
         return false;
     }
@@ -271,7 +301,13 @@ bool Map::CreateStage()
     // NetworkServer
     if (!RegisterStageObject(
         GridObjectType::NetworkServer,
-        GridPosition(4, 0, -3)))
+        GridPosition(2, 0, 4)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::NetworkServer,
+        GridPosition(-3, 6, -3)))
     {
         return false;
     }
@@ -279,55 +315,79 @@ bool Map::CreateStage()
     // Generator
     if (!RegisterStageObject(
         GridObjectType::Generator,
-        GridPosition(3, 0, 2),
-        DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f)))
+        GridPosition(-3, 0, 3),
+        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f)))
     {
         return false;
     }
+
 
     // Computer
     if (!RegisterStageObject(
         GridObjectType::Computer,
-        GridPosition(3, 0, -1)))
+        GridPosition(4, 0, -1),
+        DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Computer,
+        GridPosition(-4, 0, -4),
+        DirectX::XMFLOAT3(0.0f, -90.0f, 0.0f)))
+    {
+        return false;
+    }
+    // 2階
+    if (!RegisterStageObject(
+        GridObjectType::Computer,
+        GridPosition(-4, 6, 3),
+        DirectX::XMFLOAT3(0.0f, -90.0f, 0.0f)))
+    {
+        return false;
+    }
+    if (!RegisterStageObject(
+        GridObjectType::Computer,
+        GridPosition(0, 6, 4),
+        DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f)))
     {
         return false;
     }
 
-    // Pillar
-    if (!RegisterStageObject(
-        GridObjectType::Pillar,
-        GridPosition(-4, 0, 1)))
-    {
-        return false;
-    }
+    //// Pillar
+    //if (!RegisterStageObject(
+    //    GridObjectType::Pillar,
+    //    GridPosition(4, 0, 4)))
+    //{
+    //    return false;
+    //}
 
-    // OilCan
-    if (!RegisterStageObject(
-        GridObjectType::OilCan,
-        GridPosition(-2, 0, 1)))
-    {
-        return false;
-    }
+    //// OilCan
+    //if (!RegisterStageObject(
+    //    GridObjectType::OilCan,
+    //    GridPosition(1, 0, -4)))
+    //{
+    //    return false;
+    //}
 
-    // Oil
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-3, 0, 1)))
-    {
-        return false;
-    }
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-1, 0, 2)))
-    {
-        return false;
-    }
-    if (!RegisterStageObject(
-        GridObjectType::Oil,
-        GridPosition(-1, 0, 3)))
-    {
-        return false;
-    }
+    //// Oil
+    //if (!RegisterStageObject(
+    //    GridObjectType::Oil,
+    //    GridPosition(1, 0, 4)))
+    //{
+    //    return false;
+    //}
+    //if (!RegisterStageObject(
+    //    GridObjectType::Oil,
+    //    GridPosition(1, 0, 3)))
+    //{
+    //    return false;
+    //}
+    //if (!RegisterStageObject(
+    //    GridObjectType::Oil,
+    //    GridPosition(1, 0, 2)))
+    //{
+    //    return false;
+    //}
 
     GridPosition playerStartPos(0, 0, 0);
     if (!m_gridManager.SetPlayer(playerStartPos))
@@ -358,7 +418,7 @@ bool Map::RegisterStageObject(
     }
 
     //==========================================
-    // 2. 生成したオブジェクトを取得
+    // 2. オブジェクトを取得
 
     GridObject* object =
         m_gridObjectManager.GetObjectAt(position);
@@ -369,49 +429,51 @@ bool Map::RegisterStageObject(
     }
 
     //==========================================
-    // 3. 回転後のサイズを先に計算
+    // 3. 回転後の範囲を計算
 
-    DirectX::XMINT3 rotatedCollisionSize;
+    GridPosition minOffset;
+    GridPosition maxOffset;
 
-    if (!object->GetCollisionSizeForRotation(
+    if (!object->GetCollisionBoundsForRotation(
         rotation,
-        rotatedCollisionSize))
+        minOffset,
+        maxOffset))
     {
         return false;
     }
+
+    // 回転後のサイズ
+    DirectX::XMINT3 collisionSize(
+        maxOffset.GetX() - minOffset.GetX() + 1,
+        maxOffset.GetY() - minOffset.GetY() + 1,
+        maxOffset.GetZ() - minOffset.GetZ() + 1
+    );
 
     //==========================================
     // 4. オブジェクトの回転を設定
 
     object->SetRotation(rotation);
 
-    // 回転後の当たり判定サイズを取得
-    const DirectX::XMINT3& collisionSize =
-        object->GetCollisionSize();
-
     //==========================================
-    // 5. 回転後のサイズでグリッドに登録
-
-    bool isPlaced = false;
+    // 5. 回転後のサイズとオフセットで配置
 
     if (type == GridObjectType::Wall)
     {
-        isPlaced = m_gridManager.SetWall(
+        return m_gridManager.SetWall(
             position,
-            collisionSize
-        );
-    }
-    else
-    {
-        isPlaced = m_gridManager.SetObject(
-            position,
-            type,
-            collisionSize
+            collisionSize,
+            minOffset
         );
     }
 
-    return isPlaced;
+    return m_gridManager.SetObject(
+        position,
+        type,
+        collisionSize,
+        minOffset
+    );
 }
+
 // エフェクトをMapへ登録する
 void Map::SetEffect(Effect* pEffect)
 {
@@ -421,10 +483,11 @@ void Map::SetEffect(Effect* pEffect)
 // 爆発範囲内のオブジェクトを処理する
 void Map::ProcessExplosion(
     const std::vector<GridPosition>& positions,
-    std::vector<std::vector<GridPosition>>& outOilExplosionQueue)
+    std::vector<std::vector<GridPosition>>& outOilExplosionQueue,
+    std::vector<GridPosition>* outFallingFloorPositions)
 {
     //==================================================
-    // 1. オイル缶の爆発範囲を先に取得
+    // オイル缶の爆発範囲を先に取得
 
     // 同じオイル缶の爆発範囲を重複登録しないためのリスト
     std::vector<GridObject*> processedOilCans;
@@ -463,7 +526,7 @@ void Map::ProcessExplosion(
     }
 
     //==================================================
-    // 2. 各オブジェクトに爆発を伝える
+    // 各オブジェクトに爆発を伝える
     // エフェクトの有無に関係なく、破壊処理そのものは必ず行う。
 
     m_gridObjectManager.ProcessExplosion(positions);
@@ -473,7 +536,9 @@ void Map::ProcessExplosion(
 
     std::vector<GridPosition> destroyedWallPositions;
     std::vector<GridPosition> destroyedObjectPositions;
-    std::vector<GridPosition> destroyedFloorPositions;
+
+    // 落下を開始した床の座標
+    std::vector<GridPosition> fallingFloorSources;
 
     for (const GridPosition& position : positions)
     {
@@ -530,23 +595,109 @@ void Map::ProcessExplosion(
         //==============================================
         // 床を確認
 
-        GridObject* floor =
+        GridObject* floorObject =
             m_gridObjectManager.GetFloorAt(position);
 
-        if (floor != nullptr && floor->IsDestroyed())
+        if (floorObject != nullptr)
         {
-            if (std::find(
-                destroyedFloorPositions.begin(),
-                destroyedFloorPositions.end(),
-                position) == destroyedFloorPositions.end())
+            Floor* floor = static_cast<Floor*>(floorObject);
+
+            // 落下中の床を取得
+            if (floor->IsFalling())
             {
-                destroyedFloorPositions.push_back(position);
+                const GridPosition& floorPosition =
+                    floor->GetPosition();
+
+                // 重複登録を防止
+                if (std::find(
+                    fallingFloorSources.begin(),
+                    fallingFloorSources.end(),
+                    floorPosition) == fallingFloorSources.end())
+                {
+                    fallingFloorSources.push_back(floorPosition);
+                }
             }
         }
     }
 
     //==================================================
-    // 4. グリッドから占有情報を削除
+ // 3.1. 落下する床の経路を取得
+
+    if (outFallingFloorPositions != nullptr)
+    {
+        GridPosition gridMin;
+        GridPosition gridMax;
+
+        if (m_gridManager.GetBounds(gridMin, gridMax))
+        {
+            for (const GridPosition& floorPosition :
+                fallingFloorSources)
+            {
+                int landingY = gridMin.GetY();
+
+                //======================================
+                // 下方向にある安定した床を探す
+
+                for (int y = floorPosition.GetY() - 1;
+                    y >= gridMin.GetY();
+                    --y)
+                {
+                    GridPosition belowPosition(
+                        floorPosition.GetX(),
+                        y,
+                        floorPosition.GetZ()
+                    );
+
+                    GridObject* lowerFloorObject =
+                        m_gridObjectManager.GetFloorAt(belowPosition);
+
+                    if (lowerFloorObject == nullptr)
+                    {
+                        continue;
+                    }
+
+                    Floor* lowerFloor =
+                        static_cast<Floor*>(lowerFloorObject);
+
+                    // 落下中ではない床を着地点にする
+                    if (!lowerFloor->IsFalling() &&
+                        m_gridManager.HasFloor(belowPosition))
+                    {
+                        landingY = y + 1;
+                        break;
+                    }
+                }
+
+                //======================================
+                // 落下経路を登録
+
+                for (int y = floorPosition.GetY();
+                    y >= landingY;
+                    --y)
+                {
+                    GridPosition fallingPosition(
+                        floorPosition.GetX(),
+                        y,
+                        floorPosition.GetZ()
+                    );
+
+                    if (std::find(
+                        outFallingFloorPositions->begin(),
+                        outFallingFloorPositions->end(),
+                        fallingPosition) ==
+                        outFallingFloorPositions->end())
+                    {
+                        outFallingFloorPositions->push_back(
+                            fallingPosition
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    //==================================================
+    // グリッドから占有情報を削除
 
     // 壁を削除
     for (const GridPosition& position : destroyedWallPositions)
@@ -560,14 +711,14 @@ void Map::ProcessExplosion(
         m_gridManager.RemoveObject(position);
     }
 
-    // 床を削除
-    for (const GridPosition& position : destroyedFloorPositions)
+    // 落下を開始した床を元の位置から取り除く
+    for (const GridPosition& position : fallingFloorSources)
     {
         m_gridManager.RemoveFloor(position);
     }
 
     //==================================================
-    // 5. 破壊されたオブジェクトを管理リストから削除
+    // 破壊されたオブジェクトを管理リストから削除
 
     m_gridObjectManager.RemoveDestroyedObjects();
 }
@@ -585,6 +736,9 @@ void Map::ProcessTimedExplosion(
 
     // プレイヤーの死亡判定に使用する全爆発範囲
     std::vector<GridPosition> allDangerousPositions;
+
+    // 落下する床の経路
+    std::vector<GridPosition> fallingFloorPositions;
 
     //==============================================
     // 爆発範囲を重複なしで登録する処理
@@ -619,7 +773,8 @@ void Map::ProcessTimedExplosion(
     // 通常オブジェクトを破壊し、オイル缶を検出
     ProcessExplosion(
         positions,
-        oilExplosionQueue
+        oilExplosionQueue,
+        &fallingFloorPositions
     );
 
     //==============================================
@@ -658,13 +813,20 @@ void Map::ProcessTimedExplosion(
         // oilExplosionQueueに追加される
         ProcessExplosion(
             oilPositions,
-            oilExplosionQueue
+            oilExplosionQueue,
+            &fallingFloorPositions
         );
     }
 
     //==============================================
-    // 6. 今回発生したすべての危険座標を保存
+    // 6. 落下する床の経路を死亡判定に追加
 
+    AddUniquePositions(
+        allDangerousPositions,
+        fallingFloorPositions
+    );
+
+    // 今回発生したすべての危険座標を保存
     m_currentDangerousPositions =
         allDangerousPositions;
 }
@@ -788,6 +950,9 @@ bool Map::DetonateBombAt(
     // オイル缶の追加爆発範囲を保存する
     std::vector<std::vector<GridPosition>> oilExplosionQueue;
 
+    // 破壊された床の落下経路を保存
+    std::vector<GridPosition> fallingFloorPositions;
+
     //==================================================
     // 連鎖爆発の処理
 
@@ -896,7 +1061,10 @@ bool Map::DetonateBombAt(
         //==================================================
         // 爆発範囲内のオブジェクトを処理
 
-        ProcessExplosion(affectedPositions, oilExplosionQueue
+        ProcessExplosion(
+            affectedPositions,
+            oilExplosionQueue,
+            &fallingFloorPositions
         );
 
         //==================================================
@@ -967,7 +1135,8 @@ bool Map::DetonateBombAt(
 
             ProcessExplosion(
                 oilPositions,
-                oilExplosionQueue
+                oilExplosionQueue,
+                &fallingFloorPositions
             );
         }
     }
@@ -976,6 +1145,21 @@ bool Map::DetonateBombAt(
     // すべての連鎖爆発が終わったら爆弾を削除
 
     m_bombManager.RemoveExplodedBombs(m_gridManager);
+
+    // 落下した床の経路を死亡判定用の範囲に追加
+    if (outAffectedPositions != nullptr)
+    {
+        for (const GridPosition& position : fallingFloorPositions)
+        {
+            if (std::find(
+                outAffectedPositions->begin(),
+                outAffectedPositions->end(),
+                position) == outAffectedPositions->end())
+            {
+                outAffectedPositions->push_back(position);
+            }
+        }
+    }
 
     return true;
 }
@@ -1227,4 +1411,24 @@ void Map::PlayObjectEffect(
         const DirectX::XMFLOAT3 scale = { 1.0f, 1.0f, 1.0f };
         m_pEffect->SetTransform(handle, worldPos, rotation, scale);
     }
+}
+
+int Map::GetGeneratorCount() const
+{
+    return m_gridObjectManager.GetGeneratorCount();
+}
+
+int Map::GetComputerCount() const
+{
+    return m_gridObjectManager.GetComputerCount();
+}
+
+int Map::GetNetworkServerCount() const
+{
+    return m_gridObjectManager.GetNetworkServerCount();
+}
+
+int Map::GetRemainingTargetCount() const
+{
+    return m_gridObjectManager.GetRemainingTargetCount();
 }

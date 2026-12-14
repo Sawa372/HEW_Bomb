@@ -244,7 +244,7 @@ bool BombManager::SaveUndoState()
 }
 
 
-//==================================================
+
 // 保存した状態に戻す
 
 bool BombManager::RestoreUndoState()
@@ -267,12 +267,18 @@ bool BombManager::RestoreUndoState()
     // 現在の爆弾を保存時の状態に置き換える
     m_bombs = std::move(restoredBombs);
 
+    //==============================================
+    // 連鎖爆発の予約・タイマーをリセット
+
+    ResetDetonationQueue();
+
+    //==============================================
+
     // 保存データを破棄
     DiscardUndoState();
 
     return true;
 }
-
 
 //==================================================
 // Undo用の保存データを破棄

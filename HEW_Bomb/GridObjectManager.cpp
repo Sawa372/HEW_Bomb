@@ -10,6 +10,7 @@
 #include "OilCan.h"
 #include "Floor.h"
 #include "Oil.h"
+#include "Stage.h"
 
 #include <utility>
 #include <algorithm>
@@ -84,6 +85,11 @@ bool GridObjectManager::CreateObject(
         object.reset(new Floor(position));
         break;
 
+    case GridObjectType::Stage:
+        object.reset(new Stage(position));
+        break;
+
+    
     default:
         return false;
     }
@@ -117,10 +123,16 @@ GridObject* GridObjectManager::GetObjectAt(
         }
 
         // X・Zは中心基準、Yは下端基準
-        int minX = center.GetX() - (size.x - 1) / 2;
-        int minY = center.GetY();
-        int minZ = center.GetZ() - (size.z - 1) / 2;
+        // 回転後の最小オフセットを取得
+        const GridPosition& minOffset =
+            object->GetCollisionMinOffset();
 
+        // 最小座標を計算
+        int minX = center.GetX() + minOffset.GetX();
+        int minY = center.GetY() + minOffset.GetY();
+        int minZ = center.GetZ() + minOffset.GetZ();
+
+        // 最大座標を計算
         int maxX = minX + size.x - 1;
         int maxY = minY + size.y - 1;
         int maxZ = minZ + size.z - 1;
@@ -160,10 +172,16 @@ const GridObject* GridObjectManager::GetObjectAt(
             continue;
         }
 
-        int minX = center.GetX() - (size.x - 1) / 2;
-        int minY = center.GetY();
-        int minZ = center.GetZ() - (size.z - 1) / 2;
+        // 回転後の最小オフセットを取得
+        const GridPosition& minOffset =
+            object->GetCollisionMinOffset();
 
+        // 最小座標を計算
+        int minX = center.GetX() + minOffset.GetX();
+        int minY = center.GetY() + minOffset.GetY();
+        int minZ = center.GetZ() + minOffset.GetZ();
+
+        // 最大座標を計算
         int maxX = minX + size.x - 1;
         int maxY = minY + size.y - 1;
         int maxZ = minZ + size.z - 1;
@@ -186,6 +204,47 @@ const GridObject* GridObjectManager::GetObjectAt(
 int GridObjectManager::GetObjectCount() const
 {
     return static_cast<int>(m_objects.size());
+}
+
+int GridObjectManager::GetObjectCountByType(GridObjectType type) const
+{
+    int count = 0;
+    
+    for (const std::unique_ptr<GridObject>& object : m_objects)
+    {
+        if (object == nullptr || object->IsDestroyed())
+        {
+            continue;
+        }
+        if (object->GetType() == type)
+        {
+            ++count;
+        }
+    }
+
+    return count;
+}
+
+int GridObjectManager::GetGeneratorCount() const
+{
+    return GetObjectCountByType(GridObjectType::Generator);
+}
+
+int GridObjectManager::GetComputerCount() const
+{
+    return GetObjectCountByType(GridObjectType::Computer);
+}
+
+int GridObjectManager::GetNetworkServerCount() const
+{
+    return GetObjectCountByType(GridObjectType::NetworkServer);
+}
+
+int GridObjectManager::GetRemainingTargetCount() const
+{
+    return GetGeneratorCount()
+        + GetComputerCount()
+        + GetNetworkServerCount();
 }
 
 // 破壊されたオブジェクトを削除

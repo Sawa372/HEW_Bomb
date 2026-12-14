@@ -21,6 +21,8 @@ enum class GridObjectType
     Floor,             // 床
                        //
     Wall,              // 壁
+
+    Stage              // ステージ
 };
 
 #endif // __GRID_OBJECT_TYPE_H__

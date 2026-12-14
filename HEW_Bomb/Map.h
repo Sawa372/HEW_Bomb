@@ -44,10 +44,12 @@ public:
         const DirectX::XMFLOAT3& rotation
     );
 
-    // 爆発範囲内のオブジェクトを処理し、オイル缶の追加爆発範囲を登録
+    // 爆発範囲内のオブジェクトを処理する
+    // 破壊された床の落下経路も記録する
     void ProcessExplosion(
         const std::vector<GridPosition>& positions,
-        std::vector<std::vector<GridPosition>>& outOilExplosionQueue
+        std::vector<std::vector<GridPosition>>& outOilExplosionQueue,
+        std::vector<GridPosition>* outFallingFloorPositions = nullptr
     );
 
     // エフェクト管理
@@ -104,6 +106,12 @@ public:
     bool SaveUndoState();
     bool RestoreUndoState();
     void DiscardUndoState();
+
+    // 破壊対象オブジェクトの個数取得
+    int GetGeneratorCount() const;
+    int GetComputerCount() const;
+    int GetNetworkServerCount() const;
+    int GetRemainingTargetCount() const;
 
 private:
     // ステージ作成

@@ -77,6 +77,9 @@ public:
     // プレイヤーモデルの回転角度を取得
     DirectX::XMFLOAT3 GetModelRotation() const;
 
+    // 選択中の爆弾取得
+    int GetSelectedBpmbIndex() const;
+
     // プレイヤーの向きと爆弾の回転から、最終的な設置回転角度を計算する
     DirectX::XMFLOAT3 ComputeBombPlacementRotation() const;
 
@@ -144,5 +147,8 @@ private:
 
     GridPosition m_savedPlayerPosBeforeDetonate;
     GridPosition m_savedPlacementPosBeforeDetonate;
+
+    // 起爆後、連鎖爆発の結果を待っているか
+    bool m_isDetonationResultPending;
     
 };

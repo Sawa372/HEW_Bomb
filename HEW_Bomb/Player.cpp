@@ -32,7 +32,9 @@ Player::Player()
     , m_isRotateXKeyReleased(true)
     , m_isRotateYKeyReleased(true)
     , m_pCamera(nullptr)
-	, m_bombRotation()
+    , m_pBomb(nullptr)
+    , m_bombRotation()
+    , m_isDetonationResultPending(false)
 {
     Controller::Initialize();
 }
@@ -64,6 +66,9 @@ void Player::Initialize(const GridPosition& startPos)
     m_playerPos = startPos;
     m_startPos = startPos;
     m_bombPlacementPosition = startPos;
+
+    // 起爆結果の待機状態を初期化
+    m_isDetonationResultPending = false;
 }
 
 //==================================================
@@ -371,13 +376,18 @@ void Player::Update(
                     m_savedPlacementPosBeforeDetonate =
                         m_bombPlacementPosition;
 
-                    //==================================
                     // 時間差連鎖爆発を開始
-
-                    if (!map.StartDetonationFromSpots(0.25f))
+                    if (map.StartDetonationFromSpots(0.25f))
+                    {
+                        // 起爆成功：連鎖爆発の結果待ち
+                        m_isDetonationResultPending = true;
+                    }
+                    else
                     {
                         // 開始失敗時は保存データを破棄
                         map.DiscardUndoState();
+
+                        m_isDetonationResultPending = false;
                     }
                 }
             }
@@ -393,7 +403,7 @@ void Player::Update(
    
 
     //==================================================
-    //  爆発中の死亡判定（1個ずつ爆発するたびに判定）
+    // 爆発中の死亡判定（1個ずつ爆発するたびに判定）
 
     const std::vector<GridPosition>& dangerousPositions =
         map.GetCurrentDangerousPositions();
@@ -405,16 +415,51 @@ void Player::Update(
             // 残機を1つ減らす
             m_nLife--;
 
-            // 起爆直前のMapに戻す（連鎖爆発も自動リセットされる）
+            // 爆発による死亡なので、起爆失敗判定は行わない
+            m_isDetonationResultPending = false;
+
+            // 起爆直前のMapに戻す
             if (map.RestoreUndoState())
             {
                 m_playerPos = m_savedPlayerPosBeforeDetonate;
-                m_bombPlacementPosition = m_savedPlacementPosBeforeDetonate;
+                m_bombPlacementPosition =
+                    m_savedPlacementPosBeforeDetonate;
             }
         }
-        else if (!map.IsDetonating())
+        else if (!map.IsDetonating() &&
+            !m_isDetonationResultPending)
         {
-            // すべての連鎖爆発が終わり、生存していたらUndoデータを破棄
+            // 結果待ちでない場合はUndoデータを破棄
+            map.DiscardUndoState();
+        }
+    }
+
+    //==================================================
+    // 起爆結果の判定
+
+    // 連鎖爆発がすべて終了したら判定
+    if (m_isDetonationResultPending && !map.IsDetonating())
+    {
+        // 結果判定は一度だけ実行
+        m_isDetonationResultPending = false;
+
+        // 破壊対象が残っている場合
+        if (map.GetRemainingTargetCount() > 0)
+        {
+            // 失敗！残機を1つ減らす
+            m_nLife--;
+
+            // 起爆直前の状態に戻す
+            if (map.RestoreUndoState())
+            {
+                m_playerPos = m_savedPlayerPosBeforeDetonate;
+                m_bombPlacementPosition =
+                    m_savedPlacementPosBeforeDetonate;
+            }
+        }
+        else
+        {
+            // 全対象を破壊できたのでUndoデータを破棄
             map.DiscardUndoState();
         }
     }
@@ -586,35 +631,31 @@ void Player::SetCamera(Camera* pCamera)
 
 //==================================================
 // プレイヤーの死亡判定
-
 bool Player::CheckDeath(
-    const std::vector<GridPosition>& dangerousPositions) const
+    const std::vector<GridPosition>& dangerousPositions
+) const
 {
-    // プレイヤーの当たり判定サイズを取得
-    DirectX::XMINT3 collisionSize = GetCollisionSize();
+    // プレイヤーの当たり判定サイズ
+    const int playerHeight = 2;
 
-    // プレイヤーが占有しているすべてのマスを確認
-    for (int y = 0; y < collisionSize.y; ++y)
+    // 危険な座標を確認
+    for (const GridPosition& position : dangerousPositions)
     {
-        for (int z = 0; z < collisionSize.z; ++z)
+        // X・Zが違う場合は無視
+        if (position.GetX() != m_playerPos.GetX() ||
+            position.GetZ() != m_playerPos.GetZ())
         {
-            for (int x = 0; x < collisionSize.x; ++x)
-            {
-                // プレイヤーが占有しているマスの座標
-                GridPosition playerCell(
-                    m_playerPos.GetX() + x,
-                    m_playerPos.GetY() + y,
-                    m_playerPos.GetZ() + z
-                );
+            continue;
+        }
 
-                // 爆発範囲と重なっているか確認
-                for (const GridPosition& position : dangerousPositions)
-                {
-                    if (position == playerCell)
-                    {
-                        return true;
-                    }
-                }
+        // プレイヤーの身体が占有しているY座標を確認
+        for (int y = 0; y < playerHeight; ++y)
+        {
+            int playerY = m_playerPos.GetY() + y;
+
+            if (position.GetY() == playerY)
+            {
+                return true;
             }
         }
     }
@@ -651,29 +692,34 @@ DirectX::XMFLOAT3 Player::GetModelRotation() const
     // Z+方向
     if (m_playerDirection.ZPlus)
     {
-        return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
+        return DirectX::XMFLOAT3(0.0f, 180.0f, 0.0f);
     }
 
     // X+方向
     if (m_playerDirection.XPlus)
     {
-        return DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f);
+        return DirectX::XMFLOAT3(0.0f, 270.0f, 0.0f);
     }
 
     // Z-方向
     if (m_playerDirection.ZMinus)
     {
-        return DirectX::XMFLOAT3(0.0f, 180.0f, 0.0f);
+        return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
     }
 
     // X-方向
     if (m_playerDirection.XMinus)
     {
-        return DirectX::XMFLOAT3(0.0f, 270.0f, 0.0f);
+        return DirectX::XMFLOAT3(0.0f, 90.0f, 0.0f);
     }
 
     // 初期方向
     return DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
+}
+
+int Player::GetSelectedBpmbIndex() const
+{
+    return m_selectedBombIndex;
 }
 
 // プレイヤーの向きと爆弾の回転から、最終的な設置回転角度を計算する

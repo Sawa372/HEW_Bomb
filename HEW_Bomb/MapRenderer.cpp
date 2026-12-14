@@ -22,6 +22,7 @@ MapRenderer::MapRenderer()
     , m_pOilModel(nullptr)
     , m_pFloorModel(nullptr)
     , m_pPlayerModel(nullptr)
+    , m_pstageModel(nullptr)
     , m_pCubeBombModel(nullptr)
     , m_pWideCubeBombModel(nullptr)
     , m_pCylinderBombModel(nullptr)
@@ -49,7 +50,7 @@ bool MapRenderer::Initialize()
     // 既存のモデルを解放して初期状態に戻す
     Clear();
     m_pWallModel = new Model();
-    if (!m_pWallModel->Load("Assets/Model/wall.fbx", 0.5f, Model::ZFlip))
+    if (!m_pWallModel->Load("Assets/Model/Obstaclle/Obstacle_01.fbx", 0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Wallモデルの読み込みに失敗しました。\ntree_forest.fbx", "Error", MB_OK);
         return false;
@@ -98,7 +99,13 @@ bool MapRenderer::Initialize()
     }
 
     m_pFloorModel = new Model();
-    if (!m_pFloorModel->Load("Assets/Model/Floor/floor_01.fbx",0.5f, Model::ZFlip))
+    if (!m_pFloorModel->Load("Assets/Model/floor.fbx",0.5f, Model::ZFlip))
+    {
+        MessageBoxA(nullptr, "Floorモデルの読み込みに失敗しました。\ntileMedium_forest.fbx", "Error", MB_OK);
+        return false;
+    }
+    m_pstageModel = new Model();
+    if (!m_pstageModel->Load("Assets/Model/Stage/stage_01.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Floorモデルの読み込みに失敗しました。\ntileMedium_forest.fbx", "Error", MB_OK);
         return false;
@@ -106,7 +113,7 @@ bool MapRenderer::Initialize()
 
     // プレイヤーモデル
     m_pPlayerModel = new Model();
-    if (!m_pPlayerModel->Load("Assets/Model/character03.fbx", 0.5f)) // パスは実際のファイル名に合わせる 高さ1ブロック"charactar.fbx" 高さ２ブロック"character112.fbx"
+    if (!m_pPlayerModel->Load("Assets/Model/character03.fbx", 0.5f, Model::ZFlip)) // パスは実際のファイル名に合わせる 高さ1ブロック"charactar.fbx" 高さ２ブロック"character112.fbx"
     {
         // エラー処理
         Clear();
@@ -291,6 +298,14 @@ void MapRenderer::Draw(
 
             case GridObjectType::Oil:
                 pModel = m_pOilModel;
+                break;
+
+            case GridObjectType::Floor:
+                pModel = m_pFloorModel;
+                break;
+            
+            case GridObjectType::Stage:
+                pModel = m_pstageModel;
                 break;
             }
 
@@ -588,58 +603,92 @@ void MapRenderer::DrawCollisionBounds(
         }
 
         //==================================================
-        // 2. グリッド上の占有範囲を計算
+        //  グリッド上の占有範囲を計算
+        //==================================================
+        // 実際に占有しているセルから範囲を取得
 
-        // X・Zは中心基準、Yは底面基準
-        int minX =
-            object->GetPosition().GetX()
-            - (size.x - 1) / 2;
+        GridPosition collisionMin;
+        GridPosition collisionMax;
 
-        int minY =
-            object->GetPosition().GetY();
+        bool foundOccupiedCell = false;
 
-        int minZ =
-            object->GetPosition().GetZ()
-            - (size.z - 1) / 2;
+        // グリッド内の占有セルを確認
+        for (const GridCell& occupiedCell : cells)
+        {
+            if (!occupiedCell.IsSolidOccupied())
+            {
+                continue;
+            }
 
-        int maxX = minX + size.x - 1;
-        int maxY = minY + size.y - 1;
-        int maxZ = minZ + size.z - 1;
+            // このオブジェクトが占有しているセルだけ取得
+            if (occupiedCell.GetSolidOwnerPosition() !=
+                object->GetPosition())
+            {
+                continue;
+            }
 
-        GridPosition minPosition(minX, minY, minZ);
-        GridPosition maxPosition(maxX, maxY, maxZ);
+            const GridPosition& p = occupiedCell.GetPosition();
 
+            if (!foundOccupiedCell)
+            {
+                collisionMin = p;
+                collisionMax = p;
+                foundOccupiedCell = true;
+            }
+            else
+            {
+                collisionMin.Set(
+                    (std::min)(collisionMin.GetX(), p.GetX()),
+                    (std::min)(collisionMin.GetY(), p.GetY()),
+                    (std::min)(collisionMin.GetZ(), p.GetZ())
+                );
+
+                collisionMax.Set(
+                    (std::max)(collisionMax.GetX(), p.GetX()),
+                    (std::max)(collisionMax.GetY(), p.GetY()),
+                    (std::max)(collisionMax.GetZ(), p.GetZ())
+                );
+            }
+        }
+
+        if (!foundOccupiedCell)
+        {
+            continue;
+        }
         //==================================================
         // 3. ワールド座標に変換
 
         DirectX::XMFLOAT3 minWorld;
         DirectX::XMFLOAT3 maxWorld;
 
-        if (!grid.GridToWorld(minPosition, minWorld) ||
-            !grid.GridToWorld(maxPosition, maxWorld))
+        if (!grid.GridToWorld(collisionMin, minWorld) ||
+            !grid.GridToWorld(collisionMax, maxWorld))
         {
             continue;
         }
 
-        // 1マスの半分
+        // X・Z方向はセル中心基準
         float halfX = cellSize.x * 0.5f;
-        float halfY = cellSize.y;
         float halfZ = cellSize.z * 0.5f;
 
+        // Y方向は底面基準
+        float bottomY = minWorld.y;
+        float topY = maxWorld.y + cellSize.y;
+
         //==================================================
-        // 4. 直方体の8頂点を作成
+        // 直方体の8頂点を作成
 
         DirectX::XMFLOAT3 corners[8] =
         {
-            { minWorld.x - halfX, minWorld.y - halfY, minWorld.z - halfZ },
-            { maxWorld.x + halfX, minWorld.y - halfY, minWorld.z - halfZ },
-            { maxWorld.x + halfX, maxWorld.y + halfY, minWorld.z - halfZ },
-            { minWorld.x - halfX, maxWorld.y + halfY, minWorld.z - halfZ },
+            { minWorld.x - halfX, bottomY, minWorld.z - halfZ },
+            { maxWorld.x + halfX, bottomY, minWorld.z - halfZ },
+            { maxWorld.x + halfX, topY,    minWorld.z - halfZ },
+            { minWorld.x - halfX, topY,    minWorld.z - halfZ },
 
-            { minWorld.x - halfX, minWorld.y - halfY, maxWorld.z + halfZ },
-            { maxWorld.x + halfX, minWorld.y - halfY, maxWorld.z + halfZ },
-            { maxWorld.x + halfX, maxWorld.y + halfY, maxWorld.z + halfZ },
-            { minWorld.x - halfX, maxWorld.y + halfY, maxWorld.z + halfZ }
+            { minWorld.x - halfX, bottomY, maxWorld.z + halfZ },
+            { maxWorld.x + halfX, bottomY, maxWorld.z + halfZ },
+            { maxWorld.x + halfX, topY,    maxWorld.z + halfZ },
+            { minWorld.x - halfX, topY,    maxWorld.z + halfZ }
         };
 
         //==================================================

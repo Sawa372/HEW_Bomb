@@ -31,4 +31,6 @@ public:
 	DirectX::XMFLOAT3 GetPos();
 	// 注視点の取得
 	DirectX::XMFLOAT3 GetLook();
+	// 上方ベクトルの取得
+	DirectX::XMFLOAT3 GetUp();
 };

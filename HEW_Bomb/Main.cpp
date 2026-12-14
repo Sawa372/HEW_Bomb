@@ -5,12 +5,29 @@
 #include "Sprite.h"
 #include "Input.h"
 #include "SceneGame.h"
+#include "SceneTitle.h"
 #include "Defines.h"
 #include "ShaderList.h"
+#include "SpriteDrawer.h"
 
 //--- グローバル変数
-Scene* g_pScene;
+Scene* g_pScene = nullptr;
 
+// シーン切り替え
+static void ApplySceneChange()
+{
+	if (g_pScene == nullptr)
+	{
+		return;
+	}
+	Scene* pNextScene = g_pScene->GetNextScene();
+	if (pNextScene != nullptr)
+	{
+		g_pScene->ClearNextScene();
+		delete g_pScene;
+		g_pScene = pNextScene;
+	}
+}
 HRESULT Init(HWND hWnd, UINT width, UINT height)
 {
 	HRESULT hr;
@@ -23,9 +40,11 @@ HRESULT Init(HWND hWnd, UINT width, UINT height)
 	Sprite::Init();
 	InitInput();
 	ShaderList::Init();
+	// SpriteDrawerの初期化
+	InitSpriteDrawer(GetDevice(), GetContext(), SCREEN_WIDTH, SCREEN_HEIGHT);
 
 	// シーン
-	g_pScene = new SceneGame();
+	g_pScene = new SceneTitle();
 
 	return hr;
 }
@@ -39,12 +58,14 @@ void Uninit()
 	Sprite::Uninit();
 	Geometory::Uninit();
 	UninitDirectX();
+	UninitSpriteDrawer();
 }
 
 void Update()
 {
 	UpdateInput();
 	g_pScene->RootUpdate();
+	ApplySceneChange();
 }
 
 void Draw()

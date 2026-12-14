@@ -32,6 +32,15 @@ public:
     // 管理しているオブジェクトの数を取得
     int GetObjectCount() const;
 
+    // 指定した種類の生存オブジェクト数を取得
+    int GetObjectCountByType(GridObjectType type) const;
+
+    // 破壊対象オブジェクト(Generator/Computer/NetworkServer)の個数取得
+    int GetGeneratorCount() const;
+    int GetComputerCount() const;
+    int GetNetworkServerCount() const;
+    int GetRemainingTargetCount() const;
+
     // 指定した位置の床オブジェクトを取得
     GridObject* GetFloorAt(const GridPosition& position);
 
