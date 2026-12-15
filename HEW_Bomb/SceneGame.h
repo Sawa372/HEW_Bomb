@@ -82,6 +82,17 @@ private:
 
     // 背景
     BackGround* m_pBg;
+
+    //==================================================
+    // プレイヤー縦移動用
+
+    float m_cameraFollowDelayTimer; // 残り待機時間
+
+    float m_pendingTargetY; // 待機後に反映する目標Y座標
+
+    float m_lastPlayerWorldY; // 直前のプレイヤーY座標
+    
+    bool m_hasPendingCameraY; // 反映待ちがあるか
 };
 
 #endif

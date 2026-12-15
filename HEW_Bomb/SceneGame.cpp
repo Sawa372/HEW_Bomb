@@ -30,6 +30,10 @@ SceneGame::SceneGame()
     , m_isGameOver(false)
     , m_requestedTitle(false)
     , m_pBg(nullptr)
+    , m_cameraFollowDelayTimer(0.0f)
+    , m_pendingTargetY(0.0f)
+    , m_lastPlayerWorldY(0.0f)
+    , m_hasPendingCameraY(false)
 {
 
     //==================================================
@@ -339,16 +343,13 @@ void SceneGame::Update()
     DirectX::XMFLOAT3 playerWorldPos;
     CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
 
-    if (m_map.GetGridManager().GridToWorld(
-        m_player.PlayerGetPosition(),
-        playerWorldPos))
-    {
-        pCamera->SetTargetY(playerWorldPos.y);
-    }
+
 
 
     //==================================================
     // カメラの更新
+
+    pCamera = static_cast<CameraDebug*>(m_pCamera);
 
     if (pCamera != nullptr)
     {
@@ -356,7 +357,25 @@ void SceneGame::Update()
             m_player.PlayerGetPosition(),
             playerWorldPos))
         {
-            pCamera->SetTargetY(playerWorldPos.y);
+            // プレイヤーの高さが変化したら、1秒の待機タイマーをリセット
+            if (std::fabs(playerWorldPos.y - m_lastPlayerWorldY) > 1e-4f)
+            {
+                m_lastPlayerWorldY = playerWorldPos.y;
+                m_pendingTargetY = playerWorldPos.y;
+                m_cameraFollowDelayTimer = 1.0f; // 1秒停止してから追従開始
+                m_hasPendingCameraY = true;
+            }
+        }
+
+        if (m_hasPendingCameraY)
+        {
+            m_cameraFollowDelayTimer -= deltaTime;
+            if (m_cameraFollowDelayTimer <= 0.0f)
+            {
+                m_cameraFollowDelayTimer = 0.0f;
+                m_hasPendingCameraY = false;
+                pCamera->SetTargetY(m_pendingTargetY);
+            }
         }
 
         pCamera->Update(deltaTime);
@@ -412,7 +431,6 @@ void SceneGame::Draw()
     Geometory::SetProjection(
         m_pCamera->GetProjectionMatrix()
     );
-
 
     //==================================================
     // マップの描画
