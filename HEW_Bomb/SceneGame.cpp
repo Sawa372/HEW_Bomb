@@ -32,6 +32,7 @@ SceneGame::SceneGame()
     , m_requestedTitle(false)
     , m_pBg(nullptr)
     , m_pDeathDirection(nullptr)
+    , m_pSFade(nullptr)
 {
 
     //==================================================
@@ -128,6 +129,8 @@ SceneGame::SceneGame()
     FadeManager::Get().OnGameSceneEntered();
 
     m_pBg = new BackGround;
+
+    m_pSFade = new ScreenFade;
 }
 
 
@@ -136,6 +139,12 @@ SceneGame::SceneGame()
 
 SceneGame::~SceneGame()
 {
+    if (m_pSFade)
+    {
+        delete m_pSFade;
+        m_pSFade = nullptr;
+    }
+
     if (m_pBg)
     {
         delete m_pBg;
@@ -177,17 +186,6 @@ SceneGame::~SceneGame()
 // 更新処理
 void SceneGame::Update()
 {
-    //// エフェクトの再生
-    //if (IsKeyPress(VK_RETURN))
-    //{
-    //    Effekseer::Handle m_BombHandle = m_pEffect->Play("Bomef.efkefc", 0.0f, 0.0f, 0.0f);
-    //    DirectX::XMFLOAT3 pos = { 0.0, 0.0f, 4.0f }; // 動かしたい座標
-    //    DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f }; // 回転角度（度）
-    //    DirectX::XMFLOAT3 scale = { 0.5f, 0.5f, 0.5f }; // 大きさ
-    //    m_pEffect->SetTransform(m_BombHandle, pos, rot, scale);
-    //}
-    m_pEffect->Update();
-
     //if (IsKeyTrigger(VK_RETURN))
     //{
     //   Effekseer::Handle m_laserHandle = m_effectManager.Play("Bomef.efkefc", 0.0f, 0.0f, 0.0f);
@@ -336,14 +334,21 @@ void SceneGame::Update()
             std::string message =
                 deathReason + "\n残り残機：" + std::to_string(lifeAfter);
 
-            m_pDeathDirection->Start(2.0f);
-
+            
             MessageBoxA(
                 nullptr,
                 message.c_str(),
                 "死亡",
                 MB_OK
             );
+
+            if (m_pDeathDirection)
+            {
+                // 例: 1.2秒点滅 → 0.8秒ハートが減った状態で待機 → ゲームへ戻る
+                m_pDeathDirection->Start(lifeBefore, lifeAfter, 1.2f, 0.8f);
+            }
+
+           
         }
     }
 
@@ -502,10 +507,11 @@ void SceneGame::Draw()
     m_pLifeUI->Draw();
     m_pMenuUI->Draw();
 
+    m_pDeathDirection->Draw();
+
     // 円形フェード描画（2D UIの最前面）
     FadeManager::Get().Draw2D(1280.0f, 720.0f);
 
-    //m_pDeathDirection->Draw();
 }
 
 Effect* SceneGame::GetEffect()

@@ -22,6 +22,7 @@
 
 #include "BackGround.h"
 #include "DeathDirection.h"
+#include "ScreenFade.h"
 
 class SceneGame : public Scene
 {
@@ -53,6 +54,9 @@ private:
 
     // Direction
     DeathDirection* m_pDeathDirection;
+    bool m_isDeathSequenceActive = false;
+    int m_pendingLifeAfter = 0;
+    std::string m_lastDeathReason;
 
     //==================================================
     // ÉQÅ[ÉÄä«óù
@@ -85,6 +89,8 @@ private:
 
     // îwåi
     BackGround* m_pBg;
+
+    ScreenFade* m_pSFade;
 };
 
 #endif

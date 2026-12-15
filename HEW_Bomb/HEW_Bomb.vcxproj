@@ -168,6 +168,7 @@
     <ClCompile Include="Explosion.cpp" />
     <ClCompile Include="ExplosionRangeRenderer.cpp" />
     <ClCompile Include="Floor.cpp" />
+    <ClCompile Include="GameOverDirection.cpp" />
     <ClCompile Include="Generator.cpp" />
     <ClCompile Include="Geometory.cpp" />
     <ClCompile Include="Goal.cpp" />
@@ -231,6 +232,7 @@
     <ClInclude Include="ExplosionRangeRenderer.h" />
     <ClInclude Include="FadeManager.h" />
     <ClInclude Include="Floor.h" />
+    <ClInclude Include="GameOverDirection.h" />
     <ClInclude Include="Generator.h" />
     <ClInclude Include="Geometory.h" />
     <ClInclude Include="Goal.h" />
