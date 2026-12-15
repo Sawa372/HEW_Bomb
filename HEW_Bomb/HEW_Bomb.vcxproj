@@ -151,7 +151,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
-    <ClCompile Include="..\..\..\..\..\HAL\DX21\授業\DX21_AT12x99_Game\DX21_AT12B23_Game\Sound.cpp" />
+    <ClCompile Include="Sound.cpp" />
     <ClCompile Include="BackGround.cpp" />
     <ClCompile Include="bomb.cpp" />
     <ClCompile Include="BombInventory.cpp" />
@@ -212,7 +212,7 @@
     <ClCompile Include="_model.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\..\..\..\HAL\DX21\授業\DX21_AT12x99_Game\DX21_AT12B23_Game\Sound.h" />
+    <ClInclude Include="Sound.h" />
     <ClInclude Include="BackGround.h" />
     <ClInclude Include="Bomb.h" />
     <ClInclude Include="BombInventory.h" />
