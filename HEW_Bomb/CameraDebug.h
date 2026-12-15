@@ -22,6 +22,10 @@ private:
 	float m_shakeDuration;  // 揺れの総時間（秒）
 	float m_shakeMagnitude; // 揺れの最大振幅
 
+	// 縦移動用
+	float m_targetLookY;
+	float m_followSpeedY;
+
 public:
 	// コンストラクタ
 	CameraDebug();

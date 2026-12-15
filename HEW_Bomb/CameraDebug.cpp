@@ -1,6 +1,7 @@
 #include "CameraDebug.h"
 #include "controller.h"
 #include <cstdlib> // rand()
+#include <cmath>
 
 CameraDebug::CameraDebug()
 	:m_radXZ(DirectX::XMConvertToRadians(-45.0f))
@@ -15,6 +16,8 @@ CameraDebug::CameraDebug()
 	, m_shakeTimer(0.0f)
 	, m_shakeDuration(0.0f)
 	, m_shakeMagnitude(0.0f)
+	, m_targetLookY(0.0f)
+	, m_followSpeedY(6.0f)
 {
 	// 注視点：マップ中央
 	m_look = DirectX::XMFLOAT3(0.0f, 0.0f, 0.0f);
@@ -32,7 +35,7 @@ CameraDebug::~CameraDebug()
 
 void CameraDebug::SetTargetY(float y)
 {
-	m_look.y = y;
+	m_targetLookY = y;
 }
 
 void CameraDebug::CameraShake(float duration, float magnitude)
@@ -55,6 +58,13 @@ void CameraDebug::Update()
 
 void CameraDebug::Update(float deltaTime)
 {
+	if (deltaTime > 0.0f)
+	{
+		const float followSpeedY = 6.0f; // 小さいほど遅れて追従
+		const float t = 1.0f - std::exp(-followSpeedY * deltaTime);
+		m_look.y += (m_targetLookY - m_look.y) * t;
+	}
+
 	const float speed = METER(1.5f) / fFPS;
 
 	if (IsKeyPress('D') || Controller::GetRightStickDirection() == StickRight) { m_radXZ += speed; }

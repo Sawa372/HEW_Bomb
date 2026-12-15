@@ -349,8 +349,18 @@ void SceneGame::Update()
 
     //==================================================
     // カメラの更新
-    m_pCamera->Update();
 
+    if (pCamera != nullptr)
+    {
+        if (m_map.GetGridManager().GridToWorld(
+            m_player.PlayerGetPosition(),
+            playerWorldPos))
+        {
+            pCamera->SetTargetY(playerWorldPos.y);
+        }
+
+        pCamera->Update(deltaTime);
+    }
 
     //==================================================
     // 爆発範囲プレビューの更新
