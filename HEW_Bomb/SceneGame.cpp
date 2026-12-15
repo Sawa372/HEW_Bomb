@@ -249,7 +249,7 @@ void SceneGame::Update()
     // ŽcŠîUI‚ÌXV
     if (m_pLifeUI)
     {
-        m_pLifeUI->Update(m_player.GetLife());
+        m_pLifeUI->Update(deltaTime, m_player.GetLife());
     }
 
     int lifeAfter = m_player.GetLife();
@@ -465,7 +465,7 @@ void SceneGame::Draw()
     m_pHasBombUI->DrawFrame();
     m_pHasBombUI->DrawStockBomb(m_player.GetSelectedBpmbIndex());
     m_pHasBombUI->DrawCountBomb(m_bombInventory);
-    m_pLifeUI->DrawDeco();
+    //m_pLifeUI->DrawDeco();
     m_pLifeUI->Draw();
     m_pMenuUI->Draw();
 
