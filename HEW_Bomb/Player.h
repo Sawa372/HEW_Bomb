@@ -83,6 +83,14 @@ public:
     // プレイヤーの向きと爆弾の回転から、最終的な設置回転角度を計算する
     DirectX::XMFLOAT3 ComputeBombPlacementRotation() const;
 
+    void StartSlide(const GridManager& gridManager, const GridPosition& fromGrid, const GridPosition& toGrid);
+
+    void UpdateSlide(float dt);
+
+    bool IsSliding() const;
+
+    const DirectX::XMFLOAT3& GetVisualWorldPos() const;
+
 private:
 
     //==================================================
@@ -151,4 +159,20 @@ private:
     // 起爆後、連鎖爆発の結果を待っているか
     bool m_isDetonationResultPending;
     
+
+    //==================================================
+    // プレイヤースライド移動用
+
+    bool m_isSliding = false;
+
+    float m_slideElapsed = 0.0f;
+
+    float m_slideDuration = 0.12f; // スライド時間（秒）
+
+    DirectX::XMFLOAT3 m_slideStartPos;
+
+    DirectX::XMFLOAT3 m_slideTargetPos;
+
+    DirectX::XMFLOAT3 m_visualWorldPos;
+
 };

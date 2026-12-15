@@ -16,7 +16,7 @@
 // コンストラクタ
 
 Player::Player()
-    : m_playerDirection{false, false, true, false}
+    : m_playerDirection{ false, false, true, false }
     , m_playerPos(0, 0, 0)
     , m_nLife(3)
     , m_startPos(0, 0, 0)
@@ -35,6 +35,12 @@ Player::Player()
     , m_pBomb(nullptr)
     , m_bombRotation()
     , m_isDetonationResultPending(false)
+    , m_isSliding(false)
+    , m_slideElapsed(0.0f)
+    , m_slideDuration(0.0f)
+    , m_slideStartPos{ 0.0f, 0.0f, 0.0f }
+    , m_slideTargetPos{ 0.0f, 0.0f, 0.0f }
+    , m_visualWorldPos{ 0.0f, 0.0f, 0.0f }
 {
     Controller::Initialize();
 }
@@ -191,16 +197,41 @@ void Player::Update(
             (stepZ == 1 && m_playerDirection.ZPlus) ||
             (stepZ == -1 && m_playerDirection.ZMinus);
 
-        if (isSameDir)
+        // スライド中は新規移動を行わない（向き変更も止める場合は !m_isSliding で全体を囲う）
+        if (!m_isSliding && isKeyPressed)
         {
-            nextPos = m_playerPos + GridPosition(stepX, 0, stepZ);
+            // ... stepX / stepZ 決定と isSameDir 判定 ...
+
+            if (isSameDir)
+            {
+                nextPos = m_playerPos + GridPosition(stepX, 0, stepZ);
+            }
+            else
+            {
+                m_playerDirection.XPlus = (stepX == 1);
+                m_playerDirection.XMinus = (stepX == -1);
+                m_playerDirection.ZPlus = (stepZ == 1);
+                m_playerDirection.ZMinus = (stepZ == -1);
+            }
         }
-        else
+
+        // 実際の移動確定時（m_isSliding が false のときのみ実行）
+        if (!m_isSliding && isKeyPressed && m_isKeyReleased)
         {
-            m_playerDirection.XPlus = (stepX == 1);
-            m_playerDirection.XMinus = (stepX == -1);
-            m_playerDirection.ZPlus = (stepZ == 1);
-            m_playerDirection.ZMinus = (stepZ == -1);
+            if (nextPos != m_playerPos && gridCollision.CanMove(nextPos))
+            {
+                const GridPosition prevPos = m_playerPos;
+                if (gridManager.MovePlayer(m_playerPos, nextPos))
+                {
+                    m_playerPos = nextPos;
+                    StartSlide(gridManager, prevPos, m_playerPos);
+                }
+            }
+            m_isKeyReleased = false;
+        }
+        else if (!isKeyPressed)
+        {
+            m_isKeyReleased = true;
         }
     }
 
@@ -751,4 +782,56 @@ DirectX::XMFLOAT3 Player::ComputeBombPlacementRotation() const
     result.z = euler.z;
 
     return result;
+}
+
+void Player::StartSlide(const GridManager& gridManager, const GridPosition& fromGrid, const GridPosition& toGrid)
+{
+    DirectX::XMFLOAT3 startWorld{};
+    DirectX::XMFLOAT3 targetWorld{};
+
+    if (!gridManager.GridToWorld(fromGrid, startWorld) ||
+        !gridManager.GridToWorld(toGrid, targetWorld))
+    {
+        if (gridManager.GridToWorld(toGrid, targetWorld))
+        {
+            m_visualWorldPos = targetWorld;
+        }
+        m_isSliding = false;
+        return;
+    }
+
+    m_slideStartPos = startWorld;
+    m_slideTargetPos = targetWorld;
+    m_slideElapsed = 0.0f;
+    m_isSliding = true;
+}
+
+void Player::UpdateSlide(float dt)
+{
+    if (!m_isSliding)
+    {
+        return;
+    }
+
+    m_slideElapsed += dt;
+    float t = (m_slideDuration > 0.0f) ? (m_slideElapsed / m_slideDuration) : 1.0f;
+    if (t >= 1.0f)
+    {
+        t = 1.0f;
+        m_isSliding = false;
+    }
+
+    m_visualWorldPos.x = m_slideStartPos.x + (m_slideTargetPos.x - m_slideStartPos.x) * t;
+    m_visualWorldPos.y = m_slideStartPos.y + (m_slideTargetPos.y - m_slideStartPos.y) * t;
+    m_visualWorldPos.z = m_slideStartPos.z + (m_slideTargetPos.z - m_slideStartPos.z) * t;
+}
+
+bool Player::IsSliding() const
+{
+    return m_isSliding;
+}
+
+const DirectX::XMFLOAT3& Player::GetVisualWorldPos() const
+{
+    return m_visualWorldPos;
 }
