@@ -1,6 +1,7 @@
 #include "HasBombUI.h"
 #include "DirectXMath.h"
 #include "Sprite.h"
+#include "Defines.h"
 
 namespace
 {
@@ -151,8 +152,8 @@ void HasBombUI::Update()
 
 void HasBombUI::DrawFrame()
 {
-	DirectX::XMFLOAT2 pos = { 350.0f, -650.0f };
-	DirectX::XMFLOAT2 size = { 650.0f, 115.0f };
+	DirectX::XMFLOAT2 pos = { SCREEN_WIDTH * 0.5f, -SCREEN_HEIGHT * 0.5f };
+	DirectX::XMFLOAT2 size = { SCREEN_WIDTH, SCREEN_HEIGHT };
 	Texture* pTexture = m_pBombInventoryTex;
 
 	// スプライトのワールド行列を計算
@@ -176,9 +177,9 @@ void HasBombUI::DrawFrame()
 
 void HasBombUI::DrawStockBomb(int selectedIndex)
 {
-	const float posX = 90.0f;
-	const float posY = -655.0f;
-	const float stepX = 85.0f;
+	const float posX = 80.0f;
+	const float posY = -660.0f;
+	const float stepX = 99.0f;
 
 	const DirectX::XMFLOAT2 normalSize = { 75.0f, 75.0f };
 	const DirectX::XMFLOAT2 selectedSize = { 95.0f, 95.0f };
@@ -224,8 +225,8 @@ void HasBombUI::DrawStockBomb(int selectedIndex)
 
 	if (m_pOptionFrame && selectedIndex >= 0 && selectedIndex < bombCount)
 	{
-		DirectX::XMFLOAT2 framePos = { posX + stepX * selectedIndex, posY };
-		DirectX::XMFLOAT2 frameSize = { 92.0f, 92.0f };
+		DirectX::XMFLOAT2 framePos = { SCREEN_WIDTH * 0.5f + stepX * selectedIndex, - SCREEN_HEIGHT * 0.5f };
+		DirectX::XMFLOAT2 frameSize = { SCREEN_WIDTH, SCREEN_HEIGHT };
 
 		DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(framePos.x, framePos.y, 0.0f);
 		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(1.0f, -1.0f, 1.0f);
@@ -259,10 +260,10 @@ void HasBombUI::DrawCountBomb(const BombInventory& inventory)
 		1.0f / static_cast<float>(splitY)
 	};
 
-	const float posX = 110.0f;
-	const float posY = -690.0f;
-	const float stepX = 85.0f;
-	const DirectX::XMFLOAT2 countSize = { 60.0f, 40.0f };
+	const float posX = 98.0f;
+	const float posY = -693.0f;
+	const float stepX = 99.0f;
+	const DirectX::XMFLOAT2 countSize = { 55.0f, 40.0f };
 
 	for (int i = 0; i < kBombTypeCount; ++i)
 	{

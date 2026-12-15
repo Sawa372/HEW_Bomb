@@ -9,6 +9,7 @@ public:
 	void Update();
 	void Draw();
 
-private:
 	Texture* m_pMenutex;
+	Texture* m_pFrametex;
+	Texture* m_pStorytex;
 };

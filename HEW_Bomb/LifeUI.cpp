@@ -1,6 +1,7 @@
 #include "LifeUI.h"
 #include "DirectXMath.h"
 #include "Sprite.h"
+#include "Defines.h"
 
 LifeUI::LifeUI()
 	: m_pLife3Tex(nullptr)
@@ -88,8 +89,8 @@ void LifeUI::Update(int life)
 void LifeUI::Draw()
 {
 	// 画面に合わせた位置とサイズを設定
-	DirectX::XMFLOAT2 pos = { 160.0f,-100.0f };
-	DirectX::XMFLOAT2 size = { 250.0f, 100.0f };
+	DirectX::XMFLOAT2 pos = { SCREEN_WIDTH * 0.5f, - SCREEN_HEIGHT * 0.5f };
+	DirectX::XMFLOAT2 size = { SCREEN_WIDTH, SCREEN_HEIGHT};
 	Texture* pTexture[] = { m_pLife3Tex, m_pLife2Tex, m_pLife1Tex, m_pLife0Tex};
 
 	int texIndex = 3 - m_life;
@@ -120,7 +121,7 @@ void LifeUI::Draw()
 void LifeUI::DrawDeco()
 {
 	// 画面に合わせた位置とサイズを設定
-	DirectX::XMFLOAT2 pos = { 140.0f,-100.0f };
+	DirectX::XMFLOAT2 pos = { 126.0f,-50.0f };
 	DirectX::XMFLOAT2 size = { 250.0f, 100.0f };
 	Texture* pTexture = m_pDecolationTex;
 

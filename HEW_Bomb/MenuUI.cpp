@@ -1,6 +1,7 @@
 #include "MenuUI.h"
 #include <DirectXMath.h>
 #include "Sprite.h"
+#include "Defines.h"
 
 MenuUI::MenuUI()
 	:m_pMenutex(nullptr)
@@ -29,8 +30,8 @@ void MenuUI::Update()
 void MenuUI::Draw()
 {
 	// 画面に合わせた位置とサイズを設定
-	DirectX::XMFLOAT2 pos = { 1200.0f,-60.0f };
-	DirectX::XMFLOAT2 size = { 80.0f, 80.0f };
+	DirectX::XMFLOAT2 pos = { SCREEN_WIDTH * 0.5f, - SCREEN_HEIGHT * 0.5f };
+	DirectX::XMFLOAT2 size = { SCREEN_WIDTH, SCREEN_HEIGHT };
 	Texture* pTexture = m_pMenutex;
 
 	// スプライトのワールド行列を計算
