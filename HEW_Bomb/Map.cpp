@@ -353,21 +353,21 @@ bool Map::CreateStage()
         return false;
     }
 
-    //// Pillar
-    //if (!RegisterStageObject(
-    //    GridObjectType::Pillar,
-    //    GridPosition(4, 0, 4)))
-    //{
-    //    return false;
-    //}
+    // Pillar
+    if (!RegisterStageObject(
+        GridObjectType::Pillar,
+        GridPosition(4, 0, 4)))
+    {
+        return false;
+    }
 
-    //// OilCan
-    //if (!RegisterStageObject(
-    //    GridObjectType::OilCan,
-    //    GridPosition(1, 0, -4)))
-    //{
-    //    return false;
-    //}
+    // OilCan
+    if (!RegisterStageObject(
+        GridObjectType::OilCan,
+        GridPosition(1, 0, -4)))
+    {
+        return false;
+    }
 
     //// Oil
     //if (!RegisterStageObject(

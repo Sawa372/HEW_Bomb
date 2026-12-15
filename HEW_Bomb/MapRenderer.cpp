@@ -10,6 +10,8 @@
 #include <ShaderList.h>
 #include <Windows.h>
 #include <algorithm>
+#include <cmath>
+#include <set>
 
 // コンストラクタ
 MapRenderer::MapRenderer()
@@ -157,6 +159,22 @@ bool MapRenderer::Initialize()
     return true;
 }
 
+// 描画状態の更新
+
+void MapRenderer::Update(float deltaTime)
+{
+    // 点滅時間を進める
+    m_blinkTimer += deltaTime * 3.0f;
+
+    // 0～2πの範囲に収める
+    const float twoPi = 2 * 3.1415926535f;
+
+    if (m_blinkTimer >= twoPi)
+    {
+        m_blinkTimer = std::fmod(m_blinkTimer, twoPi);
+    }
+}
+
 
 // 爆弾モデルの読み込み
 bool MapRenderer::LoadBombModel(
@@ -212,6 +230,58 @@ void MapRenderer::Draw(
 {
     // GridManagerを取得
     const GridManager& grid = map.GetGridManager();
+
+    // 爆発範囲のキャッシュを更新
+    m_explosionRangeRenderer.Update(map);
+
+    // 爆発範囲内にあるオブジェクトを取得
+
+    std::set<const GridObject*> dangerousObjects;
+
+    // 現在選択中の爆弾の爆発範囲を取得
+    const std::vector<GridPosition>& affectedPositions =
+        m_explosionRangeRenderer.GetPreviewAffectedPositions(grid);
+
+    // 爆発範囲に含まれるマスを確認
+    for (const GridPosition& position : affectedPositions)
+    {
+        // そのマスにあるオブジェクトを取得
+        const GridObject* pObject = map.GetObjectAt(position);
+
+        // オブジェクトが存在すれば登録
+        if (pObject != nullptr)
+        {
+            dangerousObjects.insert(pObject);
+        }
+    }
+
+    // 設置済み爆弾の範囲内にあるオブジェクトを取得
+
+    std::set<const GridObject*> placedDangerousObjects;
+
+    // 設置済み爆弾すべての爆発範囲を取得
+    const std::vector<GridPosition>& placedPositions =
+        m_explosionRangeRenderer.GetPlacedBombAffectedPositions();
+
+    // 爆発範囲に含まれるマスを確認
+    for (const GridPosition& position : placedPositions)
+    {
+        const GridObject* pObject = map.GetObjectAt(position);
+
+        if (pObject != nullptr)
+        {
+            placedDangerousObjects.insert(pObject);
+        }
+    }
+
+    // 赤色の点滅強度
+
+    const float blinkValue =
+        (std::sin(m_blinkTimer) + 1.0f) * 0.5f;
+
+    // 0.0～0.5の間で点滅
+    const float redIntensity =
+        0.0f + blinkValue * 0.5f;
 
     // カメラの設定
 
@@ -315,11 +385,25 @@ void MapRenderer::Draw(
 
             if (object != nullptr)
             {
-                // オブジェクトの回転を取得して描画
+                // 設置前の爆弾の範囲に入っているか
+                const bool isPreviewDangerous =
+                    dangerousObjects.find(object) != dangerousObjects.end();
+
+                // 設置済み爆弾の範囲に入っているか
+                const bool isPlacedDangerous =
+                    placedDangerousObjects.find(object) != placedDangerousObjects.end();
+
+                // 描画
                 DrawModel(
                     pModel,
                     worldPosition,
-                    object->GetRotation()
+                    object->GetRotation(),
+
+                    // プレビュー範囲なら赤く点滅
+                    isPreviewDangerous ? redIntensity : 0.0f,
+
+                    // 設置済み範囲なら薄い赤
+                    (!isPreviewDangerous && isPlacedDangerous) ? 0.45f : 0.0f
                 );
             }
             else
@@ -387,7 +471,7 @@ void MapRenderer::Draw(
 
                 // 爆弾の描画位置
                 DirectX::XMFLOAT3 bombPosition = worldPosition;
-                
+
                 // 爆弾の回転を取得
                 const DirectX::XMFLOAT3& rotation =
                     pBomb->GetRotation();
@@ -400,12 +484,7 @@ void MapRenderer::Draw(
                 );
             }
         }
-      
     }
-    //==================================================
-    // 爆発範囲の描画
-    // マップ全体の描画が終わってから一度だけ実行
-
 
     //==================================================
     // 当たり判定デバッグ表示
@@ -751,7 +830,9 @@ void MapRenderer::DrawModel(
 void MapRenderer::DrawModel(
     Model* pModel,
     const DirectX::XMFLOAT3& worldPosition,
-    const DirectX::XMFLOAT3& rotation)
+    const DirectX::XMFLOAT3& rotation,
+    float redIntensity,
+    float orangeIntensity)
 {
     if (pModel == nullptr)
     {
@@ -853,6 +934,37 @@ void MapRenderer::DrawModel(
 
         Model::Material material =
             *pModel->GetMaterial(mesh->materialID);
+
+        // 危険オブジェクトの赤色表示
+
+        // 設置前：赤色
+        if (redIntensity > 0.0f)
+        {
+            material.diffuse.x +=
+                (1.0f - material.diffuse.x) * redIntensity;
+
+            material.diffuse.y *= (1.0f - redIntensity);
+            material.diffuse.z *= (1.0f - redIntensity);
+        }
+        // 設置済み：薄いオレンジ色
+        else if (orangeIntensity > 0.0f)
+        {
+            // オレンジ色に近づける
+            const DirectX::XMFLOAT3 orangeColor(
+                0.3f,
+                0.0f,
+                0.0f
+            );
+
+            material.diffuse.x +=
+                (orangeColor.x - material.diffuse.x) * orangeIntensity;
+
+            material.diffuse.y +=
+                (orangeColor.y - material.diffuse.y) * orangeIntensity;
+
+            material.diffuse.z +=
+                (orangeColor.z - material.diffuse.z) * orangeIntensity;
+        }
 
         ShaderList::SetMaterial(material);
 

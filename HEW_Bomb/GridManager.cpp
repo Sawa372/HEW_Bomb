@@ -1450,10 +1450,11 @@ bool GridManager::CanPlaceBomb(const GridPosition& position) const
         return false;
     }
 
-    // 壁・オブジェクト・爆弾がある場所には設置できない
+    // 壁・オブジェクト・占有範囲・爆弾がある場所には設置できない
     // プレイヤーがいる場所には設置できる
     return !cell->IsWall()
         && !cell->HasObject()
+        && !cell->IsSolidOccupied()
         && !cell->HasBomb();
 }
 
