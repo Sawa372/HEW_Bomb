@@ -7,12 +7,16 @@ class GameOverDirection
 public:
 	GameOverDirection();
 	~GameOverDirection();
-	void Update();
+
+	void Update(float deltaTime);
 	void Draw();
-	void Start();
-	bool IsActiove();
+	void Start(float duration = 2.0f);
+	bool IsActive() const;
 
 private:
+	Texture* m_pBackGroundTex;
 	Texture* m_pGameOverTex;
+	Texture* m_pRestartTex;
+	float m_timer;
 	bool m_isActive;
 };

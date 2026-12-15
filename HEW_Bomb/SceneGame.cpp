@@ -33,6 +33,8 @@ SceneGame::SceneGame()
     , m_pBg(nullptr)
     , m_pDeathDirection(nullptr)
     , m_pSFade(nullptr)
+    , m_pGameOverDrc(nullptr)
+    , m_pGameClear(nullptr)
 {
 
     //==================================================
@@ -49,6 +51,8 @@ SceneGame::SceneGame()
 
     // 演出の生成
     m_pDeathDirection = new DeathDirection;
+    m_pGameOverDrc = new GameOverDirection;
+    m_pGameClear = new GameClear;
 
     //==================================================
     // マップの初期化
@@ -154,6 +158,16 @@ SceneGame::~SceneGame()
     delete m_pCamera;
     m_pCamera = nullptr;
 
+    if (m_pGameClear)
+    {
+        delete m_pGameClear;
+        m_pGameClear = nullptr;
+    }
+    if (m_pGameOverDrc)
+    {
+        delete m_pGameOverDrc;
+        m_pGameOverDrc = nullptr;
+    }
     if (m_pDeathDirection)
     {
         delete m_pDeathDirection;
@@ -241,9 +255,30 @@ void SceneGame::Update()
 
     m_map.Update(deltaTime);
 
+    // ====================================
+    // Direction更新
     if (m_pDeathDirection)
     {
         m_pDeathDirection->Update(deltaTime);
+    }
+    if (m_pGameOverDrc)
+    {
+        m_pGameOverDrc->Update(deltaTime);
+    }
+    if (m_pGameClear)
+    {
+        m_pGameClear->Update(deltaTime);
+    }
+
+    // ゲームオーバー演出終了後にタイトルへ遷移
+    if (m_isGameOver && !m_requestedTitle)
+    {
+        if (!m_pGameOverDrc || !m_pGameOverDrc->IsActive())
+        {
+            m_requestedTitle = true;
+            RequestNextScene(new SceneTitle());
+        }
+        return;
     }
 
     //==================================================
@@ -311,20 +346,25 @@ void SceneGame::Update()
             std::string message =
                 deathReason + "\nGAME OVER";
 
-            MessageBoxA(
+            /*MessageBoxA(
                 nullptr,
                 message.c_str(),
                 "Game Over",
                 MB_OK
-            );
+            );*/
 
             m_isGameOver = true;
 
-            if (!m_requestedTitle)
+            if (m_pGameOverDrc)
+            {
+                m_pGameOverDrc->Start(5.0f); // 2秒間 GameOver を表示
+            }
+
+            /*if (!m_requestedTitle)
             {
                 m_requestedTitle = true;
                 RequestNextScene(new SceneTitle());
-            }
+            }*/
 
             return;
         }
@@ -355,20 +395,26 @@ void SceneGame::Update()
     //==================================================
     // 破壊対象オブジェクトの残数チェック（全滅でクリア）
 
-    if (!m_map.IsDetonating() && !m_requestedTitle)
+    if (!m_map.IsDetonating() && !m_requestedTitle && !m_isGameOver)
     {
         if (m_map.GetRemainingTargetCount() <= 0)
         {
-            MessageBoxA(
+            if (m_pGameClear && !m_pGameClear->IsActive())
+            {
+                // プレイヤーが持っている残基数をそのまま渡す
+                m_pGameClear->Start(m_player.GetLife(), 2.5f);
+            }
+
+           /* MessageBoxA(
                 nullptr,
                 "CLEAR",
                 "Clear",
                 MB_OK
-            );
+            );*/
 
-            m_requestedTitle = true;
+            /*m_requestedTitle = true;
             RequestNextScene(new SceneTitle());
-            return;
+            return;*/
         }
     }
 
@@ -507,8 +553,10 @@ void SceneGame::Draw()
     m_pLifeUI->Draw();
     m_pMenuUI->Draw();
 
+    m_pGameClear->Draw();
     m_pDeathDirection->Draw();
-
+    m_pGameOverDrc->Draw();
+   
     // 円形フェード描画（2D UIの最前面）
     FadeManager::Get().Draw2D(1280.0f, 720.0f);
 

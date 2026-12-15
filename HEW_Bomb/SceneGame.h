@@ -23,6 +23,8 @@
 #include "BackGround.h"
 #include "DeathDirection.h"
 #include "ScreenFade.h"
+#include "GameOverDirection.h"
+#include "GameClear.h"
 
 class SceneGame : public Scene
 {
@@ -57,6 +59,9 @@ private:
     bool m_isDeathSequenceActive = false;
     int m_pendingLifeAfter = 0;
     std::string m_lastDeathReason;
+
+    GameOverDirection* m_pGameOverDrc;
+    GameClear* m_pGameClear;
 
     //==================================================
     // ÉQÅ[ÉÄä«óù
