@@ -60,7 +60,7 @@ void CameraDebug::Update(float deltaTime)
 {
 	if (deltaTime > 0.0f)
 	{
-		const float followSpeedY = 6.0f; // ¬‚³‚¢‚Ù‚Ç’x‚ê‚Ä’Ç]
+		const float followSpeedY = 5.0f; // ¬‚³‚¢‚Ù‚Ç’x‚ê‚Ä’Ç]
 		const float t = 1.0f - std::exp(-followSpeedY * deltaTime);
 		m_look.y += (m_targetLookY - m_look.y) * t;
 	}
