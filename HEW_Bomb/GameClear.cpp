@@ -117,11 +117,13 @@ void GameClear::Update(float deltaTime)
 {
 	if (!m_isActive) return;
 
-	m_timer -= deltaTime;
-	if (m_timer <= 0.0f)
+	if (m_timer > 0.0f)
 	{
-		m_timer = 0.0f;
-		m_isActive = false;
+		m_timer -= deltaTime;
+		if (m_timer < 0.0f)
+		{
+			m_timer = 0.0f;
+		}
 	}
 }
 

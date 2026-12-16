@@ -95,11 +95,13 @@ void GameOverDirection::Update(float deltaTime)
 {
 	if (!m_isActive) return;
 
-	m_timer -= deltaTime;
-	if (m_timer <= 0.0f)
+	if (m_timer > 0.0f)
 	{
-		m_timer = 0.0f;
-		m_isActive = false;
+		m_timer -= deltaTime;
+		if (m_timer < 0.0f)
+		{
+			m_timer = 0.0f;
+		}
 	}
 }
 
@@ -113,15 +115,15 @@ void GameOverDirection::Draw()
 	// 2. GameOver ロゴ・枠（中央付近）
 	DrawSpriteAt(
 		m_pGameOverTex,
-		{ SCREEN_WIDTH * 0.5f, SCREEN_HEIGHT * 0.45f },
-		{ 760.0f, -427.5f }
+		{ SCREEN_WIDTH * 0.5f, SCREEN_HEIGHT * 0.5f },
+		{ SCREEN_WIDTH, -SCREEN_HEIGHT}
 	);
 
 	// 3. ReStart 表示（下部付近・最前面）
 	DrawSpriteAt(
 		m_pRestartTex,
-		{ SCREEN_WIDTH * 0.5f, SCREEN_HEIGHT * 0.5 },
-		{ 420.0f, -160.0f }
+		{ SCREEN_WIDTH * 0.5f, SCREEN_HEIGHT * 0.6 },
+		{ 700.0, -250.0f }
 	);
 }
 

@@ -261,22 +261,36 @@ void SceneGame::Update()
     {
         m_pDeathDirection->Update(deltaTime);
     }
+
     if (m_pGameOverDrc)
     {
         m_pGameOverDrc->Update(deltaTime);
-    }
-    if (m_pGameClear)
-    {
-        m_pGameClear->Update(deltaTime);
     }
 
     // ゲームオーバー演出終了後にタイトルへ遷移
     if (m_isGameOver && !m_requestedTitle)
     {
-        if (!m_pGameOverDrc || !m_pGameOverDrc->IsActive())
+        if (IsKeyTrigger(VK_RETURN))
+        {
+            m_requestedTitle = true;
+            RequestNextScene(new SceneGame());
+            return;
+        }
+        return;
+    }
+
+    if (m_pGameClear)
+    {
+        m_pGameClear->Update(deltaTime);
+    }
+
+    if (m_pGameClear && m_pGameClear->IsActive() && !m_requestedTitle)
+    {
+        if (IsKeyTrigger(VK_RETURN))
         {
             m_requestedTitle = true;
             RequestNextScene(new SceneTitle());
+            return;
         }
         return;
     }
@@ -357,7 +371,7 @@ void SceneGame::Update()
 
             if (m_pGameOverDrc)
             {
-                m_pGameOverDrc->Start(5.0f); // 2秒間 GameOver を表示
+                m_pGameOverDrc->Start(2.0f); // 2秒間 GameOver を表示
             }
 
             /*if (!m_requestedTitle)
