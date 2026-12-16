@@ -16,7 +16,7 @@
 // コンストラクタ
 
 Player::Player()
-    : m_playerDirection{false, false, true, false}
+    : m_playerDirection{ false, false, true, false }
     , m_playerPos(0, 0, 0)
     , m_nLife(3)
     , m_startPos(0, 0, 0)
@@ -35,6 +35,13 @@ Player::Player()
     , m_pBomb(nullptr)
     , m_bombRotation()
     , m_isDetonationResultPending(false)
+    , m_isSliding(false)
+    , m_slideElapsed(0.0f)
+    , m_slideDuration(0.3f)
+    , m_slideStartPos{ 0.0f, 0.0f, 0.0f }
+    , m_slideTargetPos{ 0.0f, 0.0f, 0.0f }
+    , m_visualWorldPos{ 0.0f, 0.0f, 0.0f }
+    , m_isFloorKeyReleased(true)
 {
     Controller::Initialize();
 }
@@ -51,7 +58,7 @@ Player::~Player()
 //==================================================
 // 初期化
 
-void Player::Initialize(const GridPosition& startPos)
+void Player::Initialize(const GridPosition& startPos, const GridManager& gridManager)
 {
     m_playerPos = startPos;
     m_bombPlacementPosition = startPos;
@@ -69,6 +76,23 @@ void Player::Initialize(const GridPosition& startPos)
 
     // 起爆結果の待機状態を初期化
     m_isDetonationResultPending = false;
+
+    // スライド状態をリセットし、初期表示位置をセル中心（ワールド座標）に合わせる
+    m_isSliding = false;
+    m_slideElapsed = 0.0f;
+
+    DirectX::XMFLOAT3 startWorld{ 0.0f, 0.0f, 0.0f };
+    if (gridManager.GridToWorld(startPos, startWorld))
+    {
+        m_visualWorldPos = startWorld;
+    }
+    else
+    {
+        m_visualWorldPos = { 0.0f, 0.0f, 0.0f };
+    }
+
+    m_slideStartPos = m_visualWorldPos;
+    m_slideTargetPos = m_visualWorldPos;
 }
 
 //==================================================
@@ -111,293 +135,162 @@ void Player::Update(
 
 
     // 移動する方向に向いていないと、その場で回転だけする
-    if (m_pCamera->GetPos().z <= 0.0f && abs(m_pCamera->GetPos().x) <= 2.5f) // Z+が正面
+    // カメラのXZ位置から「カメラが向いている（または見下ろす）基準軸」を判定
+    // 注視点が原点(0,0,0)想定の場合: カメラ位置(camX, camZ)から見た水平角度
+    float camX = m_pCamera->GetPos().x;
+    float camZ = m_pCamera->GetPos().z;
+
+    // 画面上の「上（奥）」に対応するワールドXZ方向ベクトルを求める
+    // カメラが (0, y, -10) にあるとき、画面上は Z+ 方向
+    // カメラが (camX, y, camZ) にあるとき、カメラ→原点方向は (-camX, -camZ)
+    float forwardX = -camX;
+    float forwardZ = -camZ;
+    float len = std::sqrt(forwardX * forwardX + forwardZ * forwardZ);
+
+    if (len > 1e-4f)
     {
-        if (GetAsyncKeyState('I') & 0x8000 || Controller::GetLeftStickDirection() == StickUp) // Z+方向に移動
-        {
-            if (m_playerDirection.ZPlus)
-            {
-                nextPos = m_playerPos + GridPosition(0, 0, 1);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = true;   // Z+方向が正面
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('K') & 0x8000 || Controller::GetLeftStickDirection() == StickDown) // Z-方向に移動
-        {
-            if (m_playerDirection.ZMinus)
-            {
-                nextPos = m_playerPos + GridPosition(0, 0, -1);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = true;  // Z-方向が正面
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('J') & 0x8000 || Controller::GetLeftStickDirection() == StickLeft) // X-方向に移動
-        {
-            if (m_playerDirection.XMinus)
-            {
-                nextPos = m_playerPos + GridPosition(-1, 0, 0);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = true;  // X-方向が正面
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('L') & 0x8000 || Controller::GetLeftStickDirection() == StickRight) // X+方向に移動
-        {
-            if (m_playerDirection.XPlus)
-            {
-                nextPos = m_playerPos + GridPosition(1, 0, 0);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = true;   // X+方向が正面
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
+        forwardX /= len;
+        forwardZ /= len;
     }
-    else if (m_pCamera->GetPos().z >= 0.0f && abs(m_pCamera->GetPos().x) <= 2.5f) // Z-が正面
+    else
     {
-        if (GetAsyncKeyState('I') & 0x8000 || Controller::GetLeftStickDirection() == StickUp) // Z-方向に移動
-        {
-            if (m_playerDirection.ZMinus)
-            {
-                nextPos = m_playerPos + GridPosition(0, 0, -1);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = true;  // Z-方向が正面
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('K') & 0x8000 || Controller::GetLeftStickDirection() == StickDown) // Z+方向に移動
-        {
-            if (m_playerDirection.ZPlus)
-            {
-                nextPos = m_playerPos + GridPosition(0, 0, 1);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = true;   // Z+方向が正面
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('J') & 0x8000 || Controller::GetLeftStickDirection() == StickLeft) // X+方向に移動
-        {
-            if (m_playerDirection.XPlus)
-            {
-                nextPos = m_playerPos + GridPosition(1, 0, 0);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = true;   // X+方向が正面
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('L') & 0x8000 || Controller::GetLeftStickDirection() == StickRight) // X-方向に移動
-        {
-            if (m_playerDirection.XMinus)
-            {
-                nextPos = m_playerPos + GridPosition(-1, 0, 0);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = true;  // X-方向が正面
-            }
-            isKeyPressed = true;
-        }
-    }
-    else if (abs(m_pCamera->GetPos().z) <= 2.5f && m_pCamera->GetPos().x <= 0.0f) // X+が正面
-    {
-        if (GetAsyncKeyState('I') & 0x8000 || Controller::GetLeftStickDirection() == StickUp) // X+方向に移動
-        {
-            if (m_playerDirection.XPlus)
-            {
-                nextPos = m_playerPos + GridPosition(1, 0, 0);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = true;   // X+方向が正面
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('K') & 0x8000 || Controller::GetLeftStickDirection() == StickDown) // X-方向に移動
-        {
-            if (m_playerDirection.XMinus)
-            {
-                nextPos = m_playerPos + GridPosition(-1, 0, 0);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = true;  // X-方向が正面
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('J') & 0x8000 || Controller::GetLeftStickDirection() == StickLeft) // Z+方向に移動
-        {
-            if (m_playerDirection.ZPlus)
-            {
-                nextPos = m_playerPos + GridPosition(0, 0, 1);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = true;   // Z+方向が正面
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('L') & 0x8000 || Controller::GetLeftStickDirection() == StickRight) // Z-方向に移動
-        {
-            if (m_playerDirection.ZMinus)
-            {
-                nextPos = m_playerPos + GridPosition(0, 0, -1);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = true;  // Z-方向が正面
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-    }
-    else if (abs(m_pCamera->GetPos().z) <= 2.5f && m_pCamera->GetPos().x >= 0.0f) // X-が正面
-    {
-        if (GetAsyncKeyState('I') & 0x8000 || Controller::GetLeftStickDirection() == StickUp) // X-方向に移動
-        {
-            if (m_playerDirection.XMinus)
-            {
-                nextPos = m_playerPos + GridPosition(-1, 0, 0);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = true;  // X-方向が正面
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('K') & 0x8000 || Controller::GetLeftStickDirection() == StickDown) // X+方向に移動
-        {
-            if (m_playerDirection.XPlus)
-            {
-                nextPos = m_playerPos + GridPosition(1, 0, 0);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = true;   // X+方向が正面
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('J') & 0x8000 || Controller::GetLeftStickDirection() == StickLeft) // Z-方向に移動
-        {
-            if (m_playerDirection.ZMinus)
-            {
-                nextPos = m_playerPos + GridPosition(0, 0, -1);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = false;  // Z+方向
-                m_playerDirection.ZMinus = true;  // Z-方向が正面
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
-        else if (GetAsyncKeyState('L') & 0x8000 || Controller::GetLeftStickDirection() == StickRight) // Z+方向に移動
-        {
-            if (m_playerDirection.ZPlus)
-            {
-                nextPos = m_playerPos + GridPosition(0, 0, 1);
-            }
-            else
-            {
-                m_playerDirection.ZPlus = true;   // Z+方向が正面
-                m_playerDirection.ZMinus = false; // Z-方向
-                m_playerDirection.XPlus = false;  // X+方向
-                m_playerDirection.XMinus = false; // X-方向
-            }
-            isKeyPressed = true;
-        }
+        // カメラが真上/原点付近にある場合のフォールバック（Z+基準）
+        forwardX = 0.0f;
+        forwardZ = 1.0f;
     }
 
-    // 階層移動（上：X　下：B）
-    if (GetAsyncKeyState('7') & 0x8000 || Controller::Press(XButton))
+    // 画面上の「右」方向（左手座標系・Y軸上向き想定: forward x up = right）
+    // (fx, 0, fz) と (0, 1, 0) の外積 -> (fz, 0, -fx)
+    float rightX = forwardZ;
+    float rightZ = -forwardX;
+
+    // 入力を「画面上の前後・左右」に変換
+    int moveForwardInput = 0; // +1: 上(I/StickUp), -1: 下(K/StickDown)
+    int moveRightInput = 0; // +1: 右(L/StickRight), -1: 左(J/StickLeft)
+
+    if (GetAsyncKeyState('I') & 0x8000 || Controller::GetLeftStickDirection() == StickUp)
     {
-        nextPos = m_playerPos + GridPosition(0, 6, 0);
+        moveForwardInput = 1;
         isKeyPressed = true;
     }
-    else if (GetAsyncKeyState('8') & 0x8000 || Controller::Press(BButton))
+    else if (GetAsyncKeyState('K') & 0x8000 || Controller::GetLeftStickDirection() == StickDown)
     {
-        nextPos = m_playerPos + GridPosition(0, -6, 0);
+        moveForwardInput = -1;
         isKeyPressed = true;
     }
-    
+
+    if (GetAsyncKeyState('L') & 0x8000 || Controller::GetLeftStickDirection() == StickRight)
+    {
+        moveRightInput = 1;
+        isKeyPressed = true;
+    }
+    else if (GetAsyncKeyState('J') & 0x8000 || Controller::GetLeftStickDirection() == StickLeft)
+    {
+        moveRightInput = -1;
+        isKeyPressed = true;
+    }
 
     if (isKeyPressed)
     {
-        if (m_isKeyReleased)
+        // 希望するワールドXZ方向の合成ベクトル
+        float wishX = forwardX * static_cast<float>(moveForwardInput) + rightX * static_cast<float>(moveRightInput);
+        float wishZ = forwardZ * static_cast<float>(moveForwardInput) + rightZ * static_cast<float>(moveRightInput);
+
+        // 最も近いグリッド4方向（X+, X-, Z+, Z-）へ量子化
+        int stepX = 0;
+        int stepZ = 0;
+        if (std::fabs(wishX) >= std::fabs(wishZ))
         {
-            if (nextPos != m_playerPos)
+            stepX = (wishX >= 0.0f) ? 1 : -1;
+        }
+        else
+        {
+            stepZ = (wishZ >= 0.0f) ? 1 : -1;
+        }
+
+        // 現在の向きと一致していれば移動、違えばその場で向きだけ変更
+        bool isSameDir =
+            (stepX == 1 && m_playerDirection.XPlus) ||
+            (stepX == -1 && m_playerDirection.XMinus) ||
+            (stepZ == 1 && m_playerDirection.ZPlus) ||
+            (stepZ == -1 && m_playerDirection.ZMinus);
+
+        // スライド中は新規移動を行わない（向き変更も止める場合は !m_isSliding で全体を囲う）
+        if (!m_isSliding && isKeyPressed)
+        {
+            // ... stepX / stepZ 決定と isSameDir 判定 ...
+
+            if (isSameDir)
             {
-                if (gridCollision.CanMove(nextPos))
+                nextPos = m_playerPos + GridPosition(stepX, 0, stepZ);
+            }
+            else
+            {
+                m_playerDirection.XPlus = (stepX == 1);
+                m_playerDirection.XMinus = (stepX == -1);
+                m_playerDirection.ZPlus = (stepZ == 1);
+                m_playerDirection.ZMinus = (stepZ == -1);
+            }
+        }
+
+        // 実際の移動確定時（m_isSliding が false のときのみ実行）
+        if (!m_isSliding && isKeyPressed && m_isKeyReleased)
+        {
+            if (nextPos != m_playerPos && gridCollision.CanMove(nextPos))
+            {
+                const GridPosition prevPos = m_playerPos;
+                if (gridManager.MovePlayer(m_playerPos, nextPos))
                 {
-                    if (gridManager.MovePlayer(m_playerPos, nextPos))
+                    m_playerPos = nextPos;
+                    StartSlide(gridManager, prevPos, m_playerPos);
+                }
+            }
+            m_isKeyReleased = false;
+        }
+    }
+    else if (!isKeyPressed)
+    {
+        m_isKeyReleased = true;
+    }
+
+    // 階層移動（上：X　下：B）
+    GridPosition floorNextPos = m_playerPos;
+    bool isFloorKeyPressed = false;
+
+    if (GetAsyncKeyState('7') & 0x8000 || Controller::Press(XButton))
+    {
+        floorNextPos = m_playerPos + GridPosition(0, 6, 0);
+        isFloorKeyPressed = true;
+    }
+    else if (GetAsyncKeyState('8') & 0x8000 || Controller::Press(BButton))
+    {
+        floorNextPos = m_playerPos + GridPosition(0, -6, 0);
+        isFloorKeyPressed = true;
+    }
+
+
+    if (isFloorKeyPressed)
+    {
+        if (m_isFloorKeyReleased)
+        {
+            if (floorNextPos != m_playerPos)
+            {
+                if (gridCollision.CanMove(floorNextPos))
+                {
+                    if (gridManager.MovePlayer(m_playerPos, floorNextPos))
                     {
-                        m_playerPos = nextPos;
+                        m_playerPos = floorNextPos;
+                        SnapVisualToGrid(gridManager, m_playerPos);
                     }
                 }
             }
 
-            m_isKeyReleased = false;
+            m_isFloorKeyReleased = false;
         }
     }
     else
     {
-        m_isKeyReleased = true;
+        m_isFloorKeyReleased = true;
     }
 
 
@@ -560,7 +453,7 @@ void Player::Update(
         m_placeRetrieveExecuted = false;
     }
 
-   
+
 
     //==================================================
     // 爆発中の死亡判定（1個ずつ爆発するたびに判定）
@@ -911,4 +804,69 @@ DirectX::XMFLOAT3 Player::ComputeBombPlacementRotation() const
     result.z = euler.z;
 
     return result;
+}
+
+void Player::StartSlide(const GridManager& gridManager, const GridPosition& fromGrid, const GridPosition& toGrid)
+{
+    DirectX::XMFLOAT3 startWorld{};
+    DirectX::XMFLOAT3 targetWorld{};
+
+    if (!gridManager.GridToWorld(fromGrid, startWorld) ||
+        !gridManager.GridToWorld(toGrid, targetWorld))
+    {
+        if (gridManager.GridToWorld(toGrid, targetWorld))
+        {
+            m_visualWorldPos = targetWorld;
+        }
+        m_isSliding = false;
+        return;
+    }
+
+    m_slideStartPos = startWorld;
+    m_slideTargetPos = targetWorld;
+    m_slideElapsed = 0.0f;
+    m_isSliding = true;
+}
+
+void Player::UpdateSlide(float dt)
+{
+    if (!m_isSliding)
+    {
+        return;
+    }
+
+    m_slideElapsed += dt;
+    float t = (m_slideDuration > 0.0f) ? (m_slideElapsed / m_slideDuration) : 1.0f;
+    if (t >= 1.0f)
+    {
+        t = 1.0f;
+        m_isSliding = false;
+    }
+
+    m_visualWorldPos.x = m_slideStartPos.x + (m_slideTargetPos.x - m_slideStartPos.x) * t;
+    m_visualWorldPos.y = m_slideStartPos.y + (m_slideTargetPos.y - m_slideStartPos.y) * t;
+    m_visualWorldPos.z = m_slideStartPos.z + (m_slideTargetPos.z - m_slideStartPos.z) * t;
+}
+
+bool Player::IsSliding() const
+{
+    return m_isSliding;
+}
+
+const DirectX::XMFLOAT3& Player::GetVisualWorldPos() const
+{
+    return m_visualWorldPos;
+}
+
+void Player::SnapVisualToGrid(const GridManager& gridManager, const GridPosition& gridPos)
+{
+    DirectX::XMFLOAT3 worldPos{ 0.0f, 0.0f, 0.0f };
+    if (gridManager.GridToWorld(gridPos, worldPos))
+    {
+        m_visualWorldPos = worldPos;
+    }
+    m_slideStartPos = m_visualWorldPos;
+    m_slideTargetPos = m_visualWorldPos;
+    m_slideElapsed = 0.0f;
+    m_isSliding = false;
 }

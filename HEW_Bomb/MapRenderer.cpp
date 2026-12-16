@@ -166,6 +166,7 @@ bool MapRenderer::Initialize()
         return false;
     }
 
+
     //==================================================
     // 爆弾モデルの読み込み
 
@@ -270,6 +271,7 @@ void MapRenderer::Draw(
     const Map& map,
     const DirectX::XMFLOAT4X4& view,
     const DirectX::XMFLOAT4X4& projection,
+    const DirectX::XMFLOAT3& playerWorldPos,
     const DirectX::XMFLOAT3& playerRotation)
 {
     // GridManagerを取得
@@ -456,17 +458,7 @@ void MapRenderer::Draw(
             }
         }
 
-        // プレイヤーの描画
-        if (cell.HasPlayer())
-        {
-            DirectX::XMFLOAT3 playerPos = worldPosition;
 
-            DrawModel(
-                m_pPlayerModel,
-                playerPos,
-                playerRotation
-            );
-        }
 
         //==================================================
         // 爆弾の描画
@@ -563,6 +555,18 @@ void MapRenderer::Draw(
         DirectX::XMFLOAT3(0.0f, -1.0f, 5.0f),
         wallRotationZPlus
     );
+      
+    }
+
+    // プレイヤーモデルをスライド補間後の座標で描画
+    DrawModel(
+        m_pPlayerModel,
+        playerWorldPos,
+        playerRotation
+    );
+    //==================================================
+    // 爆発範囲の描画
+    // マップ全体の描画が終わってから一度だけ実行
 
     // Xマイナス側
     DrawModel(

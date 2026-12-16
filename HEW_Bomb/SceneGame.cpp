@@ -108,7 +108,7 @@ SceneGame::SceneGame()
     //==================================================
     // プレイヤーの初期化
 
-    m_player.Initialize(GridPosition(0, 0, 0));
+    m_player.Initialize(GridPosition(0, 0, 0), m_map.GetGridManager());
 
     // カメラのセット
     m_player.SetCamera(m_pCamera);
@@ -314,6 +314,7 @@ void SceneGame::Update()
         m_bombInventory,
         gridCollision
     );
+    m_player.UpdateSlide(deltaTime);
 
     // 残基UIの更新
     if (m_pLifeUI)
@@ -541,6 +542,7 @@ void SceneGame::Draw()
         m_map,
         m_pCamera->GetViewMatrix(),
         m_pCamera->GetProjectionMatrix(),
+        m_player.GetVisualWorldPos(),
         m_player.GetModelRotation()
     );
 
