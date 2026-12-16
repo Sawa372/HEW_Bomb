@@ -567,12 +567,12 @@ void MapRenderer::Draw(
         0.0f, -180.0f, 0.0f
     );
 
-    // Zマイナス側
-    DrawModel(
-        m_pWallModel01,
-        DirectX::XMFLOAT3(0.0f, -1.0f, -5.0f),
-        wallRotationZMinus
-    );
+    //// Zマイナス側
+    //DrawModel(
+    //    m_pWallModel01,
+    //    DirectX::XMFLOAT3(0.0f, -1.0f, -5.0f),
+    //    wallRotationZMinus
+    //);
 
     // Zプラス側
     DrawModel(
@@ -581,12 +581,12 @@ void MapRenderer::Draw(
         wallRotationZPlus
     );
 
-    // Xマイナス側
-    DrawModel(
-        m_pWallModel02,
-        DirectX::XMFLOAT3(-5.0f, -1.0f, 0.0f),
-        wallRotationXMinus
-    );
+    //// Xマイナス側
+    //DrawModel(
+    //    m_pWallModel02,
+    //    DirectX::XMFLOAT3(-5.0f, -1.0f, 0.0f),
+    //    wallRotationXMinus
+    //);
 
     // Xプラス側
     DrawModel(
