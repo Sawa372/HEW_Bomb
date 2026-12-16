@@ -279,7 +279,7 @@ void SceneGame::Update()
             // 残機が0以下ならゲームオーバー
             if (m_pendingLifeAfter <= 0)
             {
-                std::string message =
+                /*std::string message =
                     m_pendingDeathReason + "\nGAME OVER";
 
                 MessageBoxA(
@@ -287,7 +287,7 @@ void SceneGame::Update()
                     message.c_str(),
                     "Game Over",
                     MB_OK
-                );
+                );*/
 
                 m_isGameOver = true;
 
@@ -302,7 +302,7 @@ void SceneGame::Update()
             else
             {
                 // 残機が残っている場合
-                std::string message =
+               /* std::string message =
                     m_pendingDeathReason + "\n残り残機：" + std::to_string(m_pendingLifeAfter);
 
                 MessageBoxA(
@@ -310,7 +310,7 @@ void SceneGame::Update()
                     message.c_str(),
                     "死亡",
                     MB_OK
-                );
+                );*/
             }
         }
     }
@@ -413,7 +413,7 @@ void SceneGame::Update()
 
             std::string deathReason;
 
-            if (diedByFallingFloor)
+            /*if (diedByFallingFloor)
             {
                 deathReason = "落下してきた床に押しつぶされました！";
             }
@@ -424,7 +424,7 @@ void SceneGame::Update()
             else
             {
                 deathReason = "破壊対象をすべて破壊できませんでした！";
-            }
+            }*/
 
             // 残機が0以下ならゲームオーバー
             if (lifeAfter <= 0)
@@ -441,8 +441,8 @@ void SceneGame::Update()
             // 残機が0以下ならゲームオーバー
             if (lifeAfter <= 0)
             {
-                std::string message =
-                    deathReason + "\nGAME OVER";
+               /* std::string message =
+                    deathReason + "\nGAME OVER";*/
 
                 /*MessageBoxA(
                     nullptr,
@@ -468,21 +468,21 @@ void SceneGame::Update()
             }
             else
             {
-                // 残機が残っている場合
-                std::string message =
-                    deathReason + "\n残り残機：" + std::to_string(lifeAfter);
+                //// 残機が残っている場合
+                //std::string message =
+                //    deathReason + "\n残り残機：" + std::to_string(lifeAfter);
 
-                m_isDeathDelayActive = true;
-                m_deathDelayTimer = 0.0f;
-                m_pendingLifeAfter = lifeAfter;
-                m_pendingDeathReason = deathReason;
+                //m_isDeathDelayActive = true;
+                //m_deathDelayTimer = 0.0f;
+                //m_pendingLifeAfter = lifeAfter;
+                //m_pendingDeathReason = deathReason;
 
-                MessageBoxA(
-                    nullptr,
-                    message.c_str(),
-                    "死亡",
-                    MB_OK
-                );
+                //MessageBoxA(
+                //    nullptr,
+                //    message.c_str(),
+                //    "死亡",
+                //    MB_OK
+                //);
 
                 if (m_pDeathDirection)
                 {
@@ -687,7 +687,7 @@ void SceneGame::Draw()
     m_pMenuUI->Draw();
 
     m_pGameClear->Draw();
-    m_pDeathDirection->Draw();
+    // m_pDeathDirection->Draw();
     m_pGameOverDrc->Draw();
    
     // 円形フェード描画（2D UIの最前面）
