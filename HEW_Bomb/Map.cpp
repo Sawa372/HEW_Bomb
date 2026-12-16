@@ -728,7 +728,7 @@ void Map::ProcessExplosion(
     // 破壊されたオブジェクトを管理リストから削除
 
     m_gridObjectManager.RemoveDestroyedObjects();
-    if (!destroyedWallPositions.empty() ||
+    if (!destroyedObstacllePositions.empty() ||
         !destroyedObjectPositions.empty() ||
         !fallingFloorSources.empty())
     {

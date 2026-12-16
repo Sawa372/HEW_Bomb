@@ -115,7 +115,6 @@ private:
     bool m_isDeathDelayActive = false;
     float m_deathDelayTimer = 0.0f;
     float m_deathDelayDuration = 2.0f; // 0.6•b(’²®‰Â”\j
-    int m_pendingLifeAfter = 0;
     std::string m_pendingDeathReason;
 };
 
