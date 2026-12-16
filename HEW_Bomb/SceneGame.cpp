@@ -222,6 +222,8 @@ void SceneGame::Update()
     //}
     //m_effectManager.Update();
 
+    m_pEffect->Update();
+
     //==================================================
     // デルタタイム（経過秒数）の計算
 
