@@ -10,6 +10,7 @@
 
 SceneTitle::SceneTitle()
 	: m_prevEnterPressed(false)
+	, m_enterCooldown(0.25f)
 {
 	m_titleTex = std::make_shared<Texture>();
 	m_titleTex->Create("Assets/Texture/Title.png");
@@ -48,8 +49,17 @@ void SceneTitle::Update()
 		}
 	}
 
+	if (m_enterCooldown > 0.0f)
+	{
+		m_enterCooldown -= deltaTime;
+		if (m_enterCooldown < 0.0f)
+		{
+			m_enterCooldown = 0.0f;
+		}
+	}
+
 	bool isEnterPressed = (GetAsyncKeyState(VK_RETURN) & 0x8000) != 0;
-	bool isEnterTriggered = isEnterPressed && !m_prevEnterPressed;
+	bool isEnterTriggered = (m_enterCooldown <= 0.0f) && isEnterPressed && !m_prevEnterPressed;
 	m_prevEnterPressed = isEnterPressed;
 
 	// Enterトリガーで円形フェード（中央へ閉じる）を開始

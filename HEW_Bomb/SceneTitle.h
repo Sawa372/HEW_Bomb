@@ -16,6 +16,8 @@ public:
 private:
 	bool m_prevEnterPressed = false;
 	std::shared_ptr<Texture> m_titleTex;
+
+	float m_enterCooldown;
 };
 
 #endif // __SCENE_TITLE_H__

@@ -21,6 +21,10 @@
 #include "EffectManager.h"
 
 #include "BackGround.h"
+#include "DeathDirection.h"
+#include "ScreenFade.h"
+#include "GameOverDirection.h"
+#include "GameClear.h"
 
 class SceneGame : public Scene
 {
@@ -49,7 +53,15 @@ private:
     HasBombUI* m_pHasBombUI;
     LifeUI* m_pLifeUI;
     MenuUI* m_pMenuUI;
-    
+
+    // Direction
+    DeathDirection* m_pDeathDirection;
+    bool m_isDeathSequenceActive = false;
+    int m_pendingLifeAfter = 0;
+    std::string m_lastDeathReason;
+
+    GameOverDirection* m_pGameOverDrc;
+    GameClear* m_pGameClear;
 
     //==================================================
     // ゲーム管理
@@ -93,6 +105,8 @@ private:
     float m_lastPlayerWorldY; // 直前のプレイヤーY座標
     
     bool m_hasPendingCameraY; // 反映待ちがあるか
+
+    ScreenFade* m_pSFade;
 };
 
 #endif

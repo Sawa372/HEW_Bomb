@@ -10,6 +10,7 @@
 #include "Sprite.h"
 #include "Input.h"
 #include "Explosion.h"
+#include "DeathDirection.h"
 #include "Sprite.h"
 
 
@@ -34,6 +35,10 @@ SceneGame::SceneGame()
     , m_pendingTargetY(0.0f)
     , m_lastPlayerWorldY(0.0f)
     , m_hasPendingCameraY(false)
+    , m_pDeathDirection(nullptr)
+    , m_pSFade(nullptr)
+    , m_pGameOverDrc(nullptr)
+    , m_pGameClear(nullptr)
 {
 
     //==================================================
@@ -47,6 +52,11 @@ SceneGame::SceneGame()
     m_pHasBombUI = new HasBombUI;
     m_pLifeUI = new LifeUI;
     m_pMenuUI = new MenuUI;
+
+    // 演出の生成
+    m_pDeathDirection = new DeathDirection;
+    m_pGameOverDrc = new GameOverDirection;
+    m_pGameClear = new GameClear;
 
     //==================================================
     // マップの初期化
@@ -127,6 +137,8 @@ SceneGame::SceneGame()
     FadeManager::Get().OnGameSceneEntered();
 
     m_pBg = new BackGround;
+
+    m_pSFade = new ScreenFade;
 }
 
 
@@ -135,6 +147,12 @@ SceneGame::SceneGame()
 
 SceneGame::~SceneGame()
 {
+    if (m_pSFade)
+    {
+        delete m_pSFade;
+        m_pSFade = nullptr;
+    }
+
     if (m_pBg)
     {
         delete m_pBg;
@@ -144,6 +162,21 @@ SceneGame::~SceneGame()
     delete m_pCamera;
     m_pCamera = nullptr;
 
+    if (m_pGameClear)
+    {
+        delete m_pGameClear;
+        m_pGameClear = nullptr;
+    }
+    if (m_pGameOverDrc)
+    {
+        delete m_pGameOverDrc;
+        m_pGameOverDrc = nullptr;
+    }
+    if (m_pDeathDirection)
+    {
+        delete m_pDeathDirection;
+        m_pDeathDirection = nullptr;
+    }
     if (m_pMenuUI)
     {
         delete m_pMenuUI;
@@ -171,17 +204,6 @@ SceneGame::~SceneGame()
 // 更新処理
 void SceneGame::Update()
 {
-    //// エフェクトの再生
-    //if (IsKeyPress(VK_RETURN))
-    //{
-    //    Effekseer::Handle m_BombHandle = m_pEffect->Play("Bomef.efkefc", 0.0f, 0.0f, 0.0f);
-    //    DirectX::XMFLOAT3 pos = { 0.0, 0.0f, 4.0f }; // 動かしたい座標
-    //    DirectX::XMFLOAT3 rot = { 0.0f, 0.0f, 0.0f }; // 回転角度（度）
-    //    DirectX::XMFLOAT3 scale = { 0.5f, 0.5f, 0.5f }; // 大きさ
-    //    m_pEffect->SetTransform(m_BombHandle, pos, rot, scale);
-    //}
-    m_pEffect->Update();
-
     //if (IsKeyTrigger(VK_RETURN))
     //{
     //   Effekseer::Handle m_laserHandle = m_effectManager.Play("Bomef.efkefc", 0.0f, 0.0f, 0.0f);
@@ -236,6 +258,46 @@ void SceneGame::Update()
     // プレイヤーの死亡判定より先に呼ぶ
 
     m_map.Update(deltaTime);
+
+    // ====================================
+    // Direction更新
+    if (m_pDeathDirection)
+    {
+        m_pDeathDirection->Update(deltaTime);
+    }
+
+    if (m_pGameOverDrc)
+    {
+        m_pGameOverDrc->Update(deltaTime);
+    }
+
+    // ゲームオーバー演出終了後にタイトルへ遷移
+    if (m_isGameOver && !m_requestedTitle)
+    {
+        if (IsKeyTrigger(VK_RETURN))
+        {
+            m_requestedTitle = true;
+            RequestNextScene(new SceneGame());
+            return;
+        }
+        return;
+    }
+
+    if (m_pGameClear)
+    {
+        m_pGameClear->Update(deltaTime);
+    }
+
+    if (m_pGameClear && m_pGameClear->IsActive() && !m_requestedTitle)
+    {
+        if (IsKeyTrigger(VK_RETURN))
+        {
+            m_requestedTitle = true;
+            RequestNextScene(new SceneTitle());
+            return;
+        }
+        return;
+    }
 
     //==================================================
     // プレイヤーの更新
@@ -302,20 +364,25 @@ void SceneGame::Update()
             std::string message =
                 deathReason + "\nGAME OVER";
 
-            MessageBoxA(
+            /*MessageBoxA(
                 nullptr,
                 message.c_str(),
                 "Game Over",
                 MB_OK
-            );
+            );*/
 
             m_isGameOver = true;
 
-            if (!m_requestedTitle)
+            if (m_pGameOverDrc)
+            {
+                m_pGameOverDrc->Start(2.0f); // 2秒間 GameOver を表示
+            }
+
+            /*if (!m_requestedTitle)
             {
                 m_requestedTitle = true;
                 RequestNextScene(new SceneTitle());
-            }
+            }*/
 
             return;
         }
@@ -325,32 +392,47 @@ void SceneGame::Update()
             std::string message =
                 deathReason + "\n残り残機：" + std::to_string(lifeAfter);
 
+            
             MessageBoxA(
                 nullptr,
                 message.c_str(),
                 "死亡",
                 MB_OK
             );
+
+            if (m_pDeathDirection)
+            {
+                // 例: 1.2秒点滅 → 0.8秒ハートが減った状態で待機 → ゲームへ戻る
+                m_pDeathDirection->Start(lifeBefore, lifeAfter, 1.2f, 0.8f);
+            }
+
+           
         }
     }
 
     //==================================================
     // 破壊対象オブジェクトの残数チェック（全滅でクリア）
 
-    if (!m_map.IsDetonating() && !m_requestedTitle)
+    if (!m_map.IsDetonating() && !m_requestedTitle && !m_isGameOver)
     {
         if (m_map.GetRemainingTargetCount() <= 0)
         {
-            MessageBoxA(
+            if (m_pGameClear && !m_pGameClear->IsActive())
+            {
+                // プレイヤーが持っている残基数をそのまま渡す
+                m_pGameClear->Start(m_player.GetLife(), 2.5f);
+            }
+
+           /* MessageBoxA(
                 nullptr,
                 "CLEAR",
                 "Clear",
                 MB_OK
-            );
+            );*/
 
-            m_requestedTitle = true;
+            /*m_requestedTitle = true;
             RequestNextScene(new SceneTitle());
-            return;
+            return;*/
         }
     }
 
@@ -513,8 +595,13 @@ void SceneGame::Draw()
     m_pLifeUI->Draw();
     m_pMenuUI->Draw();
 
+    m_pGameClear->Draw();
+    m_pDeathDirection->Draw();
+    m_pGameOverDrc->Draw();
+   
     // 円形フェード描画（2D UIの最前面）
     FadeManager::Get().Draw2D(1280.0f, 720.0f);
+
 }
 
 Effect* SceneGame::GetEffect()
