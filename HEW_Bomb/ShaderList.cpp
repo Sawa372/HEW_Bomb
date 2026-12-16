@@ -312,6 +312,7 @@ float4 main(PS_IN pin) : SV_TARGET
 	float3 N = normalize(pin.normal);
 	float3 L = normalize(-lightDir);
 	float dotNL = saturate(dot(N, L));
+	dotNL = clamp(dotNL, 0.3f, 1.0f) * 2.5; // ç∂ åıÇÃâeãøÇÃç≈è¨íl
 	float3 diffuse = objDiffuse.rgb * lightDiffuse.rgb;
 	float3 ambient = objAmbient.rgb * lightDiffuse.rgb;
 	float3 specular = objSpecular.rgb * lightDiffuse.rgb;
