@@ -86,6 +86,54 @@ void ExplosionRangeRenderer::ClearPreview()
     m_previewCache.wireframeLines.clear();
 }
 
+//==================================================
+// 設置前の爆発範囲に含まれるマスを取得する
+
+const std::vector<GridPosition>&
+ExplosionRangeRenderer::GetPreviewAffectedPositions(
+    const GridManager& grid)
+{
+    // プレビューの計算結果が古ければ更新する
+    UpdatePreviewCache(grid);
+
+    // 計算済みの爆発範囲を返す
+    return m_previewCache.affectedPositions;
+}
+
+//==================================================
+// 爆発範囲キャッシュの更新
+
+void ExplosionRangeRenderer::Update(const Map& map)
+{
+    const GridManager& grid = map.GetGridManager();
+
+    // 設置済み爆弾のキャッシュを更新
+    UpdateCache(map);
+
+    // 設置前の爆発範囲を更新
+    UpdatePreviewCache(grid);
+
+    // 設置済み爆弾すべての範囲をまとめる
+    m_placedBombAffectedPositions.clear();
+
+    for (const ExplosionRangeCache& cache : m_explosionRangeCaches)
+    {
+        m_placedBombAffectedPositions.insert(
+            m_placedBombAffectedPositions.end(),
+            cache.affectedPositions.begin(),
+            cache.affectedPositions.end()
+        );
+    }
+}
+
+//==================================================
+// 設置済み爆弾の爆発範囲を取得する
+
+const std::vector<GridPosition>&
+ExplosionRangeRenderer::GetPlacedBombAffectedPositions() const
+{
+    return m_placedBombAffectedPositions;
+}
 
 //==================================================
 // 爆発範囲の描画
@@ -99,11 +147,6 @@ void ExplosionRangeRenderer::Draw(
     Geometory::SetView(view);
     Geometory::SetProjection(projection);
 
-    // 設置済み爆弾のキャッシュを更新
-    UpdateCache(map);
-
-    // 設置前のプレビューを更新
-    UpdatePreviewCache(map.GetGridManager());
 
     // 設置済み爆弾の範囲を描画
     DrawWireframe();

@@ -37,12 +37,13 @@ public:
     // 読み込みに失敗した場合はfalseを返す
     bool Initialize();
 
+
     // 読み込んだ3Dモデルをすべて解放する
     // 読み込んだすべてのモデルを解放する
     void Clear()
     {
 		// オブジェクトモデルを解放
-        delete m_pWallModel;
+        delete m_pObstaclleModel;
         delete m_pNetworkServerModel;
         delete m_pGeneratorModel;
         delete m_pComputerModel;
@@ -51,8 +52,10 @@ public:
         delete m_pOilModel;
         delete m_pFloorModel;
         delete m_pstageModel;
+        delete m_pWallModel01;
+        delete m_pWallModel02;
 
-        m_pWallModel = nullptr;
+        m_pObstaclleModel = nullptr;
         m_pNetworkServerModel = nullptr;
         m_pGeneratorModel = nullptr;
         m_pComputerModel = nullptr;
@@ -61,6 +64,9 @@ public:
         m_pOilModel = nullptr;
         m_pFloorModel = nullptr;
         m_pstageModel = nullptr;
+        m_pWallModel01 = nullptr;
+        m_pWallModel02 = nullptr;
+
 
         // プレイヤーモデルを解放
         delete m_pPlayerModel;
@@ -85,6 +91,9 @@ public:
         // 爆発範囲のキャッシュを削除
         m_explosionRangeRenderer.Clear();
     }
+
+    // 点滅などの描画状態を更新する
+    void Update(float deltaTime);
 
     // マップの描画
 
@@ -121,11 +130,13 @@ private:
         const DirectX::XMFLOAT3& worldPosition
     );
 
-    // 回転を指定してモデルを描画する
+    // 回転と赤色の強さを指定してモデルを描画する
     void DrawModel(
         Model* pModel,
         const DirectX::XMFLOAT3& worldPosition,
-        const DirectX::XMFLOAT3& rotation
+        const DirectX::XMFLOAT3& rotation,
+        float redIntensity = 0.0f,
+        float orangeIntensity = 0.0f
     );
 
     // 起爆スポットのワイヤー描画
@@ -148,7 +159,7 @@ private:
 private:
     // 描画用モデル
 
-    Model* m_pWallModel;
+    Model* m_pObstaclleModel;
     Model* m_pNetworkServerModel;
     Model* m_pGeneratorModel;
     Model* m_pComputerModel;
@@ -171,6 +182,16 @@ private:
     Model* m_pCircleBombModel;
     Model* m_pCrossBombModel;
     Model* m_pInvertedPyramidBombModel;
+
+
+    //==================================================
+    // 境界壁モデル
+
+    Model* m_pWallModel01;
+    Model* m_pWallModel02;
+
+    // 危険オブジェクトの点滅時間
+    float m_blinkTimer = 0.0f;
 
     // 爆弾モデルの読み込み
     bool LoadBombModel(Model*& pModel, const char* filePath);

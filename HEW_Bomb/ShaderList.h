@@ -22,6 +22,7 @@ public:
 		PS_SPECULAR,	// LAMBERT+鏡面反射	SetMaterial, SetLight, SetCameraPos
 		PS_TOON,		// アニメ表現		SetMaterial, SetLight, SetCameraPos
 		PS_FOG,			// 霧、遠くの背景		SetMaterial, SetLight, SetFog
+		PS_TRANSPARENT_LAMBERT, // 壁専用・透明Lambert
 		PS_KIND_MAX
 	};
 
@@ -46,6 +47,7 @@ public:
 	static void SetLight(DirectX::XMFLOAT4 color, DirectX::XMFLOAT3 dir);
 	static void SetCameraPos(const DirectX::XMFLOAT3 pos);
 	static void SetFog(DirectX::XMFLOAT4 color, float start, float range);
+
 	
 private:
 	static void MakeWorldVS();
@@ -55,6 +57,9 @@ private:
 	static void MakeSpecularPS();
 	static void MakeToonPS();
 	static void MakeFogPS();
+
+	static void MakeTransparentLambertPS();
+
 
 private:
 	static VertexShader* m_pVS[VS_KIND_MAX];

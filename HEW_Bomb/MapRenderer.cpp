@@ -10,10 +10,12 @@
 #include <ShaderList.h>
 #include <Windows.h>
 #include <algorithm>
+#include <cmath>
+#include <set>
 
 // コンストラクタ
 MapRenderer::MapRenderer()
-    : m_pWallModel(nullptr)
+    : m_pObstaclleModel(nullptr)
     , m_pNetworkServerModel(nullptr)
     , m_pGeneratorModel(nullptr)
     , m_pComputerModel(nullptr)
@@ -30,6 +32,8 @@ MapRenderer::MapRenderer()
     , m_pCircleBombModel(nullptr)
     , m_pCrossBombModel(nullptr)
     , m_pInvertedPyramidBombModel(nullptr)
+    , m_pWallModel01(nullptr)
+    , m_pWallModel02(nullptr)
 {
 }
 // デストラクタ
@@ -49,10 +53,10 @@ bool MapRenderer::Initialize()
 {
     // 既存のモデルを解放して初期状態に戻す
     Clear();
-    m_pWallModel = new Model();
-    if (!m_pWallModel->Load("Assets/Model/Obstaclle/Obstacle_01.fbx", 0.5f, Model::ZFlip))
+    m_pObstaclleModel = new Model();
+    if (!m_pObstaclleModel->Load("Assets/Model/Obstaclle/Obstacle_01.fbx", 0.5f, Model::ZFlip))
     {
-        MessageBoxA(nullptr, "Wallモデルの読み込みに失敗しました。\ntree_forest.fbx", "Error", MB_OK);
+        MessageBoxA(nullptr, "Obstaclleモデルの読み込みに失敗しました。\ntree_forest.fbx", "Error", MB_OK);
         return false;
     }
     
@@ -105,11 +109,53 @@ bool MapRenderer::Initialize()
         return false;
     }
     m_pstageModel = new Model();
-    if (!m_pstageModel->Load("Assets/Model/Stage/stage_01.fbx",0.5f, Model::ZFlip))
+    if (!m_pstageModel->Load("Assets/Model/Stage/floor_01.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Floorモデルの読み込みに失敗しました。\ntileMedium_forest.fbx", "Error", MB_OK);
         return false;
     }
+
+
+
+    // 境界壁モデルの読み込み
+
+    m_pWallModel01 = new Model();
+
+    if (!m_pWallModel01->Load(
+        "Assets/Model/Wall/Wall_01.fbx",
+        0.5f,
+        Model::ZFlip))
+    {
+        MessageBoxA(
+            nullptr,
+            "Wall_01モデルの読み込みに失敗しました。",
+            "Error",
+            MB_OK
+        );
+
+        Clear();
+        return false;
+    }
+
+    m_pWallModel02 = new Model();
+
+    if (!m_pWallModel02->Load(
+        "Assets/Model/Wall/Wall_02.fbx",
+        0.5f,
+        Model::ZFlip))
+    {
+        MessageBoxA(
+            nullptr,
+            "Wall_02モデルの読み込みに失敗しました。",
+            "Error",
+            MB_OK
+        );
+
+        Clear();
+        return false;
+    }
+
+
 
     // プレイヤーモデル
     m_pPlayerModel = new Model();
@@ -155,6 +201,22 @@ bool MapRenderer::Initialize()
     }
 
     return true;
+}
+
+// 描画状態の更新
+
+void MapRenderer::Update(float deltaTime)
+{
+    // 点滅時間を進める
+    m_blinkTimer += deltaTime * 3.0f;
+
+    // 0～2πの範囲に収める
+    const float twoPi = 2 * 3.1415926535f;
+
+    if (m_blinkTimer >= twoPi)
+    {
+        m_blinkTimer = std::fmod(m_blinkTimer, twoPi);
+    }
 }
 
 
@@ -213,6 +275,58 @@ void MapRenderer::Draw(
     // GridManagerを取得
     const GridManager& grid = map.GetGridManager();
 
+    // 爆発範囲のキャッシュを更新
+    m_explosionRangeRenderer.Update(map);
+
+    // 爆発範囲内にあるオブジェクトを取得
+
+    std::set<const GridObject*> dangerousObjects;
+
+    // 現在選択中の爆弾の爆発範囲を取得
+    const std::vector<GridPosition>& affectedPositions =
+        m_explosionRangeRenderer.GetPreviewAffectedPositions(grid);
+
+    // 爆発範囲に含まれるマスを確認
+    for (const GridPosition& position : affectedPositions)
+    {
+        // そのマスにあるオブジェクトを取得
+        const GridObject* pObject = map.GetObjectAt(position);
+
+        // オブジェクトが存在すれば登録
+        if (pObject != nullptr)
+        {
+            dangerousObjects.insert(pObject);
+        }
+    }
+
+    // 設置済み爆弾の範囲内にあるオブジェクトを取得
+
+    std::set<const GridObject*> placedDangerousObjects;
+
+    // 設置済み爆弾すべての爆発範囲を取得
+    const std::vector<GridPosition>& placedPositions =
+        m_explosionRangeRenderer.GetPlacedBombAffectedPositions();
+
+    // 爆発範囲に含まれるマスを確認
+    for (const GridPosition& position : placedPositions)
+    {
+        const GridObject* pObject = map.GetObjectAt(position);
+
+        if (pObject != nullptr)
+        {
+            placedDangerousObjects.insert(pObject);
+        }
+    }
+
+    // 赤色の点滅強度
+
+    const float blinkValue =
+        (std::sin(m_blinkTimer) + 1.0f) * 0.5f;
+
+    // 0.0～0.5の間で点滅
+    const float redIntensity =
+        0.0f + blinkValue * 0.5f;
+
     // カメラの設定
 
     // シェーダーにカメラのビュー行列とプロジェクション行列を設定する
@@ -229,7 +343,7 @@ void MapRenderer::Draw(
     for (const GridCell& cell : cells)
     {
         // 壁もオブジェクトもないセルは描画する必要がないためスキップする
-        if (!cell.IsWall() && !cell.HasObject() && !cell.HasFloor() && !cell.HasPlayer() && !cell.HasBomb())
+        if (!cell.IsObstaclle() && !cell.HasObject() && !cell.HasFloor() && !cell.HasPlayer() && !cell.HasBomb())
         {
             continue;
         }
@@ -260,9 +374,9 @@ void MapRenderer::Draw(
         // 壁の描画
 
         // セルに壁がある場合は壁用モデルを描画する
-        if (cell.IsWall())
+        if (cell.IsObstaclle())
         {
-            DrawModel(m_pWallModel, worldPosition);
+            DrawModel(m_pObstaclleModel, worldPosition);
         }
 
         // オブジェクトの描画
@@ -272,8 +386,8 @@ void MapRenderer::Draw(
 
             switch (cell.GetObjectType())
             {
-            case GridObjectType::Wall:
-                pModel = m_pWallModel;
+            case GridObjectType::Obstaclle:
+                pModel = m_pObstaclleModel;
                 break;
 
             case GridObjectType::NetworkServer:
@@ -315,11 +429,25 @@ void MapRenderer::Draw(
 
             if (object != nullptr)
             {
-                // オブジェクトの回転を取得して描画
+                // 設置前の爆弾の範囲に入っているか
+                const bool isPreviewDangerous =
+                    dangerousObjects.find(object) != dangerousObjects.end();
+
+                // 設置済み爆弾の範囲に入っているか
+                const bool isPlacedDangerous =
+                    placedDangerousObjects.find(object) != placedDangerousObjects.end();
+
+                // 描画
                 DrawModel(
                     pModel,
                     worldPosition,
-                    object->GetRotation()
+                    object->GetRotation(),
+
+                    // プレビュー範囲なら赤く点滅
+                    isPreviewDangerous ? redIntensity : 0.0f,
+
+                    // 設置済み範囲なら薄い赤
+                    (!isPreviewDangerous && isPlacedDangerous) ? 0.45f : 0.0f
                 );
             }
             else
@@ -387,7 +515,7 @@ void MapRenderer::Draw(
 
                 // 爆弾の描画位置
                 DirectX::XMFLOAT3 bombPosition = worldPosition;
-                
+
                 // 爆弾の回転を取得
                 const DirectX::XMFLOAT3& rotation =
                     pBomb->GetRotation();
@@ -400,12 +528,55 @@ void MapRenderer::Draw(
                 );
             }
         }
-      
     }
-    //==================================================
-    // 爆発範囲の描画
-    // マップ全体の描画が終わってから一度だけ実行
 
+    // マップ境界壁の描画
+
+    // Z方向の壁（横方向に長い壁）
+    const DirectX::XMFLOAT3 wallRotationZMinus(
+        0.0f, 0.0f, 0.0f
+    );
+
+    const DirectX::XMFLOAT3 wallRotationZPlus(
+        0.0f, 180.0f, 0.0f
+    );
+
+    // X方向の壁（90度回転）
+    const DirectX::XMFLOAT3 wallRotationXMinus(
+        0.0f, 0.0f, 0.0f
+    );
+
+    const DirectX::XMFLOAT3 wallRotationXPlus(
+        0.0f, -180.0f, 0.0f
+    );
+
+    // Zマイナス側
+    DrawModel(
+        m_pWallModel01,
+        DirectX::XMFLOAT3(0.0f, -1.0f, -5.0f),
+        wallRotationZMinus
+    );
+
+    // Zプラス側
+    DrawModel(
+        m_pWallModel01,
+        DirectX::XMFLOAT3(0.0f, -1.0f, 5.0f),
+        wallRotationZPlus
+    );
+
+    // Xマイナス側
+    DrawModel(
+        m_pWallModel02,
+        DirectX::XMFLOAT3(-5.0f, -1.0f, 0.0f),
+        wallRotationXMinus
+    );
+
+    // Xプラス側
+    DrawModel(
+        m_pWallModel02,
+        DirectX::XMFLOAT3(5.0f, -1.0f, 0.0f),
+        wallRotationXPlus
+    );
 
     //==================================================
     // 当たり判定デバッグ表示
@@ -568,7 +739,7 @@ void MapRenderer::DrawCollisionBounds(
     for (const GridCell& cell : cells)
     {
         // 壁でもオブジェクトでもない場合はスキップ
-        if (!cell.IsWall() && !cell.HasObject())
+        if (!cell.IsObstaclle() && !cell.HasObject())
         {
             continue;
         }
@@ -751,7 +922,9 @@ void MapRenderer::DrawModel(
 void MapRenderer::DrawModel(
     Model* pModel,
     const DirectX::XMFLOAT3& worldPosition,
-    const DirectX::XMFLOAT3& rotation)
+    const DirectX::XMFLOAT3& rotation,
+    float redIntensity,
+    float orangeIntensity)
 {
     if (pModel == nullptr)
     {
@@ -853,6 +1026,37 @@ void MapRenderer::DrawModel(
 
         Model::Material material =
             *pModel->GetMaterial(mesh->materialID);
+
+        // 危険オブジェクトの赤色表示
+
+        // 設置前：赤色
+        if (redIntensity > 0.0f)
+        {
+            material.diffuse.x +=
+                (1.0f - material.diffuse.x) * redIntensity;
+
+            material.diffuse.y *= (1.0f - redIntensity);
+            material.diffuse.z *= (1.0f - redIntensity);
+        }
+        // 設置済み：薄いオレンジ色
+        else if (orangeIntensity > 0.0f)
+        {
+            // オレンジ色に近づける
+            const DirectX::XMFLOAT3 orangeColor(
+                0.3f,
+                0.0f,
+                0.0f
+            );
+
+            material.diffuse.x +=
+                (orangeColor.x - material.diffuse.x) * orangeIntensity;
+
+            material.diffuse.y +=
+                (orangeColor.y - material.diffuse.y) * orangeIntensity;
+
+            material.diffuse.z +=
+                (orangeColor.z - material.diffuse.z) * orangeIntensity;
+        }
 
         ShaderList::SetMaterial(material);
 

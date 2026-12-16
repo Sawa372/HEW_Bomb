@@ -9,7 +9,7 @@
 namespace
 {
     // 爆発の基準位置から対象位置までの間に壁があるか確認
-    bool IsBlockedByWall(
+    bool IsBlockedByObstaclle(
         const GridManager& grid,
         const GridPosition& start,
         const GridPosition& end)
@@ -54,7 +54,7 @@ namespace
                 grid.GetCell(checkPosition);
 
             // 途中に壁があれば爆風を遮る
-            if (cell != nullptr && cell->IsWall())
+            if (cell != nullptr && cell->IsObstaclle())
             {
                 return true;
             }
@@ -410,7 +410,7 @@ std::vector<GridPosition> Explosion::GetAffectedPositions(
         if (IsInsideShape(localPosition))
         {
             // 途中に壁がある場合は爆発範囲から除外
-            if (IsBlockedByWall(
+            if (IsBlockedByObstaclle(
                 grid,
                 m_anchor,
                 position))

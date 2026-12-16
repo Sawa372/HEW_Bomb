@@ -281,7 +281,7 @@ const std::vector<GridCell>& GridManager::GetCells() const
 
 // 指定したマスに壁があるか確認する
 // 範囲外の場合は壁があるものとして扱う
-bool GridManager::IsWall(const GridPosition& position) const
+bool GridManager::IsObstaclle(const GridPosition& position) const
 {
     const GridCell* cell = GetCell(position);
 
@@ -291,7 +291,7 @@ bool GridManager::IsWall(const GridPosition& position) const
         return true;
     }
 
-    return cell->IsWall();
+    return cell->IsObstaclle();
 }
 
 // 指定したマスにオブジェクトがあるか確認する
@@ -375,16 +375,16 @@ bool GridManager::CanMove(const GridPosition& position) const
 
 // 指定したマスに壁を設置する
 // 1×1の壁を設置する
-bool GridManager::SetWall(const GridPosition& position)
+bool GridManager::SetObstaclle(const GridPosition& position)
 {
-    return SetWall(
+    return SetObstaclle(
         position,
         DirectX::XMINT3(1, 1, 1)
     );
 }
 
 // サイズを指定して壁を設置する
-bool GridManager::SetWall(
+bool GridManager::SetObstaclle(
     const GridPosition& position,
     const DirectX::XMINT3& collisionSize)
 {
@@ -403,11 +403,11 @@ bool GridManager::SetWall(
         -((collisionSize.z - 1) / 2)
     );
 
-    return SetWall(position, collisionSize, minOffset);
+    return SetObstaclle(position, collisionSize, minOffset);
 }
 
 // 最小オフセットを指定して壁を設置
-bool GridManager::SetWall(
+bool GridManager::SetObstaclle(
     const GridPosition& position,
     const DirectX::XMINT3& collisionSize,
     const GridPosition& minOffset)
@@ -425,7 +425,7 @@ bool GridManager::SetWall(
     }
 
     // 基準セルに壁情報を設定
-    cell->SetWall(true);
+    cell->SetObstaclle(true);
 
     // 指定された範囲を占有
     SetSolidOccupiedRange(
@@ -439,17 +439,17 @@ bool GridManager::SetWall(
 }
 // 指定したマスの壁を削除する
 // 1×1の壁を削除する
-bool GridManager::RemoveWall(const GridPosition& position)
+bool GridManager::RemoveObstaclle(const GridPosition& position)
 {
     GridCell* cell = GetCell(position);
 
-    if (cell == nullptr || !cell->IsWall())
+    if (cell == nullptr || !cell->IsObstaclle())
     {
         return false;
     }
 
     // 基準セルの壁情報を解除
-    cell->SetWall(false);
+    cell->SetObstaclle(false);
 
     // この壁が占有していた全マスを解除
     RemoveSolidOccupiedByOwner(position);
@@ -603,7 +603,7 @@ bool GridManager::UpdateSolidOccupiedRange(
         return false;
     }
 
-    if (!ownerCell->IsWall() && !ownerCell->HasObject())
+    if (!ownerCell->IsObstaclle() && !ownerCell->HasObject())
     {
         return false;
     }
@@ -663,7 +663,7 @@ bool GridManager::UpdateSolidOccupiedRange(
 
                 // 別のオブジェクトの基準セルか
                 bool isOtherBaseCell =
-                    (cell->IsWall() || cell->HasObject()) &&
+                    (cell->IsObstaclle() || cell->HasObject()) &&
                     !isOwnSolidCell;
 
                 if (isOtherBaseCell)
@@ -742,7 +742,7 @@ std::vector<GridPosition> GridManager::GetObjectPositions() const
 }
 
 // 壁が配置されているすべての座標を取得する
-std::vector<GridPosition> GridManager::GetWallPositions() const
+std::vector<GridPosition> GridManager::GetObstacllePositions() const
 {
     std::vector<GridPosition> positions;
 
@@ -750,7 +750,7 @@ std::vector<GridPosition> GridManager::GetWallPositions() const
     for (const GridCell& cell : m_cells)
     {
         // 壁があるセルの座標をリストに追加する
-        if (cell.IsWall())
+        if (cell.IsObstaclle())
         {
             positions.push_back(cell.GetPosition());
         }
@@ -1196,7 +1196,7 @@ bool GridManager::CanOccupyRange(
                     return false;
                 }
 
-                if (cell->IsWall() ||
+                if (cell->IsObstaclle() ||
                     cell->HasObject() ||
                     cell->HasBomb() ||
                     cell->HasPlayer() ||
@@ -1450,15 +1450,16 @@ bool GridManager::CanPlaceBomb(const GridPosition& position) const
         return false;
     }
 
-    // 壁・オブジェクト・爆弾がある場所には設置できない
+    // 壁・オブジェクト・占有範囲・爆弾がある場所には設置できない
     // プレイヤーがいる場所には設置できる
-    return !cell->IsWall()
+    return !cell->IsObstaclle()
         && !cell->HasObject()
+        && !cell->IsSolidOccupied()
         && !cell->HasBomb();
 }
 
 // サイズを考慮した壁の配置判定
-bool GridManager::CanPlaceWall(
+bool GridManager::CanPlaceObstaclle(
     const GridPosition& position,
     const DirectX::XMINT3& collisionSize) const
 {
@@ -1466,7 +1467,7 @@ bool GridManager::CanPlaceWall(
 }
 
 // 指定したマスに壁を設置できるか確認する
-bool GridManager::CanPlaceWall(const GridPosition& position) const
+bool GridManager::CanPlaceObstaclle(const GridPosition& position) const
 {
     const GridCell* cell = GetCell(position);
 
@@ -1477,7 +1478,7 @@ bool GridManager::CanPlaceWall(const GridPosition& position) const
     }
 
     // すでに壁・オブジェクト・爆弾・プレイヤーがある場所には設置できない
-    return !cell->IsWall()
+    return !cell->IsObstaclle()
         && !cell->HasObject()
         && !cell->HasBomb()
         && !cell->HasPlayer();

@@ -47,6 +47,17 @@ public:
     // 設置前の爆発範囲を非表示にする
     void ClearPreview();
 
+    // 設置前の爆発範囲に含まれるマスを取得する
+    const std::vector<GridPosition>& GetPreviewAffectedPositions(
+        const GridManager& grid
+    );
+
+    // 爆発範囲キャッシュを更新する
+    void Update(const Map& map);
+
+    // 設置済み爆弾の爆発範囲を取得する
+    const std::vector<GridPosition>& GetPlacedBombAffectedPositions() const;
+
 private:
 
     //==================================================
@@ -139,6 +150,9 @@ private:
 
     // 設置前の爆発範囲キャッシュ
     PreviewCache m_previewCache;
+
+    // 設置済み爆弾すべての爆発範囲
+    std::vector<GridPosition> m_placedBombAffectedPositions;
 };
 
 #endif

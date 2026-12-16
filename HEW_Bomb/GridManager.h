@@ -83,7 +83,7 @@ public:
     // 指定したマスに壁があるか確認する
     // 範囲外への移動や配置を防ぐため
     // 範囲外は true
-    bool IsWall(const GridPosition& position) const;
+    bool IsObstaclle(const GridPosition& position) const;
 
     // 指定したマスにオブジェクトがあるか確認する
     // 範囲外で false
@@ -109,19 +109,19 @@ public:
     // 壁の配置・削除
 
     // 指定したマスに壁を設置する
-    bool SetWall(const GridPosition& position);
+    bool SetObstaclle(const GridPosition& position);
 
     // 指定したマスの壁を削除する
-    bool RemoveWall(const GridPosition& position);
+    bool RemoveObstaclle(const GridPosition& position);
 
     // サイズを指定して壁を設置する
-    bool SetWall(
+    bool SetObstaclle(
         const GridPosition& position,
         const DirectX::XMINT3& collisionSize
     );
 
     // 最小オフセットを指定して壁を設置
-    bool SetWall(
+    bool SetObstaclle(
         const GridPosition& position,
         const DirectX::XMINT3& collisionSize,
         const GridPosition& minOffset
@@ -175,7 +175,7 @@ public:
     std::vector<GridPosition> GetObjectPositions() const;
 
     // 壁が配置されているすべての座標を取得する
-    std::vector<GridPosition> GetWallPositions() const;
+    std::vector<GridPosition> GetObstacllePositions() const;
 
     // 床を設置
     bool SetFloor(const GridPosition& position);
@@ -238,7 +238,7 @@ public:
     bool CanPlaceBomb(const GridPosition& position) const;
 
     // 指定したマスに壁を設置できるか確認する
-    bool CanPlaceWall(const GridPosition& position) const;
+    bool CanPlaceObstaclle(const GridPosition& position) const;
 
     // 指定したマスにオブジェクトを設置できるか確認する
     bool CanPlaceObject(const GridPosition& position) const;
@@ -253,7 +253,7 @@ public:
     ) const;
 
     // サイズを考慮して壁を配置できるか確認する
-    bool CanPlaceWall(
+    bool CanPlaceObstaclle(
         const GridPosition& position,
         const DirectX::XMINT3& collisionSize
     ) const;

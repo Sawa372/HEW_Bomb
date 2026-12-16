@@ -27,7 +27,7 @@ public:
     const GridPosition& GetPosition() const;
 
     // マスに壁が設置されているか確認する
-    bool IsWall() const;
+    bool IsObstaclle() const;
 
     // マスにオブジェクトが設置されているか確認する
     bool HasObject() const;
@@ -46,7 +46,7 @@ public:
     bool HasPlayer() const;
 
     // マスの壁の有無を設定する
-    void SetWall(bool wall);
+    void SetObstaclle(bool obstaclle);
 
     // マスのオブジェクトの有無を設定する
     // trueの場合はDefault、falseの場合はNoneに設定する
@@ -92,7 +92,7 @@ private:
     GridPosition m_position;
 
     // 壁が設置されているか
-    bool m_isWall;
+    bool m_isObstaclle;
 
     // 設置されているオブジェクトの種類
     // Noneの場合はオブジェクトが設置されていない

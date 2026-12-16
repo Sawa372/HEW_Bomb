@@ -253,6 +253,9 @@ void SceneGame::Update()
     // フェードタイマー更新
     FadeManager::Get().Update(deltaTime);
 
+    // マップ描画状態の更新
+    m_mapRenderer.Update(deltaTime);
+
     //==================================================
     // マップ（連鎖爆発のディレイタイマー）の更新
     // プレイヤーの死亡判定より先に呼ぶ
@@ -619,7 +622,7 @@ void SceneGame::UpdateBombPreview()
 {
     m_mapRenderer.SetExplosionPreview(
         m_bombInventory.GetSelectedType(),
-        m_player.GetBombPlacementPosition(),/////////////////////////////これもPlayer.cppを書き換えたら動くはず！
+        m_player.GetBombPlacementPosition(),
         m_player.GetBombPlacementRotation()
     );
 }
