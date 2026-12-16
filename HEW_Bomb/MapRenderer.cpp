@@ -32,6 +32,8 @@ MapRenderer::MapRenderer()
     , m_pCircleBombModel(nullptr)
     , m_pCrossBombModel(nullptr)
     , m_pInvertedPyramidBombModel(nullptr)
+    , m_pWallModel01(nullptr)
+    , m_pWallModel02(nullptr)
 {
 }
 // デストラクタ
@@ -112,6 +114,48 @@ bool MapRenderer::Initialize()
         MessageBoxA(nullptr, "Floorモデルの読み込みに失敗しました。\ntileMedium_forest.fbx", "Error", MB_OK);
         return false;
     }
+
+
+
+    // 境界壁モデルの読み込み
+
+    m_pWallModel01 = new Model();
+
+    if (!m_pWallModel01->Load(
+        "Assets/Model/Wall/Wall_01.fbx",
+        0.5f,
+        Model::ZFlip))
+    {
+        MessageBoxA(
+            nullptr,
+            "Wall_01モデルの読み込みに失敗しました。",
+            "Error",
+            MB_OK
+        );
+
+        Clear();
+        return false;
+    }
+
+    m_pWallModel02 = new Model();
+
+    if (!m_pWallModel02->Load(
+        "Assets/Model/Wall/Wall_02.fbx",
+        0.5f,
+        Model::ZFlip))
+    {
+        MessageBoxA(
+            nullptr,
+            "Wall_02モデルの読み込みに失敗しました。",
+            "Error",
+            MB_OK
+        );
+
+        Clear();
+        return false;
+    }
+
+
 
     // プレイヤーモデル
     m_pPlayerModel = new Model();
@@ -485,6 +529,54 @@ void MapRenderer::Draw(
             }
         }
     }
+
+    // マップ境界壁の描画
+
+    // Z方向の壁（横方向に長い壁）
+    const DirectX::XMFLOAT3 wallRotationZMinus(
+        0.0f, 0.0f, 0.0f
+    );
+
+    const DirectX::XMFLOAT3 wallRotationZPlus(
+        0.0f, 180.0f, 0.0f
+    );
+
+    // X方向の壁（90度回転）
+    const DirectX::XMFLOAT3 wallRotationXMinus(
+        0.0f, 0.0f, 0.0f
+    );
+
+    const DirectX::XMFLOAT3 wallRotationXPlus(
+        0.0f, -180.0f, 0.0f
+    );
+
+    // Zマイナス側
+    DrawModel(
+        m_pWallModel01,
+        DirectX::XMFLOAT3(0.0f, -1.0f, -5.0f),
+        wallRotationZMinus
+    );
+
+    // Zプラス側
+    DrawModel(
+        m_pWallModel01,
+        DirectX::XMFLOAT3(0.0f, -1.0f, 5.0f),
+        wallRotationZPlus
+    );
+
+    // Xマイナス側
+    DrawModel(
+        m_pWallModel02,
+        DirectX::XMFLOAT3(-5.0f, -1.0f, 0.0f),
+        wallRotationXMinus
+    );
+
+    // Xプラス側
+    DrawModel(
+        m_pWallModel02,
+        DirectX::XMFLOAT3(5.0f, -1.0f, 0.0f),
+        wallRotationXPlus
+    );
 
     //==================================================
     // 当たり判定デバッグ表示

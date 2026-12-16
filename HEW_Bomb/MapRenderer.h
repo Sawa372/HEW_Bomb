@@ -52,6 +52,8 @@ public:
         delete m_pOilModel;
         delete m_pFloorModel;
         delete m_pstageModel;
+        delete m_pWallModel01;
+        delete m_pWallModel02;
 
         m_pObstaclleModel = nullptr;
         m_pNetworkServerModel = nullptr;
@@ -62,6 +64,9 @@ public:
         m_pOilModel = nullptr;
         m_pFloorModel = nullptr;
         m_pstageModel = nullptr;
+        m_pWallModel01 = nullptr;
+        m_pWallModel02 = nullptr;
+
 
         // プレイヤーモデルを解放
         delete m_pPlayerModel;
@@ -178,6 +183,12 @@ private:
     Model* m_pCrossBombModel;
     Model* m_pInvertedPyramidBombModel;
 
+
+    //==================================================
+    // 境界壁モデル
+
+    Model* m_pWallModel01;
+    Model* m_pWallModel02;
 
     // 危険オブジェクトの点滅時間
     float m_blinkTimer = 0.0f;

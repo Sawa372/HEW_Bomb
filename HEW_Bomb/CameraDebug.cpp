@@ -80,8 +80,8 @@ void CameraDebug::Update(float deltaTime)
 	else if (m_radY > m_maxRadY) { m_radY = m_maxRadY; }
 
 	// …•½•ûŒü‚Ì‰ñ“]Šp“x‚ğ§ŒÀ
-	if (m_radXZ < m_minRadX) { m_radXZ = m_minRadX; }
-	else if (m_radXZ > m_maxRadX) { m_radXZ = m_maxRadX; }
+	/*if (m_radXZ < m_minRadX) { m_radXZ = m_minRadX; }
+	else if (m_radXZ > m_maxRadX) { m_radXZ = m_maxRadX; }*/
 
 	// ƒJƒƒ‰‹——£‚ğ§ŒÀ
 	if (m_radius < m_minRadius) { m_radius = m_minRadius; }
