@@ -27,8 +27,8 @@ public:
     // 2. セルの状態確認 
     // ==========================================
     // 指定のワールド座標に壁があるか
-    bool IsWall(const DirectX::XMFLOAT3& worldPos) const;
-    bool IsWall(const GridPosition& gridPos) const;
+    bool IsObstaclle(const DirectX::XMFLOAT3& worldPos) const;
+    bool IsObstaclle(const GridPosition& gridPos) const;
 
     // 指定のワールド座標にオブジェクトがあるか
     bool HasObject(const DirectX::XMFLOAT3& worldPos) const;
@@ -53,8 +53,8 @@ public:
     bool CanPlaceBomb(const GridPosition& gridPos) const;
 
     // 壁を配置できるか
-    bool CanPlaceWall(const DirectX::XMFLOAT3& worldPos) const;
-    bool CanPlaceWall(const GridPosition& gridPos) const;
+    bool CanPlaceObstaclle(const DirectX::XMFLOAT3& worldPos) const;
+    bool CanPlaceObstaclle(const GridPosition& gridPos) const;
 
     // オブジェクトを配置できるか
     bool CanPlaceObject(const DirectX::XMFLOAT3& worldPos) const;

@@ -15,7 +15,7 @@
 
 // コンストラクタ
 MapRenderer::MapRenderer()
-    : m_pWallModel(nullptr)
+    : m_pObstaclleModel(nullptr)
     , m_pNetworkServerModel(nullptr)
     , m_pGeneratorModel(nullptr)
     , m_pComputerModel(nullptr)
@@ -51,10 +51,10 @@ bool MapRenderer::Initialize()
 {
     // 既存のモデルを解放して初期状態に戻す
     Clear();
-    m_pWallModel = new Model();
-    if (!m_pWallModel->Load("Assets/Model/Obstaclle/Obstacle_01.fbx", 0.5f, Model::ZFlip))
+    m_pObstaclleModel = new Model();
+    if (!m_pObstaclleModel->Load("Assets/Model/Obstaclle/Obstacle_01.fbx", 0.5f, Model::ZFlip))
     {
-        MessageBoxA(nullptr, "Wallモデルの読み込みに失敗しました。\ntree_forest.fbx", "Error", MB_OK);
+        MessageBoxA(nullptr, "Obstaclleモデルの読み込みに失敗しました。\ntree_forest.fbx", "Error", MB_OK);
         return false;
     }
     
@@ -107,7 +107,7 @@ bool MapRenderer::Initialize()
         return false;
     }
     m_pstageModel = new Model();
-    if (!m_pstageModel->Load("Assets/Model/Stage/stage_01.fbx",0.5f, Model::ZFlip))
+    if (!m_pstageModel->Load("Assets/Model/Stage/floor_01.fbx",0.5f, Model::ZFlip))
     {
         MessageBoxA(nullptr, "Floorモデルの読み込みに失敗しました。\ntileMedium_forest.fbx", "Error", MB_OK);
         return false;
@@ -299,7 +299,7 @@ void MapRenderer::Draw(
     for (const GridCell& cell : cells)
     {
         // 壁もオブジェクトもないセルは描画する必要がないためスキップする
-        if (!cell.IsWall() && !cell.HasObject() && !cell.HasFloor() && !cell.HasPlayer() && !cell.HasBomb())
+        if (!cell.IsObstaclle() && !cell.HasObject() && !cell.HasFloor() && !cell.HasPlayer() && !cell.HasBomb())
         {
             continue;
         }
@@ -330,9 +330,9 @@ void MapRenderer::Draw(
         // 壁の描画
 
         // セルに壁がある場合は壁用モデルを描画する
-        if (cell.IsWall())
+        if (cell.IsObstaclle())
         {
-            DrawModel(m_pWallModel, worldPosition);
+            DrawModel(m_pObstaclleModel, worldPosition);
         }
 
         // オブジェクトの描画
@@ -342,8 +342,8 @@ void MapRenderer::Draw(
 
             switch (cell.GetObjectType())
             {
-            case GridObjectType::Wall:
-                pModel = m_pWallModel;
+            case GridObjectType::Obstaclle:
+                pModel = m_pObstaclleModel;
                 break;
 
             case GridObjectType::NetworkServer:
@@ -647,7 +647,7 @@ void MapRenderer::DrawCollisionBounds(
     for (const GridCell& cell : cells)
     {
         // 壁でもオブジェクトでもない場合はスキップ
-        if (!cell.IsWall() && !cell.HasObject())
+        if (!cell.IsObstaclle() && !cell.HasObject())
         {
             continue;
         }

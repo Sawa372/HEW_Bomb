@@ -1,15 +1,15 @@
 #pragma once
-#ifndef __WALL_H__
-#define __WALL_H__
+#ifndef __OBSTACLLE_H__
+#define __OBSTACLLE_H__
 
 #include "GridObject.h"
 
 // •Ç‚ğ•\‚·ƒNƒ‰ƒX
-class Wall : public GridObject
+class Obstaclle : public GridObject
 {
 public:
-    Wall(const GridPosition& position);
-    ~Wall() override;
+    Obstaclle(const GridPosition& position);
+    ~Obstaclle() override;
 
     // ”š”­‚ğó‚¯‚½‚Æ‚«‚Ìˆ—
     void OnExplosion() override;
@@ -28,4 +28,4 @@ private:
     static constexpr int COLLISION_DEPTH = 1;  // Z
 };
 
-#endif // __WALL_H__
+#endif // __OBSTACLLE_H__

@@ -43,7 +43,7 @@ public:
     void Clear()
     {
 		// オブジェクトモデルを解放
-        delete m_pWallModel;
+        delete m_pObstaclleModel;
         delete m_pNetworkServerModel;
         delete m_pGeneratorModel;
         delete m_pComputerModel;
@@ -53,7 +53,7 @@ public:
         delete m_pFloorModel;
         delete m_pstageModel;
 
-        m_pWallModel = nullptr;
+        m_pObstaclleModel = nullptr;
         m_pNetworkServerModel = nullptr;
         m_pGeneratorModel = nullptr;
         m_pComputerModel = nullptr;
@@ -154,7 +154,7 @@ private:
 private:
     // 描画用モデル
 
-    Model* m_pWallModel;
+    Model* m_pObstaclleModel;
     Model* m_pNetworkServerModel;
     Model* m_pGeneratorModel;
     Model* m_pComputerModel;

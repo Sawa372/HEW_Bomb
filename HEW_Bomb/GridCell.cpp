@@ -3,7 +3,7 @@
 // コンストラクタ
 GridCell::GridCell()
     : m_position()
-    , m_isWall(false)
+    , m_isObstaclle(false)
     , m_objectType(GridObjectType::None)
     , m_hasBomb(false)
     , m_hasPlayer(false)
@@ -23,7 +23,7 @@ GridCell::~GridCell()
 // 指定されたグリッド座標を持つセルを作成する
 GridCell::GridCell(const GridPosition& position)
     : m_position(position)
-    , m_isWall(false)
+    , m_isObstaclle(false)
     , m_objectType(GridObjectType::None)
     , m_hasBomb(false)
     , m_hasPlayer(false)
@@ -45,9 +45,9 @@ const GridPosition& GridCell::GetPosition() const
 }
 
 // マスに壁が設置されているか確認する
-bool GridCell::IsWall() const
+bool GridCell::IsObstaclle() const
 {
-    return m_isWall;
+    return m_isObstaclle;
 }
 
 // マスにオブジェクトが設置されているか確認する
@@ -74,9 +74,9 @@ bool GridCell::HasPlayer() const
 // 状態設定
 
 // マスの壁の有無を設定する
-void GridCell::SetWall(bool wall)
+void GridCell::SetObstaclle(bool obstaclle)
 {
-    m_isWall = wall;
+    m_isObstaclle = obstaclle;
 }
 
 // マスのオブジェクトの有無を設定する
@@ -114,7 +114,7 @@ void GridCell::SetPlayer(bool player)
 bool GridCell::IsWalkable() const
 {
     // 壁がある場合は移動不可
-    if (m_isWall)
+    if (m_isObstaclle)
     {
         return false;
     }

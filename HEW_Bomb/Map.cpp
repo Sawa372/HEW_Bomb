@@ -284,15 +284,15 @@ bool Map::CreateStage()
     // オブジェクトの配置
     // これは3Dモデルの表示確認用の仮配置
 
-    // Wall
+    // Obstaclle
     if (!RegisterStageObject(
-        GridObjectType::Wall,
+        GridObjectType::Obstaclle,
         GridPosition(2, 0, 3)))
     {
         return false;
     }
     if (!RegisterStageObject(
-        GridObjectType::Wall,
+        GridObjectType::Obstaclle,
         GridPosition(2, 1, 3)))
     {
         return false;
@@ -457,9 +457,9 @@ bool Map::RegisterStageObject(
     //==========================================
     // 5. 回転後のサイズとオフセットで配置
 
-    if (type == GridObjectType::Wall)
+    if (type == GridObjectType::Obstaclle)
     {
-        return m_gridManager.SetWall(
+        return m_gridManager.SetObstaclle(
             position,
             collisionSize,
             minOffset
@@ -534,7 +534,7 @@ void Map::ProcessExplosion(
     //==================================================
     // 3. 破壊されたオブジェクトの基準座標を取得
 
-    std::vector<GridPosition> destroyedWallPositions;
+    std::vector<GridPosition> destroyedObstacllePositions;
     std::vector<GridPosition> destroyedObjectPositions;
 
     // 落下を開始した床の座標
@@ -554,15 +554,15 @@ void Map::ProcessExplosion(
             const GridPosition ownerPosition = object->GetPosition();
             const GridObjectType objectType = object->GetType();
 
-            if (objectType == GridObjectType::Wall)
+            if (objectType == GridObjectType::Obstaclle)
             {
                 // 壁の重複登録を防止
                 if (std::find(
-                    destroyedWallPositions.begin(),
-                    destroyedWallPositions.end(),
-                    ownerPosition) == destroyedWallPositions.end())
+                    destroyedObstacllePositions.begin(),
+                    destroyedObstacllePositions.end(),
+                    ownerPosition) == destroyedObstacllePositions.end())
                 {
-                    destroyedWallPositions.push_back(ownerPosition);
+                    destroyedObstacllePositions.push_back(ownerPosition);
                 }
             }
             else
@@ -700,9 +700,9 @@ void Map::ProcessExplosion(
     // グリッドから占有情報を削除
 
     // 壁を削除
-    for (const GridPosition& position : destroyedWallPositions)
+    for (const GridPosition& position : destroyedObstacllePositions)
     {
-        m_gridManager.RemoveWall(position);
+        m_gridManager.RemoveObstaclle(position);
     }
 
     // 通常オブジェクトを削除

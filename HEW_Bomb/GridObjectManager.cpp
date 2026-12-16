@@ -2,7 +2,7 @@
 
 #include "GridObject.h"
 
-#include "Wall.h"
+#include "Obstaclle.h"
 #include "NetworkServer.h"
 #include "Generator.h"
 #include "Computer.h"
@@ -53,8 +53,8 @@ bool GridObjectManager::CreateObject(
     // オブジェクトの種類に応じて生成する
     switch (type)
     {
-    case GridObjectType::Wall:
-        object.reset(new Wall(position));
+    case GridObjectType::Obstaclle:
+        object.reset(new Obstaclle(position));
         break;
 
     case GridObjectType::NetworkServer:

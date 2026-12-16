@@ -20,7 +20,7 @@ enum class GridObjectType
                        //
     Floor,             // 床
                        //
-    Wall,              // 壁
+    Obstaclle,              // 壁
 
     Stage              // ステージ
 };

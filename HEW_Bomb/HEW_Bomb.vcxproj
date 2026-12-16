@@ -205,7 +205,7 @@
     <ClCompile Include="Startup.cpp" />
     <ClCompile Include="Texture.cpp" />
     <ClCompile Include="VertexBuffer.cpp" />
-    <ClCompile Include="Wall.cpp" />
+    <ClCompile Include="Obstaclle.cpp" />
     <ClCompile Include="_geometory.cpp" />
     <ClCompile Include="_model.cpp" />
   </ItemGroup>
@@ -266,7 +266,7 @@
     <ClInclude Include="StageNumberUI.h" />
     <ClInclude Include="Texture.h" />
     <ClInclude Include="VertexBuffer.h" />
-    <ClInclude Include="Wall.h" />
+    <ClInclude Include="Obstaclle.h" />
     <ClInclude Include="LifeUI.h" />
   </ItemGroup>
   <ItemGroup>

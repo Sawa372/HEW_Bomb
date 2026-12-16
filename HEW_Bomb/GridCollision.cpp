@@ -34,19 +34,19 @@ bool GridCollision::CanMove(const GridPosition& gridPos) const
 // 2. セルの状態確認
 // ==========================================
 
-bool GridCollision::IsWall(const DirectX::XMFLOAT3& worldPos) const
+bool GridCollision::IsObstaclle(const DirectX::XMFLOAT3& worldPos) const
 {
     GridPosition gridPos;
     if (!m_gridManager.WorldToGrid(worldPos, gridPos))
     {
         return true; // 範囲外は壁とみなす
     }
-    return IsWall(gridPos);
+    return IsObstaclle(gridPos);
 }
 
-bool GridCollision::IsWall(const GridPosition& gridPos) const
+bool GridCollision::IsObstaclle(const GridPosition& gridPos) const
 {
-    return m_gridManager.IsWall(gridPos);
+    return m_gridManager.IsObstaclle(gridPos);
 }
 
 bool GridCollision::HasObject(const DirectX::XMFLOAT3& worldPos) const
@@ -128,19 +128,19 @@ bool GridCollision::CanPlaceBomb(const GridPosition& gridPos) const
     return m_gridManager.CanPlaceBomb(gridPos);
 }
 
-bool GridCollision::CanPlaceWall(const DirectX::XMFLOAT3& worldPos) const
+bool GridCollision::CanPlaceObstaclle(const DirectX::XMFLOAT3& worldPos) const
 {
     GridPosition gridPos;
     if (!m_gridManager.WorldToGrid(worldPos, gridPos))
     {
         return false;
     }
-    return CanPlaceWall(gridPos);
+    return CanPlaceObstaclle(gridPos);
 }
 
-bool GridCollision::CanPlaceWall(const GridPosition& gridPos) const
+bool GridCollision::CanPlaceObstaclle(const GridPosition& gridPos) const
 {
-    return m_gridManager.CanPlaceWall(gridPos);
+    return m_gridManager.CanPlaceObstaclle(gridPos);
 }
 
 bool GridCollision::CanPlaceObject(const DirectX::XMFLOAT3& worldPos) const
