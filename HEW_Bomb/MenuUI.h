@@ -12,4 +12,5 @@ public:
 	Texture* m_pMenutex;
 	Texture* m_pFrametex;
 	Texture* m_pStorytex;
+	Texture* m_pHowToTex;
 };

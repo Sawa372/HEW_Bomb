@@ -39,7 +39,7 @@ void ShaderList::Init()
 		nullptr
 	};
 	SetMaterial(material);
-	SetLight(DirectX::XMFLOAT4(1.0f, 0.95f, 0.85f, 1.0f), DirectX::XMFLOAT3(1.0f, -1.0f, -1.0f));
+	SetLight(DirectX::XMFLOAT4(0.85f, 0.95f, 1.f, 1.0f), DirectX::XMFLOAT3(1.0f, -1.0f, -1.0f));
 	SetCameraPos(DirectX::XMFLOAT3(0.0f, 1.0f, -2.0f));
 	SetFog(DirectX::XMFLOAT4(1.0f, 1.0f, 1.0f, 1.0f), 50.0f, 50.0f);
 }
@@ -312,6 +312,7 @@ float4 main(PS_IN pin) : SV_TARGET
 	float3 N = normalize(pin.normal);
 	float3 L = normalize(-lightDir);
 	float dotNL = saturate(dot(N, L));
+	dotNL = clamp(dotNL, 0.3f, 1.0f) * 2.5; // ç∂ åıÇÃâeãøÇÃç≈è¨íl
 	float3 diffuse = objDiffuse.rgb * lightDiffuse.rgb;
 	float3 ambient = objAmbient.rgb * lightDiffuse.rgb;
 	float3 specular = objSpecular.rgb * lightDiffuse.rgb;

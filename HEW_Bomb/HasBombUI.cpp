@@ -83,9 +83,9 @@ HasBombUI::HasBombUI()
 		MessageBox(NULL, "Optionframe.png", "Error", MB_OK);
 	}
 	m_pCountBomb = new Texture();
-	if (FAILED(m_pCountBomb->Create("Assets/Texture/residue.png")))
+	if (FAILED(m_pCountBomb->Create("Assets/Texture/Bombstock.png")))
 	{
-		MessageBox(NULL, "Optionframe.png", "Error", MB_OK);
+		MessageBox(NULL, "Bombstock.png", "Error", MB_OK);
 	}
 
 }
@@ -177,9 +177,9 @@ void HasBombUI::DrawFrame()
 
 void HasBombUI::DrawStockBomb(int selectedIndex)
 {
-	const float posX = 80.0f;
+	const float posX = 81.0f;
 	const float posY = -660.0f;
-	const float stepX = 99.0f;
+	const float stepX = 96.0f;
 
 	const DirectX::XMFLOAT2 normalSize = { 75.0f, 75.0f };
 	const DirectX::XMFLOAT2 selectedSize = { 95.0f, 95.0f };
@@ -251,18 +251,19 @@ void HasBombUI::DrawCountBomb(const BombInventory& inventory)
 	}
 
 	// スプレッドシートの分割数
-	const int splitX = 5;
-	const int splitY = 1;
+	const int splitX = 3;
+	const int splitY = 3;
+	constexpr int maxCount = splitX * splitY;
 
 	// 1コマあたりのuvサイズ
-	const DirectX::XMFLOAT2 uvSize = {
+	const DirectX::XMFLOAT2 uvScale = {
 		1.0f / static_cast<float>(splitX),
 		1.0f / static_cast<float>(splitY)
 	};
 
 	const float posX = 98.0f;
-	const float posY = -693.0f;
-	const float stepX = 99.0f;
+	const float posY = -688.0f;
+	const float stepX = 96.0f;
 	const DirectX::XMFLOAT2 countSize = { 55.0f, 40.0f };
 
 	for (int i = 0; i < kBombTypeCount; ++i)
@@ -276,20 +277,22 @@ void HasBombUI::DrawCountBomb(const BombInventory& inventory)
 		}
 
 		int animNo = count - 1;
-		if (animNo < 0) animNo = 0;
-		if (animNo >= splitX) animNo = splitX - 1;
+		if (animNo < 0)
+		{
+			animNo = 0;
+		}
+		if (animNo >= maxCount)
+		{
+			animNo = maxCount - 1;
+		}
 
 		DirectX::XMFLOAT2 uvPos = {
-			uvSize.x * static_cast<float>(animNo % splitX),
-			uvSize.y * static_cast<float>(animNo / splitX)
-		};
-
-		const DirectX::XMFLOAT2 uvScale = {
-		1.0f / static_cast<float>(splitX), // 0.2f
-		1.0f / static_cast<float>(splitY)  // 1.0f
+			uvScale.x * static_cast<float>(animNo % splitX),
+			uvScale.y * static_cast<float>(animNo / splitX)
 		};
 
 		DirectX::XMFLOAT2 currentPos = { posX + stepX * static_cast<float>(i), posY };
+
 		DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(currentPos.x, currentPos.y, 0.0f);
 		DirectX::XMMATRIX S = DirectX::XMMatrixScaling(1.0f, -1.0f, 1.0f);
 		DirectX::XMMATRIX world = DirectX::XMMatrixTranspose(T * S);
