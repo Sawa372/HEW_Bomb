@@ -316,69 +316,69 @@ void SceneGame::Update()
     }
     else
     {
-   
-    // マップ描画状態の更新
-    m_mapRenderer.Update(deltaTime);
 
-    //==================================================
-    // マップ（連鎖爆発のディレイタイマー）の更新
-    // プレイヤーの死亡判定より先に呼ぶ
+        // マップ描画状態の更新
+        m_mapRenderer.Update(deltaTime);
+
+        //==================================================
+        // マップ（連鎖爆発のディレイタイマー）の更新
+        // プレイヤーの死亡判定より先に呼ぶ
 
         m_map.Update(deltaTime);
 
-    // ====================================
-    // Direction更新
-    if (m_pDeathDirection)
-    {
-        m_pDeathDirection->Update(deltaTime);
-    }
-
-    if (m_pGameOverDrc)
-    {
-        m_pGameOverDrc->Update(deltaTime);
-    }
-
-    // ゲームオーバー演出終了後にタイトルへ遷移
-    if (m_isGameOver && !m_requestedTitle)
-    {
-        if (IsKeyTrigger(VK_RETURN))
+        // ====================================
+        // Direction更新
+        if (m_pDeathDirection)
         {
-            m_requestedTitle = true;
-            RequestNextScene(new SceneGame());
+            m_pDeathDirection->Update(deltaTime);
+        }
+
+        if (m_pGameOverDrc)
+        {
+            m_pGameOverDrc->Update(deltaTime);
+        }
+
+        // ゲームオーバー演出終了後にタイトルへ遷移
+        if (m_isGameOver && !m_requestedTitle)
+        {
+            if (IsKeyTrigger(VK_RETURN))
+            {
+                m_requestedTitle = true;
+                RequestNextScene(new SceneGame());
+                return;
+            }
             return;
         }
-        return;
-    }
 
-    if (m_pGameClear)
-    {
-        m_pGameClear->Update(deltaTime);
-    }
-
-    if (m_pGameClear && m_pGameClear->IsActive() && !m_requestedTitle)
-    {
-        if (IsKeyTrigger(VK_RETURN))
+        if (m_pGameClear)
         {
-            m_requestedTitle = true;
-            RequestNextScene(new SceneTitle());
+            m_pGameClear->Update(deltaTime);
+        }
+
+        if (m_pGameClear && m_pGameClear->IsActive() && !m_requestedTitle)
+        {
+            if (IsKeyTrigger(VK_RETURN))
+            {
+                m_requestedTitle = true;
+                RequestNextScene(new SceneTitle());
+                return;
+            }
             return;
         }
-        return;
-    }
 
-    //==================================================
-    // プレイヤーの更新
+        //==================================================
+        // プレイヤーの更新
 
         GridCollision gridCollision(m_map.GetGridManager());
 
         int lifeBefore = m_player.GetLife();
 
-    m_player.Update(
-        m_map,
-        m_bombInventory,
-        gridCollision
-    );
-    m_player.UpdateSlide(deltaTime);
+        m_player.Update(
+            m_map,
+            m_bombInventory,
+            gridCollision
+        );
+        m_player.UpdateSlide(deltaTime);
 
         // 残基UIの更新
         if (m_pLifeUI)
@@ -438,143 +438,143 @@ void SceneGame::Update()
                 // 残基が減ったときの効果音
                 PlayGameSe(SeId::PlayerLifeLost);
             }
-        // 残機が0以下ならゲームオーバー
-        if (lifeAfter <= 0)
-        {
-            std::string message =
-                deathReason + "\nGAME OVER";
-
-            /*MessageBoxA(
-                nullptr,
-                message.c_str(),
-                "Game Over",
-                MB_OK
-            );*/
-
-            m_isGameOver = true;
-
-            if (m_pGameOverDrc)
+            // 残機が0以下ならゲームオーバー
+            if (lifeAfter <= 0)
             {
-                m_pGameOverDrc->Start(2.0f); // 2秒間 GameOver を表示
+                std::string message =
+                    deathReason + "\nGAME OVER";
+
+                /*MessageBoxA(
+                    nullptr,
+                    message.c_str(),
+                    "Game Over",
+                    MB_OK
+                );*/
+
+                m_isGameOver = true;
+
+                if (m_pGameOverDrc)
+                {
+                    m_pGameOverDrc->Start(2.0f); // 2秒間 GameOver を表示
+                }
+
+                /*if (!m_requestedTitle)
+                {
+                    m_requestedTitle = true;
+                    RequestNextScene(new SceneTitle());
+                }*/
+
+                return;
+            }
+            else
+            {
+                // 残機が残っている場合
+                std::string message =
+                    deathReason + "\n残り残機：" + std::to_string(lifeAfter);
+
+                m_isDeathDelayActive = true;
+                m_deathDelayTimer = 0.0f;
+                m_pendingLifeAfter = lifeAfter;
+                m_pendingDeathReason = deathReason;
+
+                MessageBoxA(
+                    nullptr,
+                    message.c_str(),
+                    "死亡",
+                    MB_OK
+                );
+
+                if (m_pDeathDirection)
+                {
+                    // 例: 1.2秒点滅 → 0.8秒ハートが減った状態で待機 → ゲームへ戻る
+                    m_pDeathDirection->Start(lifeBefore, lifeAfter, 1.2f, 0.8f);
+                }
+
+
+            }
+        }
+
+        //==================================================
+        // 破壊対象オブジェクトの残数チェック（全滅でクリア）
+
+        if (!m_map.IsDetonating() && !m_requestedTitle && !m_isGameOver)
+        {
+            if (m_map.GetRemainingTargetCount() <= 0)
+            {
+                if (m_pGameClear && !m_pGameClear->IsActive())
+                {
+                    // プレイヤーが持っている残基数をそのまま渡す
+                    m_pGameClear->Start(m_player.GetLife(), 2.5f);
+                }
+
+                /* MessageBoxA(
+                 // GameSceneのBGMを停止
+                 StopGameBgm();
+                 PlayGameSe(SeId::GameClear); // ゲームクリア効果音
+
+                 MessageBoxA(
+                     nullptr,
+                     "CLEAR",
+                     "Clear",
+                     MB_OK
+                 );*/
+
+                 /*m_requestedTitle = true;
+                 RequestNextScene(new SceneTitle());
+                 return;*/
+            }
+        }
+
+        //==================================================
+        // プレイヤーのワールド座標を取得
+
+        DirectX::XMFLOAT3 playerWorldPos;
+        CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
+
+
+
+
+        //==================================================
+        // カメラの更新
+
+        pCamera = static_cast<CameraDebug*>(m_pCamera);
+
+        if (pCamera != nullptr)
+        {
+            if (m_map.GetGridManager().GridToWorld(
+                m_player.PlayerGetPosition(),
+                playerWorldPos))
+            {
+                // プレイヤーの高さが変化したら、1秒の待機タイマーをリセット
+                if (std::fabs(playerWorldPos.y - m_lastPlayerWorldY) > 1e-4f)
+                {
+                    m_lastPlayerWorldY = playerWorldPos.y;
+                    m_pendingTargetY = playerWorldPos.y;
+                    m_cameraFollowDelayTimer = 1.0f; // 1秒停止してから追従開始
+                    m_hasPendingCameraY = true;
+                }
             }
 
-            /*if (!m_requestedTitle)
+            if (m_hasPendingCameraY)
             {
-                m_requestedTitle = true;
-                RequestNextScene(new SceneTitle());
-            }*/
-
-            return;
-        }
-        else
-        {
-            // 残機が残っている場合
-            std::string message =
-                deathReason + "\n残り残機：" + std::to_string(lifeAfter);
-
-            m_isDeathDelayActive = true;
-            m_deathDelayTimer = 0.0f;
-            m_pendingLifeAfter = lifeAfter;
-            m_pendingDeathReason = deathReason;
-            
-            MessageBoxA(
-                nullptr,
-                message.c_str(),
-                "死亡",
-                MB_OK
-            );
-
-            if (m_pDeathDirection)
-            {
-                // 例: 1.2秒点滅 → 0.8秒ハートが減った状態で待機 → ゲームへ戻る
-                m_pDeathDirection->Start(lifeBefore, lifeAfter, 1.2f, 0.8f);
+                m_cameraFollowDelayTimer -= deltaTime;
+                if (m_cameraFollowDelayTimer <= 0.0f)
+                {
+                    m_cameraFollowDelayTimer = 0.0f;
+                    m_hasPendingCameraY = false;
+                    pCamera->SetTargetY(m_pendingTargetY);
+                }
             }
 
-           
+            pCamera->Update(deltaTime);
         }
+
+        //==================================================
+        // 爆発範囲プレビューの更新
+
+        UpdateBombPreview();
     }
-
-    //==================================================
-    // 破壊対象オブジェクトの残数チェック（全滅でクリア）
-
-    if (!m_map.IsDetonating() && !m_requestedTitle && !m_isGameOver)
-    {
-        if (m_map.GetRemainingTargetCount() <= 0)
-        {
-            if (m_pGameClear && !m_pGameClear->IsActive())
-            {
-                // プレイヤーが持っている残基数をそのまま渡す
-                m_pGameClear->Start(m_player.GetLife(), 2.5f);
-            }
-
-           /* MessageBoxA(
-            // GameSceneのBGMを停止
-            StopGameBgm();
-            PlayGameSe(SeId::GameClear); // ゲームクリア効果音
-
-            MessageBoxA(
-                nullptr,
-                "CLEAR",
-                "Clear",
-                MB_OK
-            );*/
-
-            /*m_requestedTitle = true;
-            RequestNextScene(new SceneTitle());
-            return;*/
-        }
-    }
-
-    //==================================================
-    // プレイヤーのワールド座標を取得
-
-    DirectX::XMFLOAT3 playerWorldPos;
-    CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
-
-
-
-
-    //==================================================
-    // カメラの更新
-
-    pCamera = static_cast<CameraDebug*>(m_pCamera);
-
-    if (pCamera != nullptr)
-    {
-        if (m_map.GetGridManager().GridToWorld(
-            m_player.PlayerGetPosition(),
-            playerWorldPos))
-        {
-            // プレイヤーの高さが変化したら、1秒の待機タイマーをリセット
-            if (std::fabs(playerWorldPos.y - m_lastPlayerWorldY) > 1e-4f)
-            {
-                m_lastPlayerWorldY = playerWorldPos.y;
-                m_pendingTargetY = playerWorldPos.y;
-                m_cameraFollowDelayTimer = 1.0f; // 1秒停止してから追従開始
-                m_hasPendingCameraY = true;
-            }
-        }
-
-        if (m_hasPendingCameraY)
-        {
-            m_cameraFollowDelayTimer -= deltaTime;
-            if (m_cameraFollowDelayTimer <= 0.0f)
-            {
-                m_cameraFollowDelayTimer = 0.0f;
-                m_hasPendingCameraY = false;
-                pCamera->SetTargetY(m_pendingTargetY);
-            }
-        }
-
-        pCamera->Update(deltaTime);
-    }
-
-    //==================================================
-    // 爆発範囲プレビューの更新
-
-    UpdateBombPreview();
 }
-
 
 //==================================================
 // 描画処理

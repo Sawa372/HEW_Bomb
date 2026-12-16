@@ -369,7 +369,7 @@ void MapRenderer::Draw(
         {
             DirectX::XMFLOAT3 floorPosition = worldPosition;
 
-            
+
             DrawModel(m_pFloorModel, floorPosition);
         }
 
@@ -419,7 +419,7 @@ void MapRenderer::Draw(
             case GridObjectType::Floor:
                 pModel = m_pFloorModel;
                 break;
-            
+
             case GridObjectType::Stage:
                 pModel = m_pstageModel;
                 break;
@@ -520,6 +520,31 @@ void MapRenderer::Draw(
                 );
             }
         }
+
+        //==================================================
+        // 爆発範囲の描画
+        // マップ全体の描画が終わってから一度だけ実行
+
+        // 爆発範囲の描画
+        m_explosionRangeRenderer.Draw(
+            map,
+            view,
+            projection
+        );
+
+        // 起爆スポットの描画
+        DrawDetonationSpots(
+            map,
+            view,
+            projection
+        );
+
+        // プレイヤーモデルをスライド補間後の座標で描画
+        DrawModel(
+            m_pPlayerModel,
+            playerWorldPos,
+            playerRotation
+        );
     }
 
     // マップ境界壁の描画
@@ -555,18 +580,6 @@ void MapRenderer::Draw(
         DirectX::XMFLOAT3(0.0f, -1.0f, 5.0f),
         wallRotationZPlus
     );
-      
-    }
-
-    // プレイヤーモデルをスライド補間後の座標で描画
-    DrawModel(
-        m_pPlayerModel,
-        playerWorldPos,
-        playerRotation
-    );
-    //==================================================
-    // 爆発範囲の描画
-    // マップ全体の描画が終わってから一度だけ実行
 
     // Xマイナス側
     DrawModel(
@@ -599,20 +612,9 @@ void MapRenderer::Draw(
 
 #endif
 
-  // 爆発範囲の描画
-    m_explosionRangeRenderer.Draw(
-        map,
-        view,
-        projection
-    );
-
-    // 起爆スポットの描画
-    DrawDetonationSpots(
-        map,
-        view,
-        projection
-    );
 }
+    
+ 
 
 //==================================================
 // 起爆スポットのワイヤー描画
