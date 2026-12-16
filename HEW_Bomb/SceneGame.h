@@ -19,6 +19,7 @@
 #include "Effekseer/Effekseer.h"
 #include "Effekseer/EffekseerRendererDX11.h"
 #include "EffectManager.h"
+#include <string>
 
 #include "BackGround.h"
 #include "DeathDirection.h"
@@ -107,6 +108,15 @@ private:
     bool m_hasPendingCameraY; // 反映待ちがあるか
 
     ScreenFade* m_pSFade;
+
+    //==================================================
+    // 死亡ディレイ
+
+    bool m_isDeathDelayActive = false;
+    float m_deathDelayTimer = 0.0f;
+    float m_deathDelayDuration = 2.0f; // 0.6秒(調整可能）
+    int m_pendingLifeAfter = 0;
+    std::string m_pendingDeathReason;
 };
 
 #endif

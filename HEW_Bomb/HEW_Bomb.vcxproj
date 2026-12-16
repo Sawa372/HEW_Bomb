@@ -151,6 +151,7 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Sound.cpp" />
     <ClCompile Include="BackGround.cpp" />
     <ClCompile Include="bomb.cpp" />
     <ClCompile Include="BombInventory.cpp" />
@@ -170,6 +171,7 @@
     <ClCompile Include="Floor.cpp" />
     <ClCompile Include="GameClear.cpp" />
     <ClCompile Include="GameOverDirection.cpp" />
+    <ClCompile Include="GameAudio.cpp" />
     <ClCompile Include="Generator.cpp" />
     <ClCompile Include="Geometory.cpp" />
     <ClCompile Include="Goal.cpp" />
@@ -213,6 +215,7 @@
     <ClCompile Include="_model.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="Sound.h" />
     <ClInclude Include="BackGround.h" />
     <ClInclude Include="Bomb.h" />
     <ClInclude Include="BombInventory.h" />
@@ -235,6 +238,7 @@
     <ClInclude Include="Floor.h" />
     <ClInclude Include="GameClear.h" />
     <ClInclude Include="GameOverDirection.h" />
+    <ClInclude Include="GameAudio.h" />
     <ClInclude Include="Generator.h" />
     <ClInclude Include="Geometory.h" />
     <ClInclude Include="Goal.h" />
