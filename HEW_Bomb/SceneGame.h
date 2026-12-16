@@ -19,6 +19,7 @@
 #include "Effekseer/Effekseer.h"
 #include "Effekseer/EffekseerRendererDX11.h"
 #include "EffectManager.h"
+#include <string>
 
 #include "BackGround.h"
 
@@ -82,6 +83,15 @@ private:
 
     // ”wŒi
     BackGround* m_pBg;
+
+    //==================================================
+    // €–SƒfƒBƒŒƒC
+
+    bool m_isDeathDelayActive = false;
+    float m_deathDelayTimer = 0.0f;
+    float m_deathDelayDuration = 2.0f; // 0.6•b(’²®‰Â”\j
+    int m_pendingLifeAfter = 0;
+    std::string m_pendingDeathReason;
 };
 
 #endif

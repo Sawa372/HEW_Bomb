@@ -162,7 +162,7 @@ SceneGame::~SceneGame()
         delete m_pHasBombUI;
         m_pHasBombUI = nullptr;
     }
-    
+
     delete m_pEffect;
     m_pEffect = nullptr;
 }
@@ -233,114 +233,144 @@ void SceneGame::Update()
     FadeManager::Get().Update(deltaTime);
 
     //==================================================
-    // マップ（連鎖爆発のディレイタイマー）の更新
-    // プレイヤーの死亡判定より先に呼ぶ
+    // 死亡ディレイ中の処理
 
-    m_map.Update(deltaTime);
-
-    //==================================================
-    // プレイヤーの更新
-
-    GridCollision gridCollision(m_map.GetGridManager());
-
-    int lifeBefore = m_player.GetLife();
-
-    m_player.Update(
-        m_map,
-        m_bombInventory,
-        gridCollision
-    );
-
-    // 残基UIの更新
-    if (m_pLifeUI)
+    if (m_isDeathDelayActive)
     {
-        m_pLifeUI->Update(m_player.GetLife());
-    }
+        m_deathDelayTimer += deltaTime;
 
-    int lifeAfter = m_player.GetLife();
-
-    //==================================================
-    // 死亡時のメッセージ表示
-
-    if (lifeAfter < lifeBefore)
-    {
-        //==============================================
-        // 死亡原因を確認
-
-        // 床の落下経路にプレイヤーがいたか
-        const bool diedByFallingFloor =
-            m_player.CheckDeath(
-                m_map.GetCurrentFallingFloorPositions()
-            );
-
-        // 爆発または落下床による危険範囲にいたか
-        const bool diedByExplosion =
-            m_player.CheckDeath(
-                m_map.GetCurrentDangerousPositions()
-            );
-
-        //==============================================
-        // 死亡理由を設定
-
-        std::string deathReason;
-
-        if (diedByFallingFloor)
+        if (m_pLifeUI)
         {
-            deathReason = "落下してきた床に押しつぶされました！";
-        }
-        else if (diedByExplosion)
-        {
-            deathReason = "爆発に巻き込まれました！";
-        }
-        else
-        {
-            deathReason = "破壊対象をすべて破壊できませんでした！";
+            m_pLifeUI->Update(m_pendingLifeAfter);
         }
 
-        // 残機が0以下ならゲームオーバー
-        if (lifeAfter <= 0)
+        if (m_deathDelayTimer >= m_deathDelayDuration)
         {
-            // GameBGM を停止してから、最後の GameOver MessageBox 直前に SE を再生
-            StopGameBgm();
-            PlayGameSe(SeId::GameOver);
+            m_isDeathDelayActive = false;
+            m_deathDelayTimer = 0.0f;
 
-            std::string message =
-                deathReason + "\nGAME OVER";
-
-            MessageBoxA(
-                nullptr,
-                message.c_str(),
-                "Game Over",
-                MB_OK
-            );
-
-            m_isGameOver = true;
-
-            if (!m_requestedTitle)
+            // 残機が0以下ならゲームオーバー
+            if (m_pendingLifeAfter <= 0)
             {
-                m_requestedTitle = true;
-                RequestNextScene(new SceneTitle());
+                std::string message =
+                    m_pendingDeathReason + "\nGAME OVER";
+
+                MessageBoxA(
+                    nullptr,
+                    message.c_str(),
+                    "Game Over",
+                    MB_OK
+                );
+
+                m_isGameOver = true;
+
+                if (!m_requestedTitle)
+                {
+                    m_requestedTitle = true;
+                    RequestNextScene(new SceneTitle());
+                }
+
+                return;
+            }
+            else
+            {
+                // 残機が残っている場合
+                std::string message =
+                    m_pendingDeathReason + "\n残り残機：" + std::to_string(m_pendingLifeAfter);
+
+                MessageBoxA(
+                    nullptr,
+                    message.c_str(),
+                    "死亡",
+                    MB_OK
+                );
+            }
+        }
+    }
+    else
+    {
+        //==================================================
+   // マップ（連鎖爆発のディレイタイマー）の更新
+   // プレイヤーの死亡判定より先に呼ぶ
+
+        m_map.Update(deltaTime);
+
+        //==================================================
+        // プレイヤーの更新
+
+        GridCollision gridCollision(m_map.GetGridManager());
+
+        int lifeBefore = m_player.GetLife();
+
+        m_player.Update(
+            m_map,
+            m_bombInventory,
+            gridCollision
+        );
+
+        // 残基UIの更新
+        if (m_pLifeUI)
+        {
+            m_pLifeUI->Update(m_player.GetLife());
+        }
+
+        int lifeAfter = m_player.GetLife();
+
+        //==================================================
+        // 死亡時のメッセージ表示
+
+        if (lifeAfter < lifeBefore)
+        {
+            //==============================================
+            // 死亡原因を確認
+
+            // 床の落下経路にプレイヤーがいたか
+            const bool diedByFallingFloor =
+                m_player.CheckDeath(
+                    m_map.GetCurrentFallingFloorPositions()
+                );
+
+            // 爆発または落下床による危険範囲にいたか
+            const bool diedByExplosion =
+                m_player.CheckDeath(
+                    m_map.GetCurrentDangerousPositions()
+                );
+
+            //==============================================
+            // 死亡理由を設定
+
+            std::string deathReason;
+
+            if (diedByFallingFloor)
+            {
+                deathReason = "落下してきた床に押しつぶされました！";
+            }
+            else if (diedByExplosion)
+            {
+                deathReason = "爆発に巻き込まれました！";
+            }
+            else
+            {
+                deathReason = "破壊対象をすべて破壊できませんでした！";
             }
 
-            return;
-        }
-        else
+            // 残機が0以下ならゲームオーバー
+            if (lifeAfter <= 0)
+            {
+                // GameBGM を停止してから、最後の GameOver MessageBox 直前に SE を再生
+                StopGameBgm();
+                PlayGameSe(SeId::GameOver);
+            }
+            else
+            {
+                // 残基が減ったときの効果音
+                PlayGameSe(SeId::PlayerLifeLost);
+            }
 
-        {
-            // 残基が減ったときの効果音
-            PlayGameSe(SeId::PlayerLifeLost);
-
-            // 残機が残っている場合
-            std::string message =
-                deathReason + "\n残り残機：" + std::to_string(lifeAfter);
-
-
-            MessageBoxA(
-                nullptr,
-                message.c_str(),
-                "死亡",
-                MB_OK
-            );
+            m_isDeathDelayActive = true;
+            m_deathDelayTimer = 0.0f;
+            m_pendingLifeAfter = lifeAfter;
+            m_pendingDeathReason = deathReason;
         }
     }
 
@@ -465,7 +495,7 @@ void SceneGame::Draw()
         if (m_map.IsDetonating())
             pCamera->CameraShake(0.5f, 0.3f);
     }
-    
+
 
     //// エフェクトの描画
     //m_effectManager.Draw(
