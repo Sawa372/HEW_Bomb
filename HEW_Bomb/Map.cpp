@@ -621,7 +621,7 @@ void Map::ProcessExplosion(
     }
 
     //==================================================
- // 3.1. —‰º‚·‚é°‚ÌŒo˜H‚ğæ“¾
+    // 3.1. —‰º‚·‚é°‚ÌŒo˜H‚ğæ“¾
 
     if (outFallingFloorPositions != nullptr)
     {

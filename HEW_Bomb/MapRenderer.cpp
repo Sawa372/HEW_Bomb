@@ -437,17 +437,28 @@ void MapRenderer::Draw(
                 const bool isPlacedDangerous =
                     placedDangerousObjects.find(object) != placedDangerousObjects.end();
 
+                // Stage以外は爆発範囲に応じて色を変更する
+                float objectRedIntensity =
+                    isPreviewDangerous ? redIntensity : 0.0f;
+
+                // 設置後は薄い赤
+                float objectOrangeIntensity =
+                    (!isPreviewDangerous && isPlacedDangerous) ? 0.45f : 0.0f;
+
+                // Stageは色を変更しない
+                if (cell.GetObjectType() == GridObjectType::Stage)
+                {
+                    objectRedIntensity = 0.0f;
+                    objectOrangeIntensity = 0.0f;
+                }
+
                 // 描画
                 DrawModel(
                     pModel,
                     worldPosition,
                     object->GetRotation(),
-
-                    // プレビュー範囲なら赤く点滅
-                    isPreviewDangerous ? redIntensity : 0.0f,
-
-                    // 設置済み範囲なら薄い赤
-                    (!isPreviewDangerous && isPlacedDangerous) ? 0.45f : 0.0f
+                    objectRedIntensity,
+                    objectOrangeIntensity
                 );
             }
             else
@@ -738,8 +749,8 @@ void MapRenderer::DrawCollisionBounds(
 
     for (const GridCell& cell : cells)
     {
-        // 壁でもオブジェクトでもない場合はスキップ
-        if (!cell.IsObstaclle() && !cell.HasObject())
+        // 壁でもオブジェクトでもステージでもない場合はスキップ
+        if (!cell.IsObstaclle() && !cell.HasObject()|| cell.GetObjectType()==GridObjectType::Stage)
         {
             continue;
         }
