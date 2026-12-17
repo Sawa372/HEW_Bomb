@@ -558,53 +558,6 @@ void MapRenderer::Draw(
         );
     }
 
-    // マップ境界壁の描画
-
-    // Z方向の壁（横方向に長い壁）
-    const DirectX::XMFLOAT3 wallRotationZMinus(
-        0.0f, 0.0f, 0.0f
-    );
-
-    const DirectX::XMFLOAT3 wallRotationZPlus(
-        0.0f, 180.0f, 0.0f
-    );
-
-    // X方向の壁（90度回転）
-    const DirectX::XMFLOAT3 wallRotationXMinus(
-        0.0f, 0.0f, 0.0f
-    );
-
-    const DirectX::XMFLOAT3 wallRotationXPlus(
-        0.0f, -180.0f, 0.0f
-    );
-
-    //// Zマイナス側
-    //DrawModel(
-    //    m_pWallModel01,
-    //    DirectX::XMFLOAT3(0.0f, -1.0f, -5.0f),
-    //    wallRotationZMinus
-    //);
-
-    // Zプラス側
-    DrawModel(
-        m_pWallModel01,
-        DirectX::XMFLOAT3(0.0f, -1.0f, 5.0f),
-        wallRotationZPlus
-    );
-
-    //// Xマイナス側
-    //DrawModel(
-    //    m_pWallModel02,
-    //    DirectX::XMFLOAT3(-5.0f, -1.0f, 0.0f),
-    //    wallRotationXMinus
-    //);
-
-    // Xプラス側
-    DrawModel(
-        m_pWallModel02,
-        DirectX::XMFLOAT3(5.0f, -1.0f, 0.0f),
-        wallRotationXPlus
-    );
 
     //==================================================
     // 当たり判定デバッグ表示
