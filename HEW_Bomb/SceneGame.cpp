@@ -636,11 +636,19 @@ void SceneGame::Draw()
     Sprite::SetView(view);
     Sprite::SetProjection(proj);
 
-    m_pBg->Draw();
+    //m_pBg->Draw();
 
     // 深度テストの有効化
     SetDepthTest(DEPTH_ENABLE);
 
+    DirectX::XMFLOAT4X4 Bgview = m_pCamera->GetViewMatrix();
+    DirectX::XMFLOAT4X4 Bgproj = m_pCamera->GetProjectionMatrix();
+    DirectX::XMFLOAT3 camPos = m_pCamera->GetPos();
+
+    if (m_pBg)
+    {
+        m_pBg->Draw(Bgview, Bgproj, camPos);
+    }
 
     //==================================================
     // カメラの設定
