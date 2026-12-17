@@ -364,32 +364,41 @@ void SceneGame::Update()
 
 void SceneGame::Draw()
 {
-    //// 深度テスト無効化
-    //SetDepthTest(DEPTH_DISABLE);
+    // 深度テスト無効化
+    SetDepthTest(DEPTH_DISABLE);
 
-    //// 2D用のカメラ行列を計算
-    //DirectX::XMFLOAT4X4 view, proj;
-    //DirectX::XMMATRIX mView = DirectX::XMMatrixLookAtLH(
-    //    DirectX::XMVectorSet(0.0f, 0.0f, -2.0f, 0.0f),
-    //    DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
-    //    DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
-    //DirectX::XMMATRIX mProj = DirectX::XMMatrixOrthographicOffCenterLH(
-    //    0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0f, 0.1f, 100.0f);
-    //// 転置
-    //mView = DirectX::XMMatrixTranspose(mView);
-    //mProj = DirectX::XMMatrixTranspose(mProj);
-    //// 読み取りデータに変換
-    //DirectX::XMStoreFloat4x4(&view, mView);
-    //DirectX::XMStoreFloat4x4(&proj, mProj);
+    // 2D用のカメラ行列を計算
+    DirectX::XMFLOAT4X4 view, proj;
+    DirectX::XMMATRIX mView = DirectX::XMMatrixLookAtLH(
+        DirectX::XMVectorSet(0.0f, 0.0f, -2.0f, 0.0f),
+        DirectX::XMVectorSet(0.0f, 0.0f, 0.0f, 0.0f),
+        DirectX::XMVectorSet(0.0f, 1.0f, 0.0f, 0.0f));
+    DirectX::XMMATRIX mProj = DirectX::XMMatrixOrthographicOffCenterLH(
+        0.0f, SCREEN_WIDTH, SCREEN_HEIGHT, 0.0f, 0.1f, 100.0f);
+    // 転置
+    mView = DirectX::XMMatrixTranspose(mView);
+    mProj = DirectX::XMMatrixTranspose(mProj);
+    // 読み取りデータに変換
+    DirectX::XMStoreFloat4x4(&view, mView);
+    DirectX::XMStoreFloat4x4(&proj, mProj);
 
-    //// スプライトにカメラ行列を設定
-    //Sprite::SetView(view);
-    //Sprite::SetProjection(proj);
+    // スプライトにカメラ行列を設定
+    Sprite::SetView(view);
+    Sprite::SetProjection(proj);
 
     //m_pBg->Draw();
 
     // 深度テストの有効化
     SetDepthTest(DEPTH_ENABLE);
+
+    DirectX::XMFLOAT4X4 Bgview = m_pCamera->GetViewMatrix();
+    DirectX::XMFLOAT4X4 Bgproj = m_pCamera->GetProjectionMatrix();
+    DirectX::XMFLOAT3 camPos = m_pCamera->GetPos();
+
+    if (m_pBg)
+    {
+        m_pBg->Draw(Bgview, Bgproj, camPos);
+    }
 
     //==================================================
     // カメラの設定

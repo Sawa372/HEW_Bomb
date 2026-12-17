@@ -2,6 +2,7 @@
 #include <DirectXMath.h>
 #include "Defines.h"
 #include "Sprite.h"
+#include "CameraDebug.h"
 
 namespace
 {
@@ -20,12 +21,14 @@ BackGround::BackGround()
 	, m_pCamera(nullptr)
 {
 	m_pBgtex = new Texture;
-	if (FAILED(m_pBgtex->Create("Assets/BG/Background01.PNG")))
+	if (FAILED(m_pBgtex->Create("Assets/BG/background03.png")))
 	{
 		MessageBox(NULL, "Background01.PNG", "Error", MB_OK);
 	}
+
+	m_pCamera = new CameraDebug;
 		
-	CreateSphereMesh(32, 16);
+	CreateSphereMesh(128, 64);
 	CreateShader();
 }
 
@@ -95,10 +98,11 @@ void BackGround::Draw(
 
 	// ƒJƒƒ‰‚Ì far (100.0f) ‚æ‚è¬‚³‚¢”¼Œa‚ÉÝ’è
 	const float skyRadius = 80.0f;
+	const float offsetY = skyRadius;
 	DirectX::XMFLOAT3 camPos = m_pCamera->GetPos();
 
 	DirectX::XMMATRIX S = DirectX::XMMatrixScaling(skyRadius, skyRadius, skyRadius);
-	DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(camPos.x, camPos.y, camPos.z);
+	DirectX::XMMATRIX T = DirectX::XMMatrixTranslation(camPos.x, camPos.y - skyRadius * 0.5f, camPos.z + skyRadius * 0.5f);
 
 	DirectX::XMFLOAT4X4 wvp[3];
 	DirectX::XMStoreFloat4x4(&wvp[0], DirectX::XMMatrixTranspose(S * T));

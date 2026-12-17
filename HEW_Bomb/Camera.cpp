@@ -7,7 +7,7 @@ Camera::Camera()
 	, m_up(0.0f,1.0f,0.0f)   //上方ベクトル
 	, m_fovy(DirectX::XMConvertToRadians(60.0f))   //画角
 	, m_aspect(16.0f / 9.0f)                       //アスペクト比
-	, m_near(CMETER(30.0f)), m_far(METER(100.0f))  //ニアクリップ,ファークリップ
+	, m_near(CMETER(30.0f)), m_far(METER(150.0f))  //ニアクリップ,ファークリップ
 {
 }
 
