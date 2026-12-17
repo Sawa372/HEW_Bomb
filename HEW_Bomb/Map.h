@@ -9,6 +9,7 @@
 #include "DetonationSpot.h"
 #include "GridObjectType.h"
 #include "Effect.h"
+#include "MapBoundary.h"
 
 #include <DirectXMath.h>
 #include <vector>
@@ -34,6 +35,10 @@ public:
     // GridManagerの取得
     GridManager& GetGridManager();
     const GridManager& GetGridManager() const;
+
+    // 境界壁管理クラスの取得
+    MapBoundary& GetMapBoundary();
+    const MapBoundary& GetMapBoundary() const;
 
     // 指定位置のオブジェクトを取得（読み取り専用）
     const GridObject* GetObjectAt(const GridPosition& position) const;
@@ -138,6 +143,9 @@ private:
     BombManager m_bombManager;
 
     int n_FroorDistance;
+
+    // 境界壁
+    MapBoundary m_mapBoundary;
 
     // 起爆スポット
     std::vector<DetonationSpot> m_detonationSpots;

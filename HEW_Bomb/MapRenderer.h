@@ -147,6 +147,14 @@ private:
         const DirectX::XMFLOAT4X4& projection
     );
 
+    // 透明度を指定してモデルを描画
+    void DrawTransparentModel(
+        Model* pModel,
+        const DirectX::XMFLOAT3& worldPosition,
+        const DirectX::XMFLOAT3& rotation,
+        float alpha
+    );
+
 
 #ifdef _DEBUG
     // 当たり判定のワイヤーフレームを描画

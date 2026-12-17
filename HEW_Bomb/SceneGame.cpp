@@ -533,6 +533,20 @@ void SceneGame::Update()
         DirectX::XMFLOAT3 playerWorldPos;
         CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
 
+    CameraDebug* pCamera =
+        static_cast<CameraDebug*>(m_pCamera);
+
+    // プレイヤーのワールド座標を取得
+    const bool hasPlayerWorldPosition =
+        m_map.GetGridManager().GridToWorld(
+            m_player.PlayerGetPosition(),
+            playerWorldPos
+        );
+
+    if (hasPlayerWorldPosition)
+    {
+        pCamera->SetTargetY(playerWorldPos.y);
+    }
 
 
 
@@ -567,6 +581,24 @@ void SceneGame::Update()
                     pCamera->SetTargetY(m_pendingTargetY);
                 }
             }
+
+    //==================================================
+    // カメラの更新
+
+    m_pCamera->Update();
+
+    //==================================================
+    // 境界壁の透明度を更新
+
+    if (hasPlayerWorldPosition)
+    {
+        m_map.GetMapBoundary().UpdateTransparency(
+            m_pCamera->GetPos(),
+            playerWorldPos,
+            m_player.GetCollisionSize(),
+            deltaTime
+        );
+    }
 
             pCamera->Update(deltaTime);
         }
