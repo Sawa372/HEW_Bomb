@@ -253,21 +253,34 @@ void Player::Update(
         m_isKeyReleased = true;
     }
 
-    // 階層移動（上：X　下：B）
+    //==================================================
+// 階層移動（上：X　下：B）
+
     GridPosition floorNextPos = m_playerPos;
     bool isFloorKeyPressed = false;
 
-    if (GetAsyncKeyState('7') & 0x8000 || Controller::Press(XButton))
+    // 上の階層へ移動
+    if (GetAsyncKeyState('7') & 0x8000 ||
+        Controller::Press(XButton))
     {
-        floorNextPos = m_playerPos + GridPosition(0, 6, 0);
+        floorNextPos =
+            m_playerPos + GridPosition(0, 6, 0);
+
         isFloorKeyPressed = true;
     }
-    else if (GetAsyncKeyState('8') & 0x8000 || Controller::Press(BButton))
+    // 下の階層へ移動
+    else if (GetAsyncKeyState('8') & 0x8000 ||
+        Controller::Press(BButton))
     {
-        floorNextPos = m_playerPos + GridPosition(0, -6, 0);
+        floorNextPos =
+            m_playerPos + GridPosition(0, -6, 0);
+
         isFloorKeyPressed = true;
     }
 
+
+    //==================================================
+    // 階層移動の実行
 
     if (isFloorKeyPressed)
     {
@@ -275,39 +288,53 @@ void Player::Update(
         {
             if (floorNextPos != m_playerPos)
             {
-                // 境界壁との衝突判定
-
-                // 移動先のプレイヤー座標
-                const DirectX::XMINT3 boundaryPosition(
-                    nextPos.GetX(),
-                    nextPos.GetY(),
-                    nextPos.GetZ()
-                );
-
+                //==========================================
                 // プレイヤーの当たり判定サイズ
-                const DirectX::XMINT3 boundarySize =
+
+                const DirectX::XMINT3 collisionSize =
                     GetCollisionSize();
 
-                // 境界壁と重なる場合は移動できない
+                //==========================================
+                // 境界壁との衝突判定
+
+                const DirectX::XMINT3 boundaryPosition(
+                    floorNextPos.GetX(),
+                    floorNextPos.GetY(),
+                    floorNextPos.GetZ()
+                );
+
                 const bool canMoveBoundary =
                     map.GetMapBoundary().CanMove(
                         boundaryPosition,
-                        boundarySize
+                        collisionSize
                     );
 
                 //==========================================
-                // 既存のグリッド判定
+                // グリッドとの衝突判定
 
-                if (canMoveBoundary &&
-                    gridCollision.CanMove(nextPos))
+                const bool canMoveGrid =
+                    gridCollision.CanMove(floorNextPos);
+
+                //==========================================
+                // 移動実行
+
+                if (canMoveBoundary && canMoveGrid)
                 {
-                    if (gridManager.MovePlayer(m_playerPos, floorNextPos))
+                    if (gridManager.MovePlayer(
+                        m_playerPos,
+                        floorNextPos,
+                        collisionSize))
                     {
+                        // プレイヤー位置を更新
                         m_playerPos = floorNextPos;
-                        SnapVisualToGrid(gridManager, m_playerPos);
-                        //m_playerPos = nextPos;
 
-                        // プレイヤ移動の効果音
+                        // 階層移動なのでスライドせず位置を合わせる
+                        SnapVisualToGrid(
+                            gridManager,
+                            m_playerPos
+                        );
+
+                        // 移動効果音
                         PlayGameSe(SeId::PlayerMove);
                     }
                 }

@@ -552,8 +552,7 @@ void SceneGame::Update()
             if (hasPlayerWorldPosition)
             {
                 if (std::fabs(
-                    playerWorldPos.y - m_lastPlayerWorldY
-                ) > 1e-4f)
+                    playerWorldPos.y - m_lastPlayerWorldY))
                 {
                     m_lastPlayerWorldY = playerWorldPos.y;
 
