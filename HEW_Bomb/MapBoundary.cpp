@@ -14,7 +14,7 @@ MapBoundary::MapBoundary()
 
     m_walls.push_back(
         {
-            DirectX::XMINT3(0, -1, -5),
+            DirectX::XMINT3(0, 0, -5),
             DirectX::XMINT3(9, 10, 1),
             DirectX::XMINT3(0, 0, 0),
             BoundaryWallModel::Wall01,
@@ -27,7 +27,7 @@ MapBoundary::MapBoundary()
 
     m_walls.push_back(
         {
-            DirectX::XMINT3(0, -1, 5),
+            DirectX::XMINT3(0, 0, 5),
             DirectX::XMINT3(9, 10, 1),
             DirectX::XMINT3(0, 180, 0),
             BoundaryWallModel::Wall01,
@@ -40,7 +40,7 @@ MapBoundary::MapBoundary()
 
     m_walls.push_back(
         {
-            DirectX::XMINT3(-5, -1, 0),
+            DirectX::XMINT3(-5, 0, 0),
             DirectX::XMINT3(1, 10, 9),
             DirectX::XMINT3(0, 0, 0),
             BoundaryWallModel::Wall02,
@@ -53,7 +53,7 @@ MapBoundary::MapBoundary()
 
     m_walls.push_back(
         {
-            DirectX::XMINT3(5, -1, 0),
+            DirectX::XMINT3(5, 0, 0),
             DirectX::XMINT3(1, 10, 9),
             DirectX::XMINT3(0, 1800, 0),
             BoundaryWallModel::Wall02,
@@ -182,191 +182,74 @@ bool MapBoundary::CanMove(
 
 
 //==================================================
-// 線分と壁の交差判定
+// カメラの旋回方向と壁の一致度を取得
+//
+// 戻り値
+// 1.0：壁の正面方向
+// 0.7：斜め45度程度
+// 0.0：壁とは反対方向、または横方向
 //==================================================
 
-bool MapBoundary::ClipSegmentAxis(
-    float origin,
-    float direction,
-    float minValue,
-    float maxValue,
-    float& tEnter,
-    float& tExit
-) const
-{
-    const float epsilon = 0.000001f;
-
-    if (std::fabs(direction) < epsilon)
-    {
-        return origin >= minValue &&
-            origin <= maxValue;
-    }
-
-    float t1 = (minValue - origin) / direction;
-    float t2 = (maxValue - origin) / direction;
-
-    if (t1 > t2)
-    {
-        std::swap(t1, t2);
-    }
-
-    tEnter = (std::max)(tEnter, t1);
-    tExit = (std::min)(tExit, t2);
-
-    return tEnter <= tExit;
-}
-
-
-//==================================================
-// 線分が壁の範囲と交差するか
-//==================================================
-
-bool MapBoundary::IntersectSegmentWithWall(
-    const DirectX::XMFLOAT3& start,
-    const DirectX::XMFLOAT3& end,
-    const MapBoundaryWall& wall
-) const
-{
-    const DirectX::XMINT3& size =
-        wall.collisionSize;
-
-    if (size.x <= 0 ||
-        size.y <= 0 ||
-        size.z <= 0)
-    {
-        return false;
-    }
-
-    //==================================================
-    // 壁の範囲
-
-    float halfX = size.x * 0.5f;
-    float halfZ = size.z * 0.5f;
-
-    float minX = wall.position.x - halfX;
-    float maxX = wall.position.x + halfX;
-
-    float minY = static_cast<float>(wall.position.y);
-    float maxY = minY + size.y;
-
-    float minZ = wall.position.z - halfZ;
-    float maxZ = wall.position.z + halfZ;
-
-    //==================================================
-    // 線分の方向
-
-    float dirX = end.x - start.x;
-    float dirY = end.y - start.y;
-    float dirZ = end.z - start.z;
-
-    float tEnter = 0.0f;
-    float tExit = 1.0f;
-
-    if (!ClipSegmentAxis(
-        start.x, dirX,
-        minX, maxX,
-        tEnter, tExit))
-    {
-        return false;
-    }
-
-    if (!ClipSegmentAxis(
-        start.y, dirY,
-        minY, maxY,
-        tEnter, tExit))
-    {
-        return false;
-    }
-
-    if (!ClipSegmentAxis(
-        start.z, dirZ,
-        minZ, maxZ,
-        tEnter, tExit))
-    {
-        return false;
-    }
-
-    return true;
-}
-
-
-//==================================================
-// プレイヤーが壁に遮られているか
-//==================================================
-
-bool MapBoundary::IsWallOccludingPlayer(
+float MapBoundary::GetWallAngleAlignment(
     const DirectX::XMFLOAT3& cameraPosition,
     const DirectX::XMFLOAT3& playerPosition,
-    const DirectX::XMINT3& playerSize,
     const MapBoundaryWall& wall
 ) const
 {
-    if (playerSize.x <= 0 ||
-        playerSize.y <= 0 ||
-        playerSize.z <= 0)
+    // プレイヤーからカメラへ向かう水平ベクトル
+    const float dx =
+        cameraPosition.x - playerPosition.x;
+
+    const float dz =
+        cameraPosition.z - playerPosition.z;
+
+    // 水平方向の長さ
+    const float length =
+        std::sqrt(dx * dx + dz * dz);
+
+    if (length < 0.0001f)
     {
-        return false;
+        return 0.0f;
     }
 
-    // プレイヤーの横方向の調査位置
-    const float offsetX =
-        (std::max)(0.0f, playerSize.x * 0.5f - 0.15f);
-
-    const float offsetZ =
-        (std::max)(0.0f, playerSize.z * 0.5f - 0.15f);
-
-    // プレイヤーの高さ方向の調査位置
-    const float bottomY =
-        (std::min)(0.15f, playerSize.y * 0.25f);
-
-    const float middleY =
-        playerSize.y * 0.5f;
-
-    const float topY =
-        playerSize.y - bottomY;
+    // 正規化
+    // ズーム距離が変化しても方向は変わらない
+    const float directionX = dx / length;
+    const float directionZ = dz / length;
 
     //==================================================
-    // 調査する位置
-    //
-    // 足元・胴体・頭部・左右・前後
-    //==================================================
+    // 壁の法線方向
 
-    const DirectX::XMFLOAT3 sampleOffsets[7] =
+    float normalX = 0.0f;
+    float normalZ = 0.0f;
+
+    const bool isXWall =
+        wall.collisionSize.x <= wall.collisionSize.z;
+
+    if (isXWall)
     {
-        { 0.0f,       bottomY,  0.0f },
-        { 0.0f,       middleY,  0.0f },
-        { 0.0f,       topY,     0.0f },
-
-        { -offsetX,   middleY,  0.0f },
-        { offsetX,    middleY,  0.0f },
-
-        { 0.0f,       middleY, -offsetZ },
-        { 0.0f,       middleY,  offsetZ }
-    };
-
-    const int sampleCount = 7;
-
-    //==================================================
-    // 各位置への視線を確認
-
-    for (int i = 0; i < sampleCount; ++i)
+        normalX =
+            wall.position.x > playerPosition.x
+            ? 1.0f
+            : -1.0f;
+    }
+    else
     {
-        DirectX::XMFLOAT3 targetPosition(
-            playerPosition.x + sampleOffsets[i].x,
-            playerPosition.y + sampleOffsets[i].y,
-            playerPosition.z + sampleOffsets[i].z
-        );
-
-        if (IntersectSegmentWithWall(
-            cameraPosition,
-            targetPosition,
-            wall))
-        {
-            return true;
-        }
+        normalZ =
+            wall.position.z > playerPosition.z
+            ? 1.0f
+            : -1.0f;
     }
 
-    return false;
+    //==================================================
+    // カメラ方向と壁の法線方向の一致度
+
+    const float alignment =
+        directionX * normalX +
+        directionZ * normalZ;
+
+    // 反対方向や横方向は0とする
+    return (std::max)(0.0f, alignment);
 }
 
 
@@ -381,34 +264,59 @@ void MapBoundary::UpdateTransparency(
     float deltaTime
 )
 {
+    // 今回は旋回角度だけで判定する
+    // playerSizeは既存の呼び出しとの互換性のため保持
+    (void)playerSize;
+
+    //==================================================
+    // 透明化する角度の設定
+
+    // この一致度から透明化を開始
+    const float fadeStartAlignment = 0.20f;
+
+    // この一致度に達すると完全に透明
+    const float fadeEndAlignment = 0.70f;
+
     // 透明度の変化速度
-    // 4.0なら約0.25秒で完全に透明・不透明になる
     const float fadeSpeed = 4.0f;
 
     const float fadeAmount =
         (std::max)(0.0f, deltaTime) * fadeSpeed;
 
     //==================================================
-    // すべての壁を確認
+    // すべての壁を個別に判定
 
     for (MapBoundaryWall& wall : m_walls)
     {
-        // プレイヤーを隠しているか
-        const bool isOccluded =
-            IsWallOccludingPlayer(
+        // カメラと壁の方向の一致度
+        const float alignment =
+            GetWallAngleAlignment(
                 cameraPosition,
                 playerPosition,
-                playerSize,
                 wall
             );
 
-        // 遮蔽されている場合は透明
-        // 遮蔽されていない場合は不透明
-        const float targetOpacity =
-            isOccluded ? 0.0f : 1.0f;
+        //==================================================
+        // 角度から目標透明度を計算
+
+        float t =
+            (alignment - fadeStartAlignment) /
+            (fadeEndAlignment - fadeStartAlignment);
+
+        // 0～1に制限
+        t = (std::max)(
+            0.0f,
+            (std::min)(1.0f, t)
+            );
+
+        // 滑らかな変化
+        t = t * t * (3.0f - 2.0f * t);
+
+        // 一致度が高いほど透明にする
+        const float targetOpacity = 1.0f - t;
 
         //==================================================
-        // 透明度を徐々に変更
+        // 現在の透明度を目標値に近づける
 
         if (wall.opacity > targetOpacity)
         {

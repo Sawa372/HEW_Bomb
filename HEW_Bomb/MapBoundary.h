@@ -88,32 +88,14 @@ private:
         const DirectX::XMINT3& maxB
     ) const;
 
-    //==================================================
-    // カメラと壁の交差判定
 
-    bool ClipSegmentAxis(
-        float origin,
-        float direction,
-        float minValue,
-        float maxValue,
-        float& tEnter,
-        float& tExit
-    ) const;
-
-    bool IntersectSegmentWithWall(
-        const DirectX::XMFLOAT3& start,
-        const DirectX::XMFLOAT3& end,
-        const MapBoundaryWall& wall
-    ) const;
-
-    // プレイヤーが壁に遮られているか
-    bool IsWallOccludingPlayer(
+    // カメラの旋回方向と壁の一致度を取得
+    float GetWallAngleAlignment(
         const DirectX::XMFLOAT3& cameraPosition,
         const DirectX::XMFLOAT3& playerPosition,
-        const DirectX::XMINT3& playerSize,
         const MapBoundaryWall& wall
     ) const;
-
+   
 private:
 
     // 4枚の境界壁
