@@ -383,7 +383,31 @@ void Player::Update(
         {
             if (nextPos != m_playerPos)
             {
-                if (gridCollision.CanMove(nextPos))
+                // 境界壁との衝突判定
+
+                // 移動先のプレイヤー座標
+                const DirectX::XMINT3 boundaryPosition(
+                    nextPos.GetX(),
+                    nextPos.GetY(),
+                    nextPos.GetZ()
+                );
+
+                // プレイヤーの当たり判定サイズ
+                const DirectX::XMINT3 boundarySize =
+                    GetCollisionSize();
+
+                // 境界壁と重なる場合は移動できない
+                const bool canMoveBoundary =
+                    map.GetMapBoundary().CanMove(
+                        boundaryPosition,
+                        boundarySize
+                    );
+
+                //==========================================
+                // 既存のグリッド判定
+
+                if (canMoveBoundary &&
+                    gridCollision.CanMove(nextPos))
                 {
                     if (gridManager.MovePlayer(m_playerPos, nextPos))
                     {

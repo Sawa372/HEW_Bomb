@@ -70,6 +70,7 @@ Map::Map()
     : m_gridManager()
     , m_gridObjectManager()
     , m_bombManager()
+    , m_mapBoundary()
     , n_FroorDistance(0)
     , m_pEffect(nullptr)
 {
@@ -156,6 +157,20 @@ const GridManager& Map::GetGridManager() const
 {
     return m_gridManager;
 }
+
+//==================================================
+// 境界壁管理クラスの取得
+
+MapBoundary& Map::GetMapBoundary()
+{
+    return m_mapBoundary;
+}
+
+const MapBoundary& Map::GetMapBoundary() const
+{
+    return m_mapBoundary;
+}
+
 
 // 指定位置のオブジェクトを取得（読み取り専用）
 const GridObject* Map::GetObjectAt(

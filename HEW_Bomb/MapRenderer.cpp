@@ -6,12 +6,15 @@
 #include "Map.h"
 #include "Bomb.h"
 #include "Geometory.h"
+#include "MapBoundary.h"
 
 #include <ShaderList.h>
 #include <Windows.h>
 #include <algorithm>
 #include <cmath>
 #include <set>
+
+
 
 // コンストラクタ
 MapRenderer::MapRenderer()
@@ -202,6 +205,7 @@ bool MapRenderer::Initialize()
 
     return true;
 }
+
 
 // 描画状態の更新
 
@@ -540,54 +544,132 @@ void MapRenderer::Draw(
             }
         }
     }
+    //==================================================
+ // マップ境界壁の描画
 
-    // マップ境界壁の描画
+    const std::vector<MapBoundaryWall>& boundaryWalls =
+        map.GetMapBoundary().GetWalls();
 
-    // Z方向の壁（横方向に長い壁）
-    const DirectX::XMFLOAT3 wallRotationZMinus(
-        0.0f, 0.0f, 0.0f
-    );
+    // 使用する壁モデルを取得
+    auto getWallModel =
+        [this](BoundaryWallModel model) -> Model*
+        {
+            switch (model)
+            {
+            case BoundaryWallModel::Wall01:
+                return m_pWallModel01;
 
-    const DirectX::XMFLOAT3 wallRotationZPlus(
-        0.0f, 180.0f, 0.0f
-    );
+            case BoundaryWallModel::Wall02:
+                return m_pWallModel02;
 
-    // X方向の壁（90度回転）
-    const DirectX::XMFLOAT3 wallRotationXMinus(
-        0.0f, 0.0f, 0.0f
-    );
+            default:
+                return nullptr;
+            }
+        };
 
-    const DirectX::XMFLOAT3 wallRotationXPlus(
-        0.0f, -180.0f, 0.0f
-    );
+    //==================================================
+    // 1. 完全に不透明な壁を描画
 
-    // Zマイナス側
-    DrawModel(
-        m_pWallModel01,
-        DirectX::XMFLOAT3(0.0f, -1.0f, -5.0f),
-        wallRotationZMinus
-    );
+    for (const MapBoundaryWall& wall : boundaryWalls)
+    {
+        // 透明化途中・透明化済みの壁はここでは描画しない
+        if (wall.opacity < 0.9999f)
+        {
+            continue;
+        }
 
-    // Zプラス側
-    DrawModel(
-        m_pWallModel01,
-        DirectX::XMFLOAT3(0.0f, -1.0f, 5.0f),
-        wallRotationZPlus
-    );
+        Model* pModel = getWallModel(wall.model);
 
-    // Xマイナス側
-    DrawModel(
-        m_pWallModel02,
-        DirectX::XMFLOAT3(-5.0f, -1.0f, 0.0f),
-        wallRotationXMinus
-    );
+        if (pModel == nullptr)
+        {
+            continue;
+        }
 
-    // Xプラス側
-    DrawModel(
-        m_pWallModel02,
-        DirectX::XMFLOAT3(5.0f, -1.0f, 0.0f),
-        wallRotationXPlus
-    );
+        DirectX::XMFLOAT3 wallPosition(
+            static_cast<float>(wall.position.x),
+            static_cast<float>(wall.position.y),
+            static_cast<float>(wall.position.z)
+        );
+
+        DirectX::XMFLOAT3 wallRotation(
+            static_cast<float>(wall.rotation.x),
+            static_cast<float>(wall.rotation.y),
+            static_cast<float>(wall.rotation.z)
+        );
+
+        DrawModel(
+            pModel,
+            wallPosition,
+            wallRotation
+        );
+    }
+
+    //==================================================
+    // 2. 透明化途中の壁があるか確認
+
+    bool hasTransparentWall = false;
+
+    for (const MapBoundaryWall& wall : boundaryWalls)
+    {
+        if (wall.opacity > 0.001f &&
+            wall.opacity < 0.9999f)
+        {
+            hasTransparentWall = true;
+            break;
+        }
+    }
+
+    //==================================================
+    // 3. 透明な壁を描画
+
+    if (hasTransparentWall)
+    {
+        // 深度テストを維持して、深度書き込みだけ無効化
+        SetDepthTest(DEPTH_READONLY);
+
+        // アルファブレンディング
+        SetBlendMode(BLEND_ALPHA);
+
+        for (const MapBoundaryWall& wall : boundaryWalls)
+        {
+            // 完全に透明、または不透明な壁は対象外
+            if (wall.opacity <= 0.001f ||
+                wall.opacity >= 0.9999f)
+            {
+                continue;
+            }
+
+            Model* pModel = getWallModel(wall.model);
+
+            if (pModel == nullptr)
+            {
+                continue;
+            }
+
+            DirectX::XMFLOAT3 wallPosition(
+                static_cast<float>(wall.position.x),
+                static_cast<float>(wall.position.y),
+                static_cast<float>(wall.position.z)
+            );
+
+            DirectX::XMFLOAT3 wallRotation(
+                static_cast<float>(wall.rotation.x),
+                static_cast<float>(wall.rotation.y),
+                static_cast<float>(wall.rotation.z)
+            );
+
+            DrawTransparentModel(
+                pModel,
+                wallPosition,
+                wallRotation,
+                wall.opacity
+            );
+        }
+
+        // 描画状態を元に戻す
+        SetBlendMode(BLEND_ALPHA);
+        SetDepthTest(DEPTH_ENABLE);
+    }
 
     //==================================================
     // 当たり判定デバッグ表示
@@ -1068,6 +1150,114 @@ void MapRenderer::DrawModel(
             material.diffuse.z +=
                 (orangeColor.z - material.diffuse.z) * orangeIntensity;
         }
+
+        ShaderList::SetMaterial(material);
+
+        pModel->Draw(i);
+    }
+}
+
+//==================================================
+// 透明モデルの描画
+
+void MapRenderer::DrawTransparentModel(
+    Model* pModel,
+    const DirectX::XMFLOAT3& worldPosition,
+    const DirectX::XMFLOAT3& rotation,
+    float alpha)
+{
+    if (pModel == nullptr)
+    {
+        return;
+    }
+
+    //==================================================
+    // 度数法からラジアンに変換
+
+    float pitch = DirectX::XMConvertToRadians(rotation.x);
+    float yaw = DirectX::XMConvertToRadians(rotation.y);
+    float roll = DirectX::XMConvertToRadians(rotation.z);
+
+    //==================================================
+    // ワールド行列
+
+    DirectX::XMMATRIX rot =
+        DirectX::XMMatrixRotationRollPitchYaw(
+            pitch,
+            yaw,
+            roll
+        );
+
+    // 既存DrawModelと同じ回転基準点
+    DirectX::XMFLOAT3 pivot(
+        0.0f,
+        0.5f,
+        0.0f
+    );
+
+    DirectX::XMMATRIX moveToOrigin =
+        DirectX::XMMatrixTranslation(
+            -pivot.x,
+            -pivot.y,
+            -pivot.z
+        );
+
+    DirectX::XMMATRIX moveBack =
+        DirectX::XMMatrixTranslation(
+            pivot.x,
+            pivot.y,
+            pivot.z
+        );
+
+    DirectX::XMMATRIX trans =
+        DirectX::XMMatrixTranslation(
+            worldPosition.x,
+            worldPosition.y,
+            worldPosition.z
+        );
+
+    DirectX::XMMATRIX world =
+        moveToOrigin *
+        rot *
+        moveBack *
+        trans;
+
+    DirectX::XMFLOAT4X4 fWorld;
+
+    DirectX::XMStoreFloat4x4(
+        &fWorld,
+        world
+    );
+
+    ShaderList::SetWorld(fWorld);
+
+    //==================================================
+    // シェーダー設定
+
+    pModel->SetVertexShader(
+        ShaderList::GetVS(ShaderList::VS_WORLD)
+    );
+
+    // 透明壁専用シェーダー
+    pModel->SetPixelShader(
+        ShaderList::GetPS(
+            ShaderList::PS_TRANSPARENT_LAMBERT
+        )
+    );
+
+    //==================================================
+    // メッシュ描画
+
+    for (int i = 0; i < pModel->GetMeshNum(); ++i)
+    {
+        const Model::Mesh* mesh =
+            pModel->GetMesh(i);
+
+        Model::Material material =
+            *pModel->GetMaterial(mesh->materialID);
+
+        // 元のマテリアル透明度を維持したまま調整
+        material.diffuse.w *= alpha;
 
         ShaderList::SetMaterial(material);
 
