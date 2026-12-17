@@ -133,15 +133,37 @@ private:
         const DirectX::XMFLOAT3& worldPosition
     );
 
-    // 回転と赤色の強さを指定してモデルを描画する
+    //==================================================
+    // モデルの描画（回転あり・危険表示対応）
+
     void DrawModel(
         Model* pModel,
         const DirectX::XMFLOAT3& worldPosition,
         const DirectX::XMFLOAT3& rotation,
-        bool shadowPass = false
-        const DirectX::XMFLOAT3& rotation,
         float redIntensity = 0.0f,
         float orangeIntensity = 0.0f
+    );
+
+    //==================================================
+    // シャドウマップ用モデル描画
+
+    void DrawModel(
+        Model* pModel,
+        const DirectX::XMFLOAT3& worldPosition,
+        const DirectX::XMFLOAT3& rotation,
+        bool shadowPass
+    );
+
+    //==================================================
+    // 描画処理の共通部分
+
+    void DrawModelInternal(
+        Model* pModel,
+        const DirectX::XMFLOAT3& worldPosition,
+        const DirectX::XMFLOAT3& rotation,
+        bool shadowPass,
+        float redIntensity,
+        float orangeIntensity
     );
 
     // 起爆スポットのワイヤー描画
@@ -183,8 +205,6 @@ private:
     ShadowMap m_shadowMap;
 
     // 描画用モデル
-    Model* m_pWallModel;
-
     Model* m_pObstaclleModel;
     Model* m_pNetworkServerModel;
     Model* m_pGeneratorModel;

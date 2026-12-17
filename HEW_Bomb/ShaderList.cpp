@@ -476,7 +476,7 @@ float4 main(PS_IN pin) : SV_TARGET
 	if(objAmbient.a >= 1.0f)
 		color = tex.Sample(samp, pin.uv);
 	float3 N = normalize(pin.normal);
-	float3 L = normalize(-lightDir);
+	float3 L = normalize(-lightDir.xyz);	
 	float dotNL = saturate(dot(N, L));
 	dotNL = clamp(dotNL, 0.3f, 1.0f) * 2.5; // 左 光の影響の最小値
 	float3 diffuse = objDiffuse.rgb * lightDiffuse.rgb;
@@ -616,7 +616,7 @@ float4 main(PS_IN pin) : SV_TARGET
 	if(objAmbient.a >= 1.0f)
 		color = tex.Sample(samp, pin.uv);
 	float3 N = normalize(pin.normal);
-	float3 L = normalize(-lightDir);
+	float3 L = normalize(-lightDir.xyz);
 	float3 V = normalize(cameraPos.xyz - pin.wPos.xyz);
 	float dotNL = saturate((dot(N, L) + 0.1f) / 1.1f);
 	float3 diffuse = objDiffuse.rgb * lightDiffuse.rgb;
@@ -681,7 +681,7 @@ float4 main(PS_IN pin) : SV_TARGET
 	if(objAmbient.a >= 1.0f)
 		color = tex.Sample(samp, pin.uv);
 	float3 N = normalize(pin.normal);
-	float3 L = normalize(-lightDir);
+	float3 L = normalize(-lightDir.xyz);
 	float dotNL = saturate((dot(N, L) + 0.5f) / 1.5f);
 	float3 diffuse = objDiffuse.rgb * lightDiffuse.rgb;
 	float3 ambient = objAmbient.rgb * lightDiffuse.rgb;
@@ -1078,7 +1078,6 @@ void main(PS_IN pin)
 
 	m_pPS[PS_SHADOW] = new PixelShader();
 	m_pPS[PS_SHADOW]->Compile(code);
-}
 }
 
 // 透明壁専用Lambertシェーダー

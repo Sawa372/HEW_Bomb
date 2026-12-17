@@ -551,7 +551,7 @@ void MapRenderer::DrawShadowMap(
 
     for (const GridCell& cell : cells)
     {
-        if (!cell.IsWall() &&
+        if (!cell.IsObstaclle() &&
             !cell.HasObject() &&
             !cell.HasFloor() &&
             !cell.HasPlayer() &&
@@ -581,10 +581,10 @@ void MapRenderer::DrawShadowMap(
         }*/
 
         // 壁
-        if (cell.IsWall())
+        if (cell.IsObstaclle())
         {
             DrawModel(
-                m_pWallModel,
+                m_pObstaclleModel,
                 worldPosition,
                 noRotation,
                 true
@@ -598,8 +598,8 @@ void MapRenderer::DrawShadowMap(
 
             switch (cell.GetObjectType())
             {
-            case GridObjectType::Wall:
-                pModel = m_pWallModel;
+            case GridObjectType::Obstaclle:
+                pModel = m_pObstaclleModel;
                 break;
 
             case GridObjectType::NetworkServer:
@@ -1555,6 +1555,122 @@ void MapRenderer::DrawCollisionBounds(
 
 #endif
 
+//==================================================
+// 透明モデルの描画
+
+void MapRenderer::DrawTransparentModel(
+    Model* pModel,
+    const DirectX::XMFLOAT3& worldPosition,
+    const DirectX::XMFLOAT3& rotation,
+    float alpha)
+{
+    if (pModel == nullptr)
+    {
+        return;
+    }
+
+    //==================================================
+    // 度数法からラジアンに変換
+
+    float pitch = DirectX::XMConvertToRadians(rotation.x);
+    float yaw = DirectX::XMConvertToRadians(rotation.y);
+    float roll = DirectX::XMConvertToRadians(rotation.z);
+
+
+    //==================================================
+    // 回転行列
+
+    DirectX::XMMATRIX rot =
+        DirectX::XMMatrixRotationRollPitchYaw(
+            pitch,
+            yaw,
+            roll
+        );
+
+
+    //==================================================
+    // 回転の基準点
+
+    DirectX::XMFLOAT3 pivot(
+        0.0f,
+        0.5f,
+        0.0f
+    );
+
+    DirectX::XMMATRIX moveToOrigin =
+        DirectX::XMMatrixTranslation(
+            -pivot.x,
+            -pivot.y,
+            -pivot.z
+        );
+
+    DirectX::XMMATRIX moveBack =
+        DirectX::XMMatrixTranslation(
+            pivot.x,
+            pivot.y,
+            pivot.z
+        );
+
+    DirectX::XMMATRIX trans =
+        DirectX::XMMatrixTranslation(
+            worldPosition.x,
+            worldPosition.y,
+            worldPosition.z
+        );
+
+
+    //==================================================
+    // ワールド行列
+
+    DirectX::XMMATRIX world =
+        moveToOrigin *
+        rot *
+        moveBack *
+        trans;
+
+    DirectX::XMFLOAT4X4 fWorld;
+
+    DirectX::XMStoreFloat4x4(
+        &fWorld,
+        world
+    );
+
+    ShaderList::SetWorld(fWorld);
+
+
+    //==================================================
+    // シェーダー設定
+
+    pModel->SetVertexShader(
+        ShaderList::GetVS(ShaderList::VS_WORLD)
+    );
+
+    pModel->SetPixelShader(
+        ShaderList::GetPS(
+            ShaderList::PS_TRANSPARENT_LAMBERT
+        )
+    );
+
+
+    //==================================================
+    // メッシュ描画
+
+    for (int i = 0; i < pModel->GetMeshNum(); ++i)
+    {
+        const Model::Mesh* mesh =
+            pModel->GetMesh(i);
+
+        Model::Material material =
+            *pModel->GetMaterial(mesh->materialID);
+
+        // 元のマテリアル透明度を維持して調整
+        material.diffuse.w *= alpha;
+
+        ShaderList::SetMaterial(material);
+
+        pModel->Draw(i);
+    }
+}
 
 //==================================================
 // モデルの描画
@@ -1581,14 +1697,54 @@ void MapRenderer::DrawModel(
 
 
 //==================================================
-// モデルの描画（回転あり）
+// モデルの描画（回転あり・危険表示対応）
+
+void MapRenderer::DrawModel(
+    Model* pModel,
+    const DirectX::XMFLOAT3& worldPosition,
+    const DirectX::XMFLOAT3& rotation,
+    float redIntensity,
+    float orangeIntensity)
+{
+    DrawModelInternal(
+        pModel,
+        worldPosition,
+        rotation,
+        false,
+        redIntensity,
+        orangeIntensity
+    );
+}
+
+
+//==================================================
+// シャドウマップ用モデル描画
 
 void MapRenderer::DrawModel(
     Model* pModel,
     const DirectX::XMFLOAT3& worldPosition,
     const DirectX::XMFLOAT3& rotation,
     bool shadowPass)
+{
+    DrawModelInternal(
+        pModel,
+        worldPosition,
+        rotation,
+        shadowPass,
+        0.0f,
+        0.0f
+    );
+}
+
+
+//==================================================
+// モデル描画の共通処理
+
+void MapRenderer::DrawModelInternal(
+    Model* pModel,
+    const DirectX::XMFLOAT3& worldPosition,
     const DirectX::XMFLOAT3& rotation,
+    bool shadowPass,
     float redIntensity,
     float orangeIntensity)
 {
@@ -1606,9 +1762,8 @@ void MapRenderer::DrawModel(
 
 
     //==================================================
-    // ワールド行列の作成
-
     // 回転行列
+
     DirectX::XMMATRIX rot =
         DirectX::XMMatrixRotationRollPitchYaw(
             pitch,
@@ -1616,18 +1771,16 @@ void MapRenderer::DrawModel(
             roll
         );
 
+
     //==================================================
     // 回転の基準点をモデルの中心にする
 
-    // モデルの中心位置
-    // 高さ1.0のモデル想定
     DirectX::XMFLOAT3 pivot(
         0.0f,
         0.5f,
         0.0f
     );
 
-    // 原点を中心位置に移動
     DirectX::XMMATRIX moveToOrigin =
         DirectX::XMMatrixTranslation(
             -pivot.x,
@@ -1635,7 +1788,6 @@ void MapRenderer::DrawModel(
             -pivot.z
         );
 
-    // 中心位置に戻す
     DirectX::XMMATRIX moveBack =
         DirectX::XMMatrixTranslation(
             pivot.x,
@@ -1643,7 +1795,6 @@ void MapRenderer::DrawModel(
             pivot.z
         );
 
-    // ワールド座標への移動
     DirectX::XMMATRIX trans =
         DirectX::XMMatrixTranslation(
             worldPosition.x,
@@ -1651,15 +1802,16 @@ void MapRenderer::DrawModel(
             worldPosition.z
         );
 
-    // 中心を基準に回転
+
+    //==================================================
+    // ワールド行列
+
     DirectX::XMMATRIX world =
         moveToOrigin *
         rot *
         moveBack *
         trans;
 
-    //==================================================
-    // ワールド行列の設定
 
     DirectX::XMFLOAT4X4 fWorld;
 
@@ -1693,160 +1845,59 @@ void MapRenderer::DrawModel(
 
     for (int i = 0; i < pModel->GetMeshNum(); ++i)
     {
-        // 通常描画ではマテリアルを設定
-        // シャドウパスではマテリアルは不要
+        // シャドウパスではマテリアル設定は不要
         if (!shadowPass)
         {
-            const Model::Mesh* mesh = pModel->GetMesh(i);
+            const Model::Mesh* mesh =
+                pModel->GetMesh(i);
 
             Model::Material material =
                 *pModel->GetMaterial(mesh->materialID);
-        Model::Material material =
-            *pModel->GetMaterial(mesh->materialID);
 
-        // 危険オブジェクトの赤色表示
 
-        // 設置前：赤色
-        if (redIntensity > 0.0f)
-        {
-            material.diffuse.x +=
-                (1.0f - material.diffuse.x) * redIntensity;
+            //==========================================
+            // 危険オブジェクトの赤色表示
 
-            material.diffuse.y *= (1.0f - redIntensity);
-            material.diffuse.z *= (1.0f - redIntensity);
-        }
-        // 設置済み：薄いオレンジ色
-        else if (orangeIntensity > 0.0f)
-        {
-            // オレンジ色に近づける
-            const DirectX::XMFLOAT3 orangeColor(
-                0.3f,
-                0.0f,
-                0.0f
-            );
+            if (redIntensity > 0.0f)
+            {
+                material.diffuse.x +=
+                    (1.0f - material.diffuse.x) * redIntensity;
 
-            material.diffuse.x +=
-                (orangeColor.x - material.diffuse.x) * orangeIntensity;
+                material.diffuse.y *=
+                    (1.0f - redIntensity);
 
-            material.diffuse.y +=
-                (orangeColor.y - material.diffuse.y) * orangeIntensity;
+                material.diffuse.z *=
+                    (1.0f - redIntensity);
+            }
 
-            material.diffuse.z +=
-                (orangeColor.z - material.diffuse.z) * orangeIntensity;
-        }
+            //==========================================
+            // 設置済み爆弾による薄いオレンジ色表示
 
-        ShaderList::SetMaterial(material);
+            else if (orangeIntensity > 0.0f)
+            {
+                const DirectX::XMFLOAT3 orangeColor(
+                    0.3f,
+                    0.0f,
+                    0.0f
+                );
 
-        pModel->Draw(i);
-    }
-}
+                material.diffuse.x +=
+                    (orangeColor.x - material.diffuse.x)
+                    * orangeIntensity;
 
-//==================================================
-// 透明モデルの描画
+                material.diffuse.y +=
+                    (orangeColor.y - material.diffuse.y)
+                    * orangeIntensity;
 
-void MapRenderer::DrawTransparentModel(
-    Model* pModel,
-    const DirectX::XMFLOAT3& worldPosition,
-    const DirectX::XMFLOAT3& rotation,
-    float alpha)
-{
-    if (pModel == nullptr)
-    {
-        return;
-    }
-
-    //==================================================
-    // 度数法からラジアンに変換
-
-    float pitch = DirectX::XMConvertToRadians(rotation.x);
-    float yaw = DirectX::XMConvertToRadians(rotation.y);
-    float roll = DirectX::XMConvertToRadians(rotation.z);
-
-    //==================================================
-    // ワールド行列
-
-    DirectX::XMMATRIX rot =
-        DirectX::XMMatrixRotationRollPitchYaw(
-            pitch,
-            yaw,
-            roll
-        );
-
-    // 既存DrawModelと同じ回転基準点
-    DirectX::XMFLOAT3 pivot(
-        0.0f,
-        0.5f,
-        0.0f
-    );
-
-    DirectX::XMMATRIX moveToOrigin =
-        DirectX::XMMatrixTranslation(
-            -pivot.x,
-            -pivot.y,
-            -pivot.z
-        );
-
-    DirectX::XMMATRIX moveBack =
-        DirectX::XMMatrixTranslation(
-            pivot.x,
-            pivot.y,
-            pivot.z
-        );
-
-    DirectX::XMMATRIX trans =
-        DirectX::XMMatrixTranslation(
-            worldPosition.x,
-            worldPosition.y,
-            worldPosition.z
-        );
-
-    DirectX::XMMATRIX world =
-        moveToOrigin *
-        rot *
-        moveBack *
-        trans;
-
-    DirectX::XMFLOAT4X4 fWorld;
-
-    DirectX::XMStoreFloat4x4(
-        &fWorld,
-        world
-    );
-
-    ShaderList::SetWorld(fWorld);
-
-    //==================================================
-    // シェーダー設定
-
-    pModel->SetVertexShader(
-        ShaderList::GetVS(ShaderList::VS_WORLD)
-    );
-
-    // 透明壁専用シェーダー
-    pModel->SetPixelShader(
-        ShaderList::GetPS(
-            ShaderList::PS_TRANSPARENT_LAMBERT
-        )
-    );
-
-    //==================================================
-    // メッシュ描画
-
-    for (int i = 0; i < pModel->GetMeshNum(); ++i)
-    {
-        const Model::Mesh* mesh =
-            pModel->GetMesh(i);
-
-        Model::Material material =
-            *pModel->GetMaterial(mesh->materialID);
+                material.diffuse.z +=
+                    (orangeColor.z - material.diffuse.z)
+                    * orangeIntensity;
+            }
 
             ShaderList::SetMaterial(material);
         }
-        // 元のマテリアル透明度を維持したまま調整
-        material.diffuse.w *= alpha;
 
-        ShaderList::SetMaterial(material);
-
+        // メッシュ描画
         pModel->Draw(i);
     }
 }
