@@ -52,7 +52,7 @@ void ShaderList::Init()
 
 	// メインライト
 	lights[0].color = DirectX::XMFLOAT4(
-		1.3f, 1.3f, 1.5f, 1.0f
+		0.85f, 0.95f, 1.0f, 1.0f
 	);
 
 	lights[0].direction = DirectX::XMFLOAT4(
@@ -476,6 +476,7 @@ float4 main(PS_IN pin) : SV_TARGET
 	float3 N = normalize(pin.normal);
 	float3 L = normalize(-lightDir);
 	float dotNL = saturate(dot(N, L));
+	dotNL = clamp(dotNL, 0.3f, 1.0f) * 2.5; // 左 光の影響の最小値
 	float3 diffuse = objDiffuse.rgb * lightDiffuse.rgb;
 	float3 ambient = objAmbient.rgb * lightDiffuse.rgb;
 	float3 specular = objSpecular.rgb * lightDiffuse.rgb;
@@ -536,6 +537,7 @@ float4 main(PS_IN pin) : SV_TARGET
 
     // 拡散反射
     float dotNL = saturate(dot(N, L));
+	dotNL = clamp(dotNL, 0.3f, 1.0f) * 2.5; // 左 光の影響の最小値
 
     float3 diffuse = objDiffuse.rgb * lightDiffuse.rgb;
     float3 ambient = objAmbient.rgb * lightDiffuse.rgb;
@@ -984,6 +986,7 @@ float4 main(PS_IN pin) : SV_TARGET
 
         // 拡散反射
         float dotNL = saturate(dot(N, L));
+		dotNL = clamp(dotNL, 0.3f, 1.0f) * 2.5; // 左 光の影響の最小値
 
 		// メインの平行光源だけ影を適用
 		float shadowFactor = 1.0f;
