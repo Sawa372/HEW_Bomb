@@ -55,13 +55,12 @@ MapBoundary::MapBoundary()
         {
             DirectX::XMINT3(5, 0, 0),
             DirectX::XMINT3(1, 10, 9),
-            DirectX::XMINT3(0, 1800, 0),
+            DirectX::XMINT3(0, 180, 0),
             BoundaryWallModel::Wall02,
             1.0f
         }
     );
 }
-
 
 //==================================================
 // 境界壁一覧を取得
@@ -72,7 +71,6 @@ MapBoundary::GetWalls() const
 {
     return m_walls;
 }
-
 
 //==================================================
 // 当たり判定範囲の計算
@@ -113,7 +111,6 @@ bool MapBoundary::GetOccupiedRange(
     return true;
 }
 
-
 //==================================================
 // 2つの範囲が重なっているか
 //==================================================
@@ -130,7 +127,6 @@ bool MapBoundary::IsOverlapping(
         minA.y <= maxB.y && maxA.y >= minB.y &&
         minA.z <= maxB.z && maxA.z >= minB.z;
 }
-
 
 //==================================================
 // プレイヤーの移動判定
@@ -180,14 +176,8 @@ bool MapBoundary::CanMove(
     return true;
 }
 
-
 //==================================================
-// カメラの旋回方向と壁の一致度を取得
-//
-// 戻り値
-// 1.0：壁の正面方向
-// 0.7：斜め45度程度
-// 0.0：壁とは反対方向、または横方向
+// カメラ方向と壁の法線方向の一致度
 //==================================================
 
 float MapBoundary::GetWallAngleAlignment(
@@ -213,7 +203,7 @@ float MapBoundary::GetWallAngleAlignment(
     }
 
     // 正規化
-    // ズーム距離が変化しても方向は変わらない
+    // ズーム距離には影響されない
     const float directionX = dx / length;
     const float directionZ = dz / length;
 
@@ -242,16 +232,17 @@ float MapBoundary::GetWallAngleAlignment(
     }
 
     //==================================================
-    // カメラ方向と壁の法線方向の一致度
+    // カメラ方向と壁の方向の一致度
 
     const float alignment =
         directionX * normalX +
         directionZ * normalZ;
 
-    // 反対方向や横方向は0とする
-    return (std::max)(0.0f, alignment);
+    return (std::max)(
+        0.0f,
+        (std::min)(1.0f, alignment)
+        );
 }
-
 
 //==================================================
 // 透明度の更新
@@ -264,18 +255,18 @@ void MapBoundary::UpdateTransparency(
     float deltaTime
 )
 {
-    // 今回は旋回角度だけで判定する
-    // playerSizeは既存の呼び出しとの互換性のため保持
+    // 現在の方式ではプレイヤーサイズを使用しない。
+    // 既存の関数呼び出しとの互換性のため引数を保持する。
     (void)playerSize;
 
     //==================================================
-    // 透明化する角度の設定
+    // 角度による透明化設定
 
-    // この一致度から透明化を開始
+    // この一致度から透明化開始
     const float fadeStartAlignment = 0.20f;
 
-    // この一致度に達すると完全に透明
-    const float fadeEndAlignment = 0.70f;
+    // この一致度以上で完全透明
+    const float fadeEndAlignment = 0.65f;
 
     // 透明度の変化速度
     const float fadeSpeed = 4.0f;
@@ -297,7 +288,7 @@ void MapBoundary::UpdateTransparency(
             );
 
         //==================================================
-        // 角度から目標透明度を計算
+        // 目標透明度を計算
 
         float t =
             (alignment - fadeStartAlignment) /
@@ -312,11 +303,11 @@ void MapBoundary::UpdateTransparency(
         // 滑らかな変化
         t = t * t * (3.0f - 2.0f * t);
 
-        // 一致度が高いほど透明にする
+        // 方向が一致するほど透明にする
         const float targetOpacity = 1.0f - t;
 
         //==================================================
-        // 現在の透明度を目標値に近づける
+        // 現在の透明度を目標値へ近づける
 
         if (wall.opacity > targetOpacity)
         {
@@ -334,5 +325,12 @@ void MapBoundary::UpdateTransparency(
                     wall.opacity + fadeAmount
                     );
         }
+
+        // 念のため0～1に制限
+        wall.opacity =
+            (std::max)(
+                0.0f,
+                (std::min)(1.0f, wall.opacity)
+                );
     }
 }

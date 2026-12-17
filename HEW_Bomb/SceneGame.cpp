@@ -382,11 +382,11 @@ void SceneGame::Update()
         );
         m_player.UpdateSlide(deltaTime);
 
-    // 残基UIの更新
-    if (m_pLifeUI)
-    {
-        m_pLifeUI->Update(deltaTime, m_player.GetLife());
-    }
+        // 残基UIの更新
+        if (m_pLifeUI)
+        {
+            m_pLifeUI->Update(deltaTime, m_player.GetLife());
+        }
 
         int lifeAfter = m_player.GetLife();
 
@@ -443,15 +443,15 @@ void SceneGame::Update()
             // 残機が0以下ならゲームオーバー
             if (lifeAfter <= 0)
             {
-               /* std::string message =
-                    deathReason + "\nGAME OVER";*/
+                /* std::string message =
+                     deathReason + "\nGAME OVER";*/
 
-                /*MessageBoxA(
-                    nullptr,
-                    message.c_str(),
-                    "Game Over",
-                    MB_OK
-                );*/
+                     /*MessageBoxA(
+                         nullptr,
+                         message.c_str(),
+                         "Game Over",
+                         MB_OK
+                     );*/
 
                 m_isGameOver = true;
 
@@ -531,83 +531,82 @@ void SceneGame::Update()
         // プレイヤーのワールド座標を取得
 
         DirectX::XMFLOAT3 playerWorldPos;
-        CameraDebug* pCamera = static_cast<CameraDebug*>(m_pCamera);
 
-    CameraDebug* pCamera =
-        static_cast<CameraDebug*>(m_pCamera);
+        CameraDebug* pCamera =
+            static_cast<CameraDebug*>(m_pCamera);
 
-    // プレイヤーのワールド座標を取得
-    const bool hasPlayerWorldPosition =
-        m_map.GetGridManager().GridToWorld(
-            m_player.PlayerGetPosition(),
-            playerWorldPos
-        );
-
-    if (hasPlayerWorldPosition)
-    {
-        pCamera->SetTargetY(playerWorldPos.y);
-    }
-
-
+        const bool hasPlayerWorldPosition =
+            m_map.GetGridManager().GridToWorld(
+                m_player.PlayerGetPosition(),
+                playerWorldPos
+            );
 
         //==================================================
         // カメラの更新
 
-        pCamera = static_cast<CameraDebug*>(m_pCamera);
-
         if (pCamera != nullptr)
         {
-            if (m_map.GetGridManager().GridToWorld(
-                m_player.PlayerGetPosition(),
-                playerWorldPos))
+            //==============================================
+            // プレイヤーの高さ変化を確認
+
+            if (hasPlayerWorldPosition)
             {
-                // プレイヤーの高さが変化したら、1秒の待機タイマーをリセット
-                if (std::fabs(playerWorldPos.y - m_lastPlayerWorldY) > 1e-4f)
+                if (std::fabs(
+                    playerWorldPos.y - m_lastPlayerWorldY
+                ) > 1e-4f)
                 {
                     m_lastPlayerWorldY = playerWorldPos.y;
+
                     m_pendingTargetY = playerWorldPos.y;
-                    m_cameraFollowDelayTimer = 1.0f; // 1秒停止してから追従開始
+
+                    m_cameraFollowDelayTimer = 1.0f;
+
                     m_hasPendingCameraY = true;
                 }
             }
 
+            //==============================================
+            // カメラの高さ追従
+
             if (m_hasPendingCameraY)
             {
                 m_cameraFollowDelayTimer -= deltaTime;
+
                 if (m_cameraFollowDelayTimer <= 0.0f)
                 {
                     m_cameraFollowDelayTimer = 0.0f;
+
                     m_hasPendingCameraY = false;
+
                     pCamera->SetTargetY(m_pendingTargetY);
                 }
             }
 
-    //==================================================
-    // カメラの更新
-
-    m_pCamera->Update();
-
-    //==================================================
-    // 境界壁の透明度を更新
-
-    if (hasPlayerWorldPosition)
-    {
-        m_map.GetMapBoundary().UpdateTransparency(
-            m_pCamera->GetPos(),
-            playerWorldPos,
-            m_player.GetCollisionSize(),
-            deltaTime
-        );
-    }
+            //==============================================
+            // カメラの更新
+            // 1フレームに1回だけ実行
 
             pCamera->Update(deltaTime);
+
+            //==============================================
+            // 境界壁の透明度を更新
+
+            if (hasPlayerWorldPosition)
+            {
+                m_map.GetMapBoundary().UpdateTransparency(
+                    pCamera->GetPos(),
+                    playerWorldPos,
+                    m_player.GetCollisionSize(),
+                    deltaTime
+                );
+            }
         }
-
-        //==================================================
-        // 爆発範囲プレビューの更新
-
-        UpdateBombPreview();
     }
+
+    //==================================================
+    // 爆発範囲プレビューの更新
+
+    UpdateBombPreview();
 }
 
 //==================================================

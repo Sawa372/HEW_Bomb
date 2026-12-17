@@ -12,13 +12,18 @@ enum class BoundaryWallModel
     Wall02
 };
 
+//==================================================
 // 境界壁1枚分の情報
+//==================================================
+
 struct MapBoundaryWall
 {
-    // ワールド座標
+    // ワールド座標（整数）
     DirectX::XMINT3 position;
 
-    // 当たり判定のサイズ
+    // 当たり判定サイズ
+    // X・Z：中心基準
+    // Y：底面基準
     DirectX::XMINT3 collisionSize;
 
     // 回転角度（度数法）
@@ -28,18 +33,17 @@ struct MapBoundaryWall
     BoundaryWallModel model;
 
     // 不透明度
-    // 1.0 = 完全に不透明
-    // 0.0 = 完全に透明
+    // 1.0：不透明
+    // 0.0：完全透明
     float opacity;
 };
 
 //==================================================
-// マップ境界の管理
+// マップ境界の管理クラス
 //
-// ・4枚の壁を管理
-// ・位置、回転、大きさを保持
-// ・プレイヤーとの衝突判定
-// ・カメラによる遮蔽判定
+// ・4枚の壁の管理
+// ・壁の当たり判定
+// ・カメラの旋回方向による透明化判定
 // ・透明度の更新
 //==================================================
 
@@ -58,9 +62,7 @@ public:
         const DirectX::XMINT3& playerSize
     ) const;
 
-    //==================================================
-    // 透明化処理
-
+    // カメラの方向に応じて壁の透明度を更新
     void UpdateTransparency(
         const DirectX::XMFLOAT3& cameraPosition,
         const DirectX::XMFLOAT3& playerPosition,
@@ -71,7 +73,7 @@ public:
 private:
 
     //==================================================
-    // 当たり判定範囲の計算
+    // 当たり判定
 
     bool GetOccupiedRange(
         const DirectX::XMINT3& position,
@@ -80,7 +82,6 @@ private:
         DirectX::XMINT3& maxPosition
     ) const;
 
-    // 2つの範囲が重なっているか
     bool IsOverlapping(
         const DirectX::XMINT3& minA,
         const DirectX::XMINT3& maxA,
@@ -88,17 +89,19 @@ private:
         const DirectX::XMINT3& maxB
     ) const;
 
+    //==================================================
+    // カメラの旋回角度判定
 
-    // カメラの旋回方向と壁の一致度を取得
+    // カメラ方向と壁の法線方向の一致度を取得
     float GetWallAngleAlignment(
         const DirectX::XMFLOAT3& cameraPosition,
         const DirectX::XMFLOAT3& playerPosition,
         const MapBoundaryWall& wall
     ) const;
-   
+
 private:
 
-    // 4枚の境界壁
+    // 管理する境界壁
     std::vector<MapBoundaryWall> m_walls;
 };
 

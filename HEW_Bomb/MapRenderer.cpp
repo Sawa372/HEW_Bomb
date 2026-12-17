@@ -7,6 +7,7 @@
 #include "Bomb.h"
 #include "Geometory.h"
 #include "MapBoundary.h"
+#include "GridObject.h"
 
 #include <ShaderList.h>
 #include <Windows.h>
@@ -267,10 +268,14 @@ void MapRenderer::ClearExplosionPreview()
 
 //==================================================
 // マップの描画
+//
+// GridManagerからマップ情報を取得し、
+// 床・壁・オブジェクト・爆弾・プレイヤーを描画する。
+//
+// 境界壁はMapBoundaryから取得し、
+// opacityに応じて不透明・透明描画を切り替える。
+//==================================================
 
-// GridManagerからマップ情報を取得し、壁やオブジェクトを描画する
-// view：カメラのビュー行列
-// projection：カメラのプロジェクション行列
 void MapRenderer::Draw(
     const Map& map,
     const DirectX::XMFLOAT4X4& view,
@@ -278,45 +283,50 @@ void MapRenderer::Draw(
     const DirectX::XMFLOAT3& playerWorldPos,
     const DirectX::XMFLOAT3& playerRotation)
 {
-    // GridManagerを取得
-    const GridManager& grid = map.GetGridManager();
+    //==================================================
+    // 1. マップ情報の取得
+
+    const GridManager& grid =
+        map.GetGridManager();
 
     // 爆発範囲のキャッシュを更新
     m_explosionRangeRenderer.Update(map);
 
-    // 爆発範囲内にあるオブジェクトを取得
+
+    //==================================================
+    // 2. 爆発範囲内のオブジェクトを取得
+    //
+    // 設置前の爆弾
 
     std::set<const GridObject*> dangerousObjects;
 
-    // 現在選択中の爆弾の爆発範囲を取得
     const std::vector<GridPosition>& affectedPositions =
         m_explosionRangeRenderer.GetPreviewAffectedPositions(grid);
 
-    // 爆発範囲に含まれるマスを確認
     for (const GridPosition& position : affectedPositions)
     {
-        // そのマスにあるオブジェクトを取得
-        const GridObject* pObject = map.GetObjectAt(position);
+        const GridObject* pObject =
+            map.GetObjectAt(position);
 
-        // オブジェクトが存在すれば登録
         if (pObject != nullptr)
         {
             dangerousObjects.insert(pObject);
         }
     }
 
-    // 設置済み爆弾の範囲内にあるオブジェクトを取得
+
+    //==================================================
+    // 設置済み爆弾の爆発範囲
 
     std::set<const GridObject*> placedDangerousObjects;
 
-    // 設置済み爆弾すべての爆発範囲を取得
     const std::vector<GridPosition>& placedPositions =
         m_explosionRangeRenderer.GetPlacedBombAffectedPositions();
 
-    // 爆発範囲に含まれるマスを確認
     for (const GridPosition& position : placedPositions)
     {
-        const GridObject* pObject = map.GetObjectAt(position);
+        const GridObject* pObject =
+            map.GetObjectAt(position);
 
         if (pObject != nullptr)
         {
@@ -324,72 +334,98 @@ void MapRenderer::Draw(
         }
     }
 
-    // 赤色の点滅強度
+
+    //==================================================
+    // 3. 爆発範囲の点滅色を計算
 
     const float blinkValue =
         (std::sin(m_blinkTimer) + 1.0f) * 0.5f;
 
     // 0.0～0.5の間で点滅
     const float redIntensity =
-        0.0f + blinkValue * 0.5f;
+        blinkValue * 0.5f;
 
-    // カメラの設定
 
-    // シェーダーにカメラのビュー行列とプロジェクション行列を設定する
+    //==================================================
+    // 4. カメラの設定
+
     ShaderList::SetView(view);
     ShaderList::SetProjection(projection);
 
 
-    // セル情報の取得
+    //==================================================
+    // 5. グリッド内の全セルを取得
 
-    // GridManagerからすべてのセルを取得する（読み取り専用）
-    const std::vector<GridCell>& cells = grid.GetCells();
+    const std::vector<GridCell>& cells =
+        grid.GetCells();
 
-    // グリッド内のすべてのセルを順番に確認する
+
+    //==================================================
+    // 6. セルの描画
+    //
+    // 床・グリッド内の障害物・オブジェクト・爆弾
+    //
+    // プレイヤーはここでは描画しない。
+    // 後でスライド補間後の座標を使って1回だけ描画する。
+
     for (const GridCell& cell : cells)
     {
-        // 壁もオブジェクトもないセルは描画する必要がないためスキップする
-        if (!cell.IsObstaclle() && !cell.HasObject() && !cell.HasFloor() && !cell.HasPlayer() && !cell.HasBomb())
+        // 描画するものがない場合はスキップ
+        if (!cell.IsObstaclle() &&
+            !cell.HasObject() &&
+            !cell.HasFloor() &&
+            !cell.HasPlayer() &&
+            !cell.HasBomb())
         {
             continue;
         }
 
 
-        // ワールド座標への変換
+        //==================================================
+        // ワールド座標へ変換
 
         DirectX::XMFLOAT3 worldPosition;
 
-        // セルのグリッド座標をワールド座標へ変換する
         if (!grid.GridToWorld(
             cell.GetPosition(),
             worldPosition))
         {
-            // 座標変換に失敗した場合は、このセルを描画しない
             continue;
         }
 
-        // 床を描画
+
+        //==================================================
+        // 床の描画
+
         if (cell.HasFloor())
         {
-            DirectX::XMFLOAT3 floorPosition = worldPosition;
-
-
-            DrawModel(m_pFloorModel, floorPosition);
+            DrawModel(
+                m_pFloorModel,
+                worldPosition
+            );
         }
 
-        // 壁の描画
 
-        // セルに壁がある場合は壁用モデルを描画する
+        //==================================================
+        // グリッド内の壁の描画
+
         if (cell.IsObstaclle())
         {
-            DrawModel(m_pObstaclleModel, worldPosition);
+            DrawModel(
+                m_pObstaclleModel,
+                worldPosition
+            );
         }
 
+
+        //==================================================
         // オブジェクトの描画
+
         if (cell.HasObject())
         {
             Model* pModel = nullptr;
 
+            // オブジェクトの種類からモデルを取得
             switch (cell.GetObjectType())
             {
             case GridObjectType::Obstaclle:
@@ -429,6 +465,7 @@ void MapRenderer::Draw(
                 break;
             }
 
+
             // オブジェクト情報を取得
             const GridObject* object =
                 map.GetObjectAt(cell.GetPosition());
@@ -437,19 +474,30 @@ void MapRenderer::Draw(
             {
                 // 設置前の爆弾の範囲に入っているか
                 const bool isPreviewDangerous =
-                    dangerousObjects.find(object) != dangerousObjects.end();
+                    dangerousObjects.find(object)
+                    != dangerousObjects.end();
 
                 // 設置済み爆弾の範囲に入っているか
                 const bool isPlacedDangerous =
-                    placedDangerousObjects.find(object) != placedDangerousObjects.end();
+                    placedDangerousObjects.find(object)
+                    != placedDangerousObjects.end();
 
-                // Stage以外は爆発範囲に応じて色を変更する
+
+                //==================================================
+                // 危険表示の色を計算
+
+                // 設置前：赤色
                 float objectRedIntensity =
-                    isPreviewDangerous ? redIntensity : 0.0f;
+                    isPreviewDangerous
+                    ? redIntensity
+                    : 0.0f;
 
-                // 設置後は薄い赤
+                // 設置後：薄いオレンジ色
                 float objectOrangeIntensity =
-                    (!isPreviewDangerous && isPlacedDangerous) ? 0.45f : 0.0f;
+                    (!isPreviewDangerous && isPlacedDangerous)
+                    ? 0.45f
+                    : 0.0f;
+
 
                 // Stageは色を変更しない
                 if (cell.GetObjectType() == GridObjectType::Stage)
@@ -458,7 +506,10 @@ void MapRenderer::Draw(
                     objectOrangeIntensity = 0.0f;
                 }
 
-                // 描画
+
+                //==================================================
+                // オブジェクトを描画
+
                 DrawModel(
                     pModel,
                     worldPosition,
@@ -469,10 +520,12 @@ void MapRenderer::Draw(
             }
             else
             {
-                DrawModel(pModel, worldPosition);
+                DrawModel(
+                    pModel,
+                    worldPosition
+                );
             }
         }
-
 
 
         //==================================================
@@ -480,7 +533,6 @@ void MapRenderer::Draw(
 
         if (cell.HasBomb())
         {
-            // このマスに設置されている爆弾を取得
             const Bomb* pBomb =
                 map.GetBombAt(cell.GetPosition());
 
@@ -520,14 +572,15 @@ void MapRenderer::Draw(
                     break;
                 }
 
-                // 爆弾の描画位置
-                DirectX::XMFLOAT3 bombPosition = worldPosition;
 
-                // 爆弾の回転を取得
+                // 爆弾の位置と回転
+                const DirectX::XMFLOAT3 bombPosition =
+                    worldPosition;
+
                 const DirectX::XMFLOAT3& rotation =
                     pBomb->GetRotation();
 
-                // 回転を適用して描画
+
                 DrawModel(
                     pModel,
                     bombPosition,
@@ -536,29 +589,31 @@ void MapRenderer::Draw(
             }
         }
     }
+
+
     //==================================================
- // マップ境界壁の描画
+    // 7. プレイヤーの描画
+    //
+    // セルループ内では描画せず、
+    // スライド補間後のワールド座標で1回だけ描画する。
 
-        //==================================================
-        // 爆発範囲の描画
-        // マップ全体の描画が終わってから一度だけ実行
+    DrawModel(
+        m_pPlayerModel,
+        playerWorldPos,
+        playerRotation
+    );
 
-        // 爆発範囲の描画
-        m_explosionRangeRenderer.Draw(
-            map,
-            view,
-            projection
-        );
+
+    //==================================================
+    // 8. マップ境界壁の情報を取得
+
     const std::vector<MapBoundaryWall>& boundaryWalls =
         map.GetMapBoundary().GetWalls();
 
-        // 起爆スポットの描画
-        DrawDetonationSpots(
-            map,
-            view,
-            projection
-        );
+
+    //==================================================
     // 使用する壁モデルを取得
+
     auto getWallModel =
         [this](BoundaryWallModel model) -> Model*
         {
@@ -575,35 +630,44 @@ void MapRenderer::Draw(
             }
         };
 
+
     //==================================================
-    // 1. 完全に不透明な壁を描画
+    // 9. 不透明な境界壁を描画
+
+    SetDepthTest(DEPTH_ENABLE);
+    SetBlendMode(BLEND_ALPHA);
 
     for (const MapBoundaryWall& wall : boundaryWalls)
     {
-        // 透明化途中・透明化済みの壁はここでは描画しない
+        // 透明化途中・透明化済みの壁はスキップ
         if (wall.opacity < 0.9999f)
         {
             continue;
         }
 
-        Model* pModel = getWallModel(wall.model);
+        Model* pModel =
+            getWallModel(wall.model);
 
         if (pModel == nullptr)
         {
             continue;
         }
 
-        DirectX::XMFLOAT3 wallPosition(
+
+        // 壁のワールド座標
+        const DirectX::XMFLOAT3 wallPosition(
             static_cast<float>(wall.position.x),
             static_cast<float>(wall.position.y),
             static_cast<float>(wall.position.z)
         );
 
-        DirectX::XMFLOAT3 wallRotation(
+        // 壁の回転
+        const DirectX::XMFLOAT3 wallRotation(
             static_cast<float>(wall.rotation.x),
             static_cast<float>(wall.rotation.y),
             static_cast<float>(wall.rotation.z)
         );
+
 
         DrawModel(
             pModel,
@@ -612,8 +676,9 @@ void MapRenderer::Draw(
         );
     }
 
+
     //==================================================
-    // 2. 透明化途中の壁があるか確認
+    // 10. 透明化途中の壁があるか確認
 
     bool hasTransparentWall = false;
 
@@ -627,55 +692,73 @@ void MapRenderer::Draw(
         }
     }
 
+
     //==================================================
-    // 3. 透明な壁を描画
+    // 11. 透明化途中の境界壁を描画
 
     if (hasTransparentWall)
     {
-        // 深度テストを維持して、深度書き込みだけ無効化
+        // 深度テストを維持し、深度書き込みを無効化
         SetDepthTest(DEPTH_READONLY);
 
         // アルファブレンディング
         SetBlendMode(BLEND_ALPHA);
 
+
         for (const MapBoundaryWall& wall : boundaryWalls)
         {
-            // 完全に透明、または不透明な壁は対象外
+            // 完全透明・完全不透明の壁はスキップ
             if (wall.opacity <= 0.001f ||
                 wall.opacity >= 0.9999f)
             {
                 continue;
             }
 
-            Model* pModel = getWallModel(wall.model);
+
+            Model* pModel =
+                getWallModel(wall.model);
 
             if (pModel == nullptr)
             {
                 continue;
             }
 
-            DirectX::XMFLOAT3 wallPosition(
+
+            // 壁のワールド座標
+            const DirectX::XMFLOAT3 wallPosition(
                 static_cast<float>(wall.position.x),
                 static_cast<float>(wall.position.y),
                 static_cast<float>(wall.position.z)
             );
 
-            DirectX::XMFLOAT3 wallRotation(
+            // 壁の回転
+            const DirectX::XMFLOAT3 wallRotation(
                 static_cast<float>(wall.rotation.x),
                 static_cast<float>(wall.rotation.y),
                 static_cast<float>(wall.rotation.z)
             );
-        // プレイヤーモデルをスライド補間後の座標で描画
-        DrawModel(
-            m_pPlayerModel,
-            playerWorldPos,
-            playerRotation
-        );
+
+
+            // 透明壁を描画
+            DrawTransparentModel(
+                pModel,
+                wallPosition,
+                wallRotation,
+                wall.opacity
+            );
+        }
+
+
+        //==================================================
+        // 描画状態を元に戻す
+
+        SetBlendMode(BLEND_ALPHA);
+        SetDepthTest(DEPTH_ENABLE);
     }
 
 
     //==================================================
-    // 当たり判定デバッグ表示
+    // 12. 当たり判定デバッグ表示
 
 #ifdef _DEBUG
 
@@ -691,6 +774,25 @@ void MapRenderer::Draw(
 
 #endif
 
+
+    //==================================================
+    // 13. 爆発範囲の描画
+
+    m_explosionRangeRenderer.Draw(
+        map,
+        view,
+        projection
+    );
+
+
+    //==================================================
+    // 14. 起爆スポットの描画
+
+    DrawDetonationSpots(
+        map,
+        view,
+        projection
+    );
 }
     
  
