@@ -259,6 +259,39 @@ void SetRenderTargets(UINT num, RenderTarget** ppViews, DepthStencil* pView)
 	g_pContext->RSSetViewports(1, &vp);
 }
 
+//==================================================
+// 深度専用の描画先を設定
+
+void SetDepthOnlyTarget(DepthStencil* pView)
+{
+	if (g_pContext == nullptr ||
+		pView == nullptr ||
+		pView->GetView() == nullptr)
+	{
+		return;
+	}
+
+	// カラーレンダーターゲットを使用せず、
+	// 深度ステンシルだけを設定する
+	g_pContext->OMSetRenderTargets(
+		0,
+		nullptr,
+		pView->GetView()
+	);
+
+	// 深度テクスチャのサイズに合わせてビューポートを設定
+	D3D11_VIEWPORT vp = {};
+
+	vp.TopLeftX = 0.0f;
+	vp.TopLeftY = 0.0f;
+	vp.Width = static_cast<float>(pView->GetWidth());
+	vp.Height = static_cast<float>(pView->GetHeight());
+	vp.MinDepth = 0.0f;
+	vp.MaxDepth = 1.0f;
+
+	g_pContext->RSSetViewports(1, &vp);
+}
+
 void SetCullingMode(D3D11_CULL_MODE cull)
 {
 	switch (cull)

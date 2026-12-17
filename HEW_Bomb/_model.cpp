@@ -116,7 +116,7 @@ void Model::MakeMaterial(const void* ptr, std::string directory)
 		if (pScene->mMaterials[i]->Get(AI_MATKEY_COLOR_SPECULAR, color) == AI_SUCCESS)
 			m_materials[i].specular = DirectX::XMFLOAT4(color.r, color.g, color.b, 0.0f);
 		else
-			m_materials[i].specular = DirectX::XMFLOAT4(0.0f, 0.0f, 0.0f, 0.0f);
+			m_materials[i].specular = DirectX::XMFLOAT4(0.1f, 0.1f, 0.1f, 1.0f);
 
 		// ”½ŽËŒõ‚Ì‹­‚³‚ð“Ç‚ÝŽæ‚è
 		if (pScene->mMaterials[i]->Get(AI_MATKEY_SHININESS, shininess) == AI_SUCCESS)

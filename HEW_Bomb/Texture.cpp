@@ -190,6 +190,21 @@ void DepthStencil::Clear()
 {
 	GetContext()->ClearDepthStencilView(m_pDSV, D3D11_CLEAR_DEPTH | D3D11_CLEAR_STENCIL, 1.0f, 0);
 }
+// [“x‚Ì‚ÝƒNƒŠƒA
+void DepthStencil::ClearDepth()
+{
+	if (m_pDSV == nullptr)
+	{
+		return;
+	}
+
+	GetContext()->ClearDepthStencilView(
+		m_pDSV,
+		D3D11_CLEAR_DEPTH,
+		1.0f,
+		0
+	);
+}
 HRESULT DepthStencil::Create(UINT width, UINT height, bool useStencil)
 {
 	// https://docs.microsoft.com/ja-jp/windows/win32/direct3d11/d3d10-graphics-programming-guide-depth-stencil#compositing

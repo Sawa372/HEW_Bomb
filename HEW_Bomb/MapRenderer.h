@@ -9,6 +9,7 @@
 #include "BombType.h"
 #include "ExplosionRangeRenderer.h"
 #include "GridObject.h"
+#include "ShadowMap.h"
 
 class GridManager;
 class Model;
@@ -90,6 +91,8 @@ public:
         m_pInvertedPyramidBombModel = nullptr;
         // 爆発範囲のキャッシュを削除
         m_explosionRangeRenderer.Clear();
+        // シャドウマップを解放
+        m_shadowMap.Uninitialize();
     }
 
     // 点滅などの描画状態を更新する
@@ -108,7 +111,6 @@ public:
         const DirectX::XMFLOAT3& playerRotation
     );
 
-    //==================================================
     // 設置前の爆発範囲プレビュー
 
     // 爆発範囲を設定する
@@ -136,6 +138,8 @@ private:
         Model* pModel,
         const DirectX::XMFLOAT3& worldPosition,
         const DirectX::XMFLOAT3& rotation,
+        bool shadowPass = false
+        const DirectX::XMFLOAT3& rotation,
         float redIntensity = 0.0f,
         float orangeIntensity = 0.0f
     );
@@ -155,6 +159,14 @@ private:
         float alpha
     );
 
+    // シャドウマップ作成
+
+    void DrawShadowMap(
+        const Map& map,
+        const DirectX::XMFLOAT3& playerRotation
+    );
+
+
 
 #ifdef _DEBUG
     // 当たり判定のワイヤーフレームを描画
@@ -166,7 +178,12 @@ private:
 #endif
 
 private:
+
+    // シャドウマップ管理
+    ShadowMap m_shadowMap;
+
     // 描画用モデル
+    Model* m_pWallModel;
 
     Model* m_pObstaclleModel;
     Model* m_pNetworkServerModel;

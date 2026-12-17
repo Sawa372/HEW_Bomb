@@ -62,6 +62,8 @@ public:
 	HRESULT Create(UINT width, UINT height, bool useStencil);
 	ID3D11DepthStencilView* GetView() const;
 
+	void ClearDepth();
+
 protected:
 	virtual HRESULT CreateResource(D3D11_TEXTURE2D_DESC& desc, const void* pData = nullptr);
 
