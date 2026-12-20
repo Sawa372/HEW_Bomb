@@ -668,7 +668,7 @@ void SceneGame::Draw()
         m_pCamera->GetViewMatrix(),
         m_pCamera->GetProjectionMatrix(),
         m_player.GetVisualWorldPos(),
-        m_player.GetModelRotation()
+        m_player.GetVisualModelRotation()
     );
 
     // エフェクト描画

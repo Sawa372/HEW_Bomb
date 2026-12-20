@@ -93,6 +93,10 @@ public:
 
     void SnapVisualToGrid(const GridManager& gridManager, const GridPosition& gridPos);
 
+    DirectX::XMFLOAT3 GetVisualModelRotation() const;
+
+    bool IsRotating() const;
+
 private:
 
     //==================================================
@@ -165,11 +169,11 @@ private:
     //==================================================
     // プレイヤースライド移動用
 
-    bool m_isSliding = false;
+    bool m_isSliding;
 
-    float m_slideElapsed = 0.0f;
+    float m_slideElapsed;
 
-    float m_slideDuration = 0.12f; // スライド時間（秒）
+    float m_slideDuration; // スライド時間（秒）
 
     DirectX::XMFLOAT3 m_slideStartPos;
 
@@ -178,4 +182,23 @@ private:
     DirectX::XMFLOAT3 m_visualWorldPos;
 
     bool m_isFloorKeyReleased;
+
+    //==================================================
+   // プレイヤー回転用
+
+    bool m_isRotating;
+
+    float m_rotElapsed;
+
+    float m_rotDuration; // 回転にかかる秒数
+
+    float m_rotStartYaw;
+
+    float m_rotTargetYaw;
+
+    float m_visualYaw;
+
+    void StartYawRotation(float targetYaw);
+
+    float NormalizeAngleDeg(float angle);
 };

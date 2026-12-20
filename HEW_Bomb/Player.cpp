@@ -42,6 +42,12 @@ Player::Player()
     , m_slideTargetPos{ 0.0f, 0.0f, 0.0f }
     , m_visualWorldPos{ 0.0f, 0.0f, 0.0f }
     , m_isFloorKeyReleased(true)
+    , m_isRotating(false)
+    , m_rotElapsed(0.0f)
+    , m_rotDuration(0.15f)
+    , m_rotStartYaw(0.0f)
+    , m_rotTargetYaw(0.0f)
+    , m_visualYaw(0.0f)
 {
     Controller::Initialize();
 }
@@ -93,6 +99,11 @@ void Player::Initialize(const GridPosition& startPos, const GridManager& gridMan
 
     m_slideStartPos = m_visualWorldPos;
     m_slideTargetPos = m_visualWorldPos;
+
+    m_visualYaw = GetModelRotation().y;
+    m_rotStartYaw = m_visualYaw;
+    m_rotTargetYaw = m_visualYaw;
+    m_isRotating = false;
 }
 
 //==================================================
@@ -216,7 +227,7 @@ void Player::Update(
             (stepZ == -1 && m_playerDirection.ZMinus);
 
         // スライド中は新規移動を行わない（向き変更も止める場合は !m_isSliding で全体を囲う）
-        if (!m_isSliding && isKeyPressed)
+        if (!m_isSliding && isKeyPressed && !m_isRotating)
         {
             // ... stepX / stepZ 決定と isSameDir 判定 ...
 
@@ -230,6 +241,7 @@ void Player::Update(
                 m_playerDirection.XMinus = (stepX == -1);
                 m_playerDirection.ZPlus = (stepZ == 1);
                 m_playerDirection.ZMinus = (stepZ == -1);
+                StartYawRotation(GetModelRotation().y);
             }
         }
 
@@ -911,22 +923,36 @@ void Player::StartSlide(const GridManager& gridManager, const GridPosition& from
 
 void Player::UpdateSlide(float dt)
 {
-    if (!m_isSliding)
+    // スライド補間
+    if (m_isSliding)
     {
-        return;
+        m_slideElapsed += dt;
+        float slideT = (m_slideDuration > 0.0f) ? (m_slideElapsed / m_slideDuration) : 1.0f;
+        if (slideT >= 1.0f)
+        {
+            slideT = 1.0f;
+            m_isSliding = false;
+        }
+
+        m_visualWorldPos.x = m_slideStartPos.x + (m_slideTargetPos.x - m_slideStartPos.x) * slideT;
+        m_visualWorldPos.y = m_slideStartPos.y + (m_slideTargetPos.y - m_slideStartPos.y) * slideT;
+        m_visualWorldPos.z = m_slideStartPos.z + (m_slideTargetPos.z - m_slideStartPos.z) * slideT;
     }
 
-    m_slideElapsed += dt;
-    float t = (m_slideDuration > 0.0f) ? (m_slideElapsed / m_slideDuration) : 1.0f;
-    if (t >= 1.0f)
+    // 回転補間（スライド中・その場回転中の両方に対応）
+    if (m_isRotating)
     {
-        t = 1.0f;
-        m_isSliding = false;
-    }
+        m_rotElapsed += dt;
+        float rotT = (m_rotDuration > 0.0f) ? (m_rotElapsed / m_rotDuration) : 1.0f;
+        if (rotT >= 1.0f)
+        {
+            rotT = 1.0f;
+            m_isRotating = false;
+        }
 
-    m_visualWorldPos.x = m_slideStartPos.x + (m_slideTargetPos.x - m_slideStartPos.x) * t;
-    m_visualWorldPos.y = m_slideStartPos.y + (m_slideTargetPos.y - m_slideStartPos.y) * t;
-    m_visualWorldPos.z = m_slideStartPos.z + (m_slideTargetPos.z - m_slideStartPos.z) * t;
+        const float yaw = m_rotStartYaw + (m_rotTargetYaw - m_rotStartYaw) * rotT;
+        m_visualYaw = NormalizeAngleDeg(yaw);
+    }
 }
 
 bool Player::IsSliding() const
@@ -950,4 +976,53 @@ void Player::SnapVisualToGrid(const GridManager& gridManager, const GridPosition
     m_slideTargetPos = m_visualWorldPos;
     m_slideElapsed = 0.0f;
     m_isSliding = false;
+}
+
+
+float Player::NormalizeAngleDeg(float angle)
+{
+    float a = std::fmod(angle, 360.0f);
+    if (a < 0.0f)
+    {
+        a += 360.0f;
+    }
+    return a;
+}
+
+void Player::StartYawRotation(float targetYaw)
+{
+    const float start = NormalizeAngleDeg(m_visualYaw);
+    const float target = NormalizeAngleDeg(targetYaw);
+
+    float diff = target - start;
+    if (diff > 180.0f)
+    {
+        diff -= 360.0f;
+    }
+    else if (diff < -180.0f)
+    {
+        diff += 360.0f;
+    }
+
+    if (std::fabs(diff) < 1e-4f)
+    {
+        m_visualYaw = target;
+        m_isRotating = false;
+        return;
+    }
+
+    m_rotStartYaw = start;
+    m_rotTargetYaw = start + diff;
+    m_rotElapsed = 0.0f;
+    m_isRotating = true;
+}
+
+DirectX::XMFLOAT3 Player::GetVisualModelRotation() const
+{
+    return DirectX::XMFLOAT3(0.0f, m_visualYaw, 0.0f);
+}
+
+bool Player::IsRotating() const
+{
+    return m_isRotating;
 }
